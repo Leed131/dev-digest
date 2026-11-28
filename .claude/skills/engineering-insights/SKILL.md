@@ -33,7 +33,7 @@ Do not write the file yet unless the session may end abruptly.
    - **Cold-reader test:** a competent engineer reading the code for the first
      time would miss it or get it wrong.
    - **5-minute test:** it would save the next session at least 5 minutes.
-   - **Not already recorded:** not in INSIGHTS.md, `CLAUDE.md` or README, even
+   - **Not already recorded:** not in INSIGHTS.md, `AGENTS.md` or README, even
      in other words. If it refines an old entry, write a new entry that starts
      with `Supersedes <date> entry: …` — never edit the old one.
    - **Specific:** names the file, function, flag or number. "Be careful with
@@ -79,5 +79,5 @@ it, so cost was never persisted — evidence: `server/src/modules/reviews/run-ex
   or personal data.
 - Past ~200 entries the signal drops: propose splitting by domain
   (`INSIGHTS-db.md`) instead of adding more.
-- This skill is model-triggered and can be forgotten; the root `CLAUDE.md`
+- This skill is model-triggered and can be forgotten; the root `AGENTS.md`
   session protocol repeats both phases on purpose.

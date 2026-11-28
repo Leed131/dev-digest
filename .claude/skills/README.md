@@ -16,6 +16,9 @@ Reusable AI skills that provide specialized knowledge and workflows. Canonical l
 | [typescript-expert](typescript-expert/SKILL.md) | Full-stack | Type-level programming, performance, tooling, migrations |
 | [security](security/SKILL.md) | Full-stack | OWASP Top 10:2025, auth, injection, uploads, secrets |
 | [mermaid-diagram](mermaid-diagram/SKILL.md) | Shared | Mermaid diagrams in markdown (flowcharts, sequence, ERD, …) |
+| [client-ui-architecture](client-ui-architecture/SKILL.md) | Frontend | Where client files go: routes, colocated `_components`, shared components, hooks, naming, tests |
+| [server-onion-architecture](server-onion-architecture/SKILL.md) | Backend | Onion layers: route → service → repository via the container; adapters only at the edge |
+| [pr-self-review](pr-self-review/SKILL.md) | Shared | Manual `/pr-self-review`: second pass over the uncommitted diff, routed to the skills of each changed surface |
 | [engineering-insights](engineering-insights/SKILL.md) | Shared | After a coding task, append non-obvious findings to the module's INSIGHTS.md (file:line + date) |
 
 ## What Are Skills?
