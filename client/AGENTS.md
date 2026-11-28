@@ -2,12 +2,27 @@
 
 Module guide. Root map: [../AGENTS.md](../AGENTS.md).
 
-## Read when
+## Before answering
 
-- Any client task → first read [INSIGHTS.md](INSIGHTS.md) (agent-written lessons).
-- UI route map and testing notes → [README.md](README.md)
+Search `client/docs/`, `client/specs/`, `client/INSIGHTS.md` first.
+
+## Conventions (not obvious from code)
+
+- Types/contracts come from `@devdigest/shared` (Zod) — never hand-duplicate
+  them. NOTE: it resolves to the client's own copy `src/vendor/shared/`; a new
+  API field goes into BOTH copies (client and server).
+- All API access goes through `src/lib/api.ts` (`api.get/post/put/del`), wrapped
+  in TanStack Query hooks in `src/lib/hooks/<area>.ts` — no `fetch` in components.
+- UI primitives come from `@devdigest/ui` (`src/vendor/ui`); do not fork them.
+- Where a new file goes (routes, `_components`, shared components, tests) is the
+  `client-ui-architecture` skill.
+
+## Use when
+
+- Page/route map, commands → read [README.md](README.md)
 - UI primitives (`Badge`, `Icon`, `CircularScore`, …) → [src/vendor/ui/README.md](src/vendor/ui/README.md)
-- Deeper design notes → [docs/](docs/) · feature specs and plans → [specs/](specs/)
+- Deep-dives → read [docs/](docs/) · UI/flow specs → read [specs/](specs/) ·
+  findings → read [INSIGHTS.md](INSIGHTS.md)
 
 ## Layout
 
@@ -32,7 +47,7 @@ pnpm test         # vitest + jsdom, fetch mocked; no API or Docker needed
 pnpm exec vitest run PRRow   # filter by plain substring — `[repoId]` paths break filters
 ```
 
-## Conventions
+## Code conventions
 
 - Components: `PascalCase/PascalCase.tsx` + `index.ts` re-export; tests next to
   them as `PascalCase.test.tsx`. Route-private components go in `_components/`.

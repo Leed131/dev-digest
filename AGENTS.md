@@ -92,6 +92,9 @@ CI is path-filtered per module (`.github/workflows/*.yml`).
 
 ## Session protocol
 
+- **Before answering:** search the touched module's `docs/`, `specs/` and
+  `INSIGHTS.md` for the topic before reading code (each module `AGENTS.md`
+  starts with this).
 - **Before work (after reading the user's request):** identify the module(s)
   the task touches and read their `INSIGHTS.md`. Treat it as high-confidence
   guidance unless told otherwise. State in one line which insights apply.
