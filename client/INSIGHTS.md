@@ -27,6 +27,7 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · Any component inside `PRRow` that calls a TanStack Query hook breaks the PRRow tests ("No QueryClient set"); mock `@/lib/hooks/reviews` in `PRRow.test.tsx` instead of wrapping in a provider — evidence: `client/src/app/repos/[repoId]/pulls/_components/PRRow/PRRow.test.tsx:17`
 - **2026-11-28** · jsdom's `File` has no `arrayBuffer()`; read uploads with `FileReader.readAsArrayBuffer` (helper `readBytes`) or RTL upload tests crash with 'file.arrayBuffer is not a function' — evidence: `client/src/app/skills/_components/ImportSkillModal/helpers.ts:22`
 - **2026-11-28** · The trace drawer's Prompt assembly section is collapsed by default, so prompt-block labels (e.g. 'Skills — 2 skills · 1,510 tokens') are not in the DOM until a test clicks 'Prompt assembly' — evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/RunTraceDrawer/_components/TraceBody/TraceBody.tsx:90`
+- **2026-11-28** · Agent editor `ConfigTab` resets its draft only through `key={agent.id}` in `AgentEditor` (no effect); do not key on `agent.version` — a save bumps the version and the remount would wipe `useUpdateAgent` state, hiding the inline 'Saved (vN)' note. `ConfigTab.test.tsx` renders via `AgentEditor` so it fails if the key is dropped — evidence: `client/src/app/agents/[id]/_components/AgentEditor/AgentEditor.tsx:30`
 
 ## Measured facts
 
@@ -34,6 +35,7 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · Client suite after the 3-screen cost feature: 15 files / 53 tests in ~7.3 s (`cd client && pnpm test`) — evidence: `client/vitest.config.ts:1`
 - **2026-11-28** · Client suite after the severity counters feature: 16 files / 69 tests in ~5.8 s (`cd client && pnpm test`); typecheck clean — evidence: `client/vitest.config.ts:1`
 - **2026-11-28** · Client suite after the pick-agents menu: 17 files / 78 tests in ~6.2 s (`cd client && pnpm test`); typecheck clean — evidence: `client/vitest.config.ts:1`
+- **2026-11-28** · Client suite after the ConfigTab draft refactor and dead-code removal: 23 files / 115 tests in ~10.5 s (`cd client && pnpm exec vitest run`); typecheck clean — evidence: `client/vitest.config.ts:1`
 
 ## Surprises
 
