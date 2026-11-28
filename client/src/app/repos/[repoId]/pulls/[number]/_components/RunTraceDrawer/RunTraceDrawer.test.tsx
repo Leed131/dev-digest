@@ -28,7 +28,10 @@ vi.mock("../../../../../../../lib/hooks/reviews", () => ({
 
 import RunTraceDrawer from "./RunTraceDrawer";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  TRACE.config.skills = undefined;
+});
 
 function renderWithIntl(ui: React.ReactElement) {
   return render(
@@ -64,6 +67,25 @@ describe("A5 Run Trace drawer (smoke)", () => {
     renderWithIntl(<RunTraceDrawer runId="r1" agentName="Security" prNumber={482} onClose={() => {}} />);
     expect(screen.getByText("COST").nextElementSibling?.textContent).toBe("—");
     TRACE.stats.cost_usd = undefined;
+  });
+
+  it("shows the loaded skills with tokens and a separate Skills prompt block", () => {
+    TRACE.config.skills = [
+      { id: "s1", name: "test-coverage-gaps", version: 2, tokens: 310 },
+      { id: "s2", name: "test-isolation-and-flakiness", version: 1, tokens: 1200 },
+    ];
+    renderWithIntl(<RunTraceDrawer runId="r1" agentName="Security" prNumber={482} onClose={() => {}} />);
+    expect(screen.getByText("Skills loaded")).toBeInTheDocument();
+    const loaded = screen.getByTestId("trace-skills-loaded");
+    expect(loaded.textContent).toContain("test-coverage-gaps · 310 tok");
+    expect(loaded.textContent).toContain("test-isolation-and-flakiness · 1200 tok");
+    fireEvent.click(screen.getByText("Prompt assembly"));
+    expect(screen.getByText("Skills — 2 skills · 1,510 tokens")).toBeInTheDocument();
+  });
+
+  it("shows 'none' for skills on a run without skills (or an old trace)", () => {
+    renderWithIntl(<RunTraceDrawer runId="r1" agentName="Security" prNumber={482} onClose={() => {}} />);
+    expect(screen.getByTestId("trace-skills-loaded").textContent).toBe("none");
   });
 
   it("switches to the live log tab", () => {

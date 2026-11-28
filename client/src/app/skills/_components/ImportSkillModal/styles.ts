@@ -1,0 +1,38 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  body: { padding: 24 } satisfies CSSProperties,
+  footer: { display: "flex", gap: 10, justifyContent: "flex-end" } satisfies CSSProperties,
+  drop: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: 12,
+    padding: "40px 20px",
+    borderRadius: 10,
+    border: "1.5px dashed var(--border-strong)",
+    color: "var(--text-secondary)",
+    fontSize: 14,
+  } satisfies CSSProperties,
+  error: { color: "var(--crit)", fontSize: 13, marginTop: 4 } satisfies CSSProperties,
+  trust: {
+    display: "flex",
+    gap: 10,
+    alignItems: "flex-start",
+    padding: "10px 14px",
+    borderRadius: 8,
+    border: "1px solid var(--warn)",
+    background: "var(--warn-bg)",
+    color: "var(--warn)",
+    fontSize: 13,
+    lineHeight: 1.45,
+    marginBottom: 16,
+  } satisfies CSSProperties,
+  previewTitle: { fontSize: 15, fontWeight: 700, marginBottom: 12 } satisfies CSSProperties,
+  meta: { display: "flex", gap: 10, fontSize: 13, marginBottom: 12 } satisfies CSSProperties,
+  metaLabel: { fontSize: 12, fontWeight: 600, color: "var(--text-muted)", marginBottom: 4 } satisfies CSSProperties,
+  section: { marginBottom: 16 } satisfies CSSProperties,
+  list: { margin: 0, paddingLeft: 18, fontSize: 12, color: "var(--text-secondary)" } satisfies CSSProperties,
+  warnList: { margin: 0, paddingLeft: 18, fontSize: 13, color: "var(--warn)", lineHeight: 1.5 } satisfies CSSProperties,
+  ok: { fontSize: 13, color: "var(--ok)" } satisfies CSSProperties,
+} as const;

@@ -222,7 +222,7 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
     expect(trace.log.some((l: { msg: string }) => /^Usage: \d+ in \/ \d+ out tokens, cost \$/.test(l.msg))).toBe(true);
     const pulls = (await app.inject({ method: 'GET', url: `/repos/${repo.id}/pulls` })).json();
     const listed = pulls.find((p: { id: string }) => p.id === pr.id);
-    expect(listed.last_run_cost_usd).toBeCloseTo(trace.stats.cost_usd, 10);
+    expect(listed.total_cost_usd).toBeCloseTo(trace.stats.cost_usd, 10);
 
     await app.close();
   });
@@ -232,7 +232,7 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
     const { repo, pr } = await setupRepoAndPr(pg.handle.db, workspaceId);
     const pulls = (await app.inject({ method: 'GET', url: `/repos/${repo.id}/pulls` })).json();
     const listed = pulls.find((p: { id: string }) => p.id === pr.id);
-    expect(listed.last_run_cost_usd).toBeNull();
+    expect(listed.total_cost_usd).toBeNull();
     await app.close();
   });
 

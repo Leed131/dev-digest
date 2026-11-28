@@ -1,0 +1,52 @@
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import type { Skill } from "@devdigest/shared";
+import messages from "../../../../../messages/en/skills.json";
+import { SkillCard } from "./SkillCard";
+
+afterEach(cleanup);
+
+const SKILL: Skill = {
+  id: "s1",
+  name: "api-contract-rules",
+  description: "Use on every PR that touches routes.",
+  type: "convention",
+  source: "manual",
+  body: "# Rules",
+  enabled: true,
+  version: 1,
+  agents_count: 2,
+};
+
+const renderCard = (skill: Skill, onToggle = vi.fn()) =>
+  render(
+    <NextIntlClientProvider locale="en" messages={{ skills: messages }}>
+      <SkillCard skill={skill} onToggle={onToggle} />
+    </NextIntlClientProvider>,
+  );
+
+describe("SkillCard", () => {
+  it("renders name, description, type, source and usage", () => {
+    renderCard(SKILL);
+    expect(screen.getByText("api-contract-rules")).toBeInTheDocument();
+    expect(screen.getByText("Use on every PR that touches routes.")).toBeInTheDocument();
+    expect(screen.getByText("convention")).toBeInTheDocument();
+    expect(screen.getByText("Manual")).toBeInTheDocument();
+    expect(screen.getByText("2 agents")).toBeInTheDocument();
+  });
+
+  it("marks a disabled imported skill as needing vetting", () => {
+    renderCard({ ...SKILL, source: "imported", enabled: false, agents_count: 0 });
+    expect(screen.getByText("Imported")).toBeInTheDocument();
+    expect(screen.getByText("needs vetting")).toBeInTheDocument();
+    expect(screen.getByText("not attached")).toBeInTheDocument();
+  });
+
+  it("the toggle flips enabled", () => {
+    const onToggle = vi.fn();
+    renderCard(SKILL, onToggle);
+    fireEvent.click(screen.getByRole("switch"));
+    expect(onToggle).toHaveBeenCalledWith(false);
+  });
+});

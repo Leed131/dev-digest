@@ -1,0 +1,59 @@
+/* SkillCard — one skill in the list: name, enabled toggle, description, type,
+   source, "N agents". Imported skills that are still disabled get a
+   "needs vetting" mark. */
+"use client";
+
+import React from "react";
+import { useTranslations } from "next-intl";
+import { Icon, Toggle } from "@devdigest/ui";
+import type { Skill } from "@devdigest/shared";
+import { SkillTypeBadge, SKILL_TYPE_COLORS } from "@/components/skill-type-badge";
+import { s } from "./styles";
+
+export function SkillCard({
+  skill,
+  active,
+  onClick,
+  onToggle,
+}: {
+  skill: Skill;
+  active?: boolean;
+  onClick?: () => void;
+  onToggle?: (enabled: boolean) => void;
+}) {
+  const t = useTranslations("skills");
+  const imported = skill.source !== "manual";
+  const color = SKILL_TYPE_COLORS[skill.type].color;
+  return (
+    <div onClick={onClick} style={s.card(!!active, skill.enabled)} data-testid={`skill-card-${skill.name}`}>
+      <div style={s.headerRow}>
+        <div style={s.iconBox(color)}>
+          <Icon.Sparkles size={14} />
+        </div>
+        <span className="mono" style={s.name}>
+          {skill.name}
+        </span>
+        {onToggle && (
+          <div onClick={(e) => e.stopPropagation()} aria-label={t("card.enableLabel", { name: skill.name })}>
+            <Toggle on={skill.enabled} onChange={onToggle} size={14} />
+          </div>
+        )}
+      </div>
+      <div style={s.description}>{skill.description || "—"}</div>
+      <div style={s.metaRow}>
+        <SkillTypeBadge type={skill.type} />
+        <span style={s.source}>
+          {imported ? <Icon.Upload size={11} /> : <Icon.Edit size={11} />}
+          {t(`source.${skill.source}`)}
+        </span>
+        {imported && !skill.enabled && (
+          <span style={s.vetting} title={t("card.vettingTitle")}>
+            <Icon.AlertTriangle size={11} />
+            {t("card.needsVetting")}
+          </span>
+        )}
+      </div>
+      <div style={s.footer}>{t("card.agents", { count: skill.agents_count ?? 0 })}</div>
+    </div>
+  );
+}

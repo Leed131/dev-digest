@@ -7,6 +7,9 @@ import {
   GENERAL_REVIEWER_PROMPT,
   SECURITY_REVIEWER_PROMPT,
   PERFORMANCE_REVIEWER_PROMPT,
+  TEST_QUALITY_REVIEWER_PROMPT,
+  API_CONTRACT_REVIEWER_PROMPT,
+  SEED_SKILLS,
 } from './seed-prompts.js';
 
 /** Default provider/model for the built-in reviewer agents. */
@@ -22,7 +25,10 @@ const DEFAULT_MODEL = 'deepseek/deepseek-v4-flash';
  * with a few findings, and the three built-in agents (General + Security +
  * Performance), all on the default openrouter/deepseek-v4-flash provider+model.
  *
- * Later milestones populate the other tables (skills, conventions, memory, eval,
+ * L02 adds the Test Quality + API Contract agents, three seed skills and their
+ * default links (only for agents that have no links yet).
+ *
+ * Later milestones populate the other tables (conventions, memory, eval,
  * …) once their features are built — they start empty here.
  */
 
@@ -213,12 +219,74 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
       createdBy: userId,
     },
   ];
+  // L02 — skill-driven agents: generic focus prompt, rules come from skills.
+  seedAgents.push(
+    {
+      workspaceId,
+      name: 'Test Quality Reviewer',
+      description: 'Checks test quality: untested branches, missing corner cases, over-mocking, flaky tests.',
+      provider: DEFAULT_PROVIDER,
+      model: DEFAULT_MODEL,
+      systemPrompt: TEST_QUALITY_REVIEWER_PROMPT,
+      enabled: true,
+      version: 1,
+      createdBy: userId,
+    },
+    {
+      workspaceId,
+      name: 'API Contract Reviewer',
+      description: 'Flags breaking changes to routes, request/response shapes and status codes.',
+      provider: DEFAULT_PROVIDER,
+      model: DEFAULT_MODEL,
+      systemPrompt: API_CONTRACT_REVIEWER_PROMPT,
+      enabled: true,
+      version: 1,
+      createdBy: userId,
+    },
+  );
   for (const a of seedAgents) {
     const [existing] = await db
       .select()
       .from(t.agents)
       .where(and(eq(t.agents.workspaceId, workspaceId), eq(t.agents.name, a.name)));
     if (!existing) await db.insert(t.agents).values(a);
+  }
+
+  // ---- L02 seed skills (by name) + default links for the two agents ----
+  const skillIds = new Map<string, string>();
+  for (const sk of SEED_SKILLS) {
+    let [row] = await db
+      .select()
+      .from(t.skills)
+      .where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skills.name, sk.name)));
+    if (!row) {
+      [row] = await db
+        .insert(t.skills)
+        .values({ workspaceId, ...sk, source: 'manual', enabled: true, version: 1 })
+        .returning();
+      await db.insert(t.skillVersions).values({ skillId: row!.id, version: 1, body: sk.body });
+    }
+    skillIds.set(sk.name, row!.id);
+  }
+  const defaultLinks: Record<string, string[]> = {
+    'Test Quality Reviewer': ['test-coverage-gaps', 'test-isolation-and-flakiness'],
+    'API Contract Reviewer': ['api-contract-rules'],
+  };
+  for (const [agentName, names] of Object.entries(defaultLinks)) {
+    const [agent] = await db
+      .select()
+      .from(t.agents)
+      .where(and(eq(t.agents.workspaceId, workspaceId), eq(t.agents.name, agentName)));
+    if (!agent) continue;
+    // Only when the agent has no links yet — never overwrite a user's setup.
+    const existingLinks = await db
+      .select()
+      .from(t.agentSkills)
+      .where(eq(t.agentSkills.agentId, agent.id));
+    if (existingLinks.length > 0) continue;
+    await db
+      .insert(t.agentSkills)
+      .values(names.map((n, i) => ({ agentId: agent.id, skillId: skillIds.get(n)!, order: i })));
   }
 
   return { workspaceId, userId };

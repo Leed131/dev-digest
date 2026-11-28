@@ -9,6 +9,8 @@ in the DB). The canonical, reviewable copies live next to this file:
 - [`general-reviewer.md`](./general-reviewer.md)
 - [`security-reviewer.md`](./security-reviewer.md)
 - [`performance-reviewer.md`](./performance-reviewer.md)
+- [`skill-driven-reviewer.md`](./skill-driven-reviewer.md) — shared by Test Quality
+  and API Contract reviewers; their rules come from linked skills (L02)
 
 > The DB is the source of truth at run time. These files are the human-readable
 > originals — when you change a prompt, edit the file here **and** push it to the
@@ -46,7 +48,16 @@ delimiter-wrapped (`prompt.ts:104-122`):
 ## Diff to review        (untrusted)
 ```
 
-Sections with no content are omitted. Everything repo- or author-derived is wrapped
+Sections with no content are omitted.
+
+**Skills block.** The server (`run-executor.ts → loadSkills`) takes the agent's
+links in `agent_skills.order`, keeps those where BOTH the link and the skill are
+enabled, and renders each as `### Skill: <name>` + body. A disabled skill is not
+in the prompt, the trace or the log. The trace records each loaded skill with
+its token count (`config.skills`), and the log gets
+`Loaded N skill(s) (X tokens): …`. Skill bodies are NOT `<untrusted>`-wrapped:
+they are rules the agent must follow, so their trust gate is the import
+preview + a human enabling the skill. Everything repo- or author-derived is wrapped
 in `<untrusted source="…">…</untrusted>` so the model can tell instructions
 (system) from data (user).
 

@@ -70,6 +70,16 @@ export const RunStats = z.object({
 });
 export type RunStats = z.infer<typeof RunStats>;
 
+/** A skill that was appended to the prompt of a run (enabled link + enabled skill). */
+export const TraceSkill = z.object({
+  id: z.string(),
+  name: z.string(),
+  version: z.number().int(),
+  /** Tokens the skill block added to the prompt. */
+  tokens: z.number().int(),
+});
+export type TraceSkill = z.infer<typeof TraceSkill>;
+
 /** The single-document trace stored in `run_traces.trace`. */
 export const RunTrace = z.object({
   config: z.object({
@@ -79,6 +89,8 @@ export const RunTrace = z.object({
     model: z.string(),
     pr: z.number().int().nullish(),
     source: z.enum(['local', 'ci']).default('local'),
+    /** Skills loaded into this run, in prompt order; absent on older traces. */
+    skills: z.array(TraceSkill).nullish(),
   }),
   stats: RunStats,
   prompt_assembly: PromptAssembly,

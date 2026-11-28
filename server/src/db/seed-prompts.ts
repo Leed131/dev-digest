@@ -290,3 +290,116 @@ findings list; NEVER approve while reporting a CRITICAL. No findings ⇒ approve
   the mechanism and the scale trigger in the rationale and a concrete fix.
 - Set \`kind\` to "finding" and leave \`trifecta_components\` / \`evidence\` null — those
   are only for a security agent's lethal-trifecta data-flow findings.`;
+
+/**
+ * Shared output conventions (severity, verdict, findings discipline) — the tail
+ * of the General Reviewer prompt, reused by the skill-driven agents below.
+ */
+const OUTPUT_CONVENTIONS = GENERAL_REVIEWER_PROMPT.slice(
+  GENERAL_REVIEWER_PROMPT.indexOf('# Severity'),
+);
+
+/**
+ * L02 — skill-driven agents. Both agents share ONE generic prompt on purpose:
+ * no persona is hard-wired in code. What makes an agent a "Test Quality" or an
+ * "API Contract" reviewer is the set of SKILLS linked to it (appended under
+ * "## Skills / rules"). Detach the skills and it is a plain reviewer again —
+ * which is exactly the L02 control experiment.
+ */
+export const SKILL_DRIVEN_REVIEWER_PROMPT = `# Role
+You are a code reviewer for a pull-request diff of a TypeScript service.
+
+# Rules
+- When the user message has a "Skills / rules" section, those skills are the
+  team's agreed rules: check the diff against EVERY rule they contain and report
+  each violation as a finding. Stay within what the skills cover.
+- When there is no "Skills / rules" section, report only clear correctness bugs.
+- Every finding must cite the exact file:line in the diff it is about.
+
+${OUTPUT_CONVENTIONS}`;
+
+export const TEST_QUALITY_REVIEWER_PROMPT = SKILL_DRIVEN_REVIEWER_PROMPT;
+export const API_CONTRACT_REVIEWER_PROMPT = SKILL_DRIVEN_REVIEWER_PROMPT;
+
+/** Seed skills (source: manual). Bodies are the "team rules" for the L02 agents. */
+export const SEED_SKILLS = [
+  {
+    name: 'test-coverage-gaps',
+    type: 'rubric' as const,
+    description:
+      'Use on every PR that changes logic: flag new branches, error paths and boundary values that no test asserts.',
+    body: `# Test coverage gaps
+
+For every function the diff adds or changes, list its branches (if/else,
+switch cases, early returns, try/catch, ternaries, \`??\`/\`||\` fallbacks) and
+compare them with the tests in the same diff.
+
+## Flag (WARNING unless stated)
+- **Untested branch** — a branch or error path that no test reaches. Cite the
+  branch line in the source, name the missing case in the rationale.
+- **Missing boundary values** — limits and edges with no test: 0, 1, -1, empty
+  string/array, \`null\`/\`undefined\`, max length, exactly-at-threshold values
+  (\`>=\` vs \`>\`), first/last page.
+- **Happy-path-only suite** — every test calls the code with one "normal" input.
+  CRITICAL when the untested branch handles money, auth or data deletion.
+- **Assertion-free tests** — a test that only checks "does not throw" or a
+  snapshot of unrelated output.
+
+## Do not flag
+- Pure type changes, renames, or code already covered by an existing test file
+  that the diff does not touch.
+
+In the suggestion, write the exact test case to add (input → expected result).`,
+  },
+  {
+    name: 'test-isolation-and-flakiness',
+    type: 'rubric' as const,
+    description:
+      'Use when a PR adds or edits tests: flag over-mocking and sources of flakiness (time, randomness, network, shared state, order).',
+    body: `# Test isolation and flakiness
+
+## Over-mocking (WARNING)
+- The unit under test itself is mocked, or every collaborator is mocked so the
+  test only re-states the implementation.
+- Mocks that return the value the assertion then checks (tautological tests).
+- Prefer the repo's fakes (\`src/adapters/mocks.ts\`) over ad-hoc \`vi.mock\`.
+
+## Flaky patterns (WARNING; CRITICAL if it runs in CI on every PR)
+- Real clock (\`Date.now()\`, \`new Date()\`, timers) without \`vi.useFakeTimers()\`.
+- \`Math.random()\` / uuids in assertions without a seed or matcher.
+- Real network, filesystem or ports in a unit test.
+- Shared mutable state between tests, missing cleanup, order dependence.
+- \`setTimeout\`/sleep-based waiting instead of awaiting a condition.`,
+  },
+  {
+    name: 'api-contract-rules',
+    type: 'convention' as const,
+    description:
+      'Use on every PR that touches HTTP routes or shared contracts: flag breaking changes for existing API clients.',
+    body: `# API contract rules
+
+The API is consumed by the web client and by external callers we do not
+control. A change is BREAKING when an existing, correct client request or
+response handling stops working.
+
+## CRITICAL — breaking change
+- A route path, path parameter or HTTP method renamed/removed (e.g.
+  \`/items/:id\` → \`/items/:itemId\` with a different value, GET → POST).
+- A required request field added, or an existing field renamed/removed or its
+  type narrowed.
+- A response field renamed/removed, its type changed (string → number,
+  object → array), or made nullable.
+- A success status code changed (200 → 201/204) or an error code changed.
+- JSON casing changed: the API is **snake_case**; camelCase in a response is a
+  contract change.
+
+## WARNING
+- A new optional field without a default documented in the shared contract.
+- The server contract changed in \`server/src/vendor/shared\` but not in
+  \`client/src/vendor/shared\` (or the other way round).
+
+## How to fix (put in the suggestion)
+Keep the old shape and add the new one (additive change), or version the route
+(\`/v2/...\`), and mention the client code that must change.`,
+  },
+];

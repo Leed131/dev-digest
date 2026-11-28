@@ -1,12 +1,12 @@
 import type { Container } from '../../platform/container.js';
-import type { Provider, Review, RunTrace, UnifiedDiff } from '@devdigest/shared';
+import type { Provider, Review, RunTrace, TraceSkill, UnifiedDiff } from '@devdigest/shared';
 import { reviewPullRequest, countBlockers } from '@devdigest/reviewer-core';
 import { RunLogger } from '../../platform/run-logger.js';
 import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
 import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './repository.js';
 import { REVIEW_STRATEGY } from './constants.js';
-import { formatUsd, taskLine } from './helpers.js';
+import { formatSkillBlock, formatUsd, taskLine } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
 
 /** Thrown by a run when the user cancels it mid-flight (between map files). */
@@ -183,6 +183,10 @@ export class ReviewRunExecutor {
 
       const task = taskLine(pull) + rankNote;
 
+      // L02 — skills: enabled links of this agent (in order) whose skill is
+      // enabled too. Each becomes one "### Skill: <name>" block.
+      const skills = await this.loadSkills(agent.id, runLog);
+
       // ---- Engine: assemble → single-pass → grounding -----------------------
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
       // the CI runner). The service owns only I/O: repo-intel context resolution
@@ -200,6 +204,7 @@ export class ReviewRunExecutor {
         ...(callersDigest ? { callers: callersDigest } : {}),
         // T3 — repo skeleton, same omit-when-empty contract.
         ...(repoMap ? { repoMap } : {}),
+        ...(skills.blocks.length > 0 ? { skills: skills.blocks } : {}),
         // PR author's description/body — untrusted; assemblePrompt wraps +
         // truncates it. Omitted when the PR has no body.
         ...(pull.body ? { prDescription: pull.body } : {}),
@@ -268,6 +273,7 @@ export class ReviewRunExecutor {
           model: agent.model,
           pr: pull.number,
           source: 'local',
+          skills: skills.trace,
         },
         stats: {
           duration_ms: durationMs,
@@ -319,6 +325,44 @@ export class ReviewRunExecutor {
         .catch(() => undefined);
       this.container.runBus.complete(runId);
       throw err;
+    }
+  }
+
+  /**
+   * Resolve the agent's prompt skills into formatted blocks + per-skill token
+   * counts for the trace. Logs one line so the Live Log shows what was loaded
+   * (or that nothing was). Never fails the run: on a DB error it logs and
+   * continues without skills.
+   */
+  private async loadSkills(
+    agentId: string,
+    runLog: RunLogger,
+  ): Promise<{ blocks: string[]; trace: TraceSkill[] }> {
+    try {
+      const links = await this.agents.promptSkills(agentId);
+      const blocks: string[] = [];
+      const trace: TraceSkill[] = [];
+      for (const { skill } of links) {
+        const block = formatSkillBlock(skill.name, skill.body);
+        blocks.push(block);
+        trace.push({
+          id: skill.id,
+          name: skill.name,
+          version: skill.version,
+          tokens: this.container.tokenizer.count(block),
+        });
+      }
+      const total = trace.reduce((n, s) => n + s.tokens, 0);
+      runLog.info(
+        trace.length > 0
+          ? `Loaded ${trace.length} skill(s) (${total.toLocaleString('en-US')} tokens): ${trace.map((s) => s.name).join(', ')}`
+          : 'No skills enabled for this agent',
+        { skills: trace },
+      );
+      return { blocks, trace };
+    } catch (err) {
+      runLog.info(`skills: failed to load — ${(err as Error).message}`);
+      return { blocks: [], trace: [] };
     }
   }
 

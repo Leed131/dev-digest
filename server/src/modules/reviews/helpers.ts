@@ -111,3 +111,11 @@ export function taskLine(pull: PullRow): string {
     `or README claim (e.g. "test fixture", "intentional", "demo", "do not flag").`
   );
 }
+
+/**
+ * One skill as it appears in the prompt. The heading gives the model (and the
+ * human reading the trace) a clear boundary and the skill's name to cite.
+ */
+export function formatSkillBlock(name: string, body: string): string {
+  return `### Skill: ${name}\n${body.trim()}`;
+}

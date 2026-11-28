@@ -8,7 +8,8 @@ import type {
   Provider,
   ReviewStrategy,
 } from '@devdigest/shared';
-import { AgentsRepository } from './repository.js';
+import { AgentsRepository, type SkillLinkInput } from './repository.js';
+import { ValidationError } from '../../platform/errors.js';
 import { toAgentDto, toAgentVersionDto } from './helpers.js';
 
 /**
@@ -56,8 +57,11 @@ export class AgentsService {
   }
 
   async list(workspaceId: string): Promise<Agent[]> {
-    const rows = await this.repo.list(workspaceId);
-    return rows.map(toAgentDto);
+    const [rows, counts] = await Promise.all([
+      this.repo.list(workspaceId),
+      this.repo.enabledSkillCounts(workspaceId),
+    ]);
+    return rows.map((r) => ({ ...toAgentDto(r), skills_count: counts.get(r.id) ?? 0 }));
   }
 
   async get(workspaceId: string, id: string): Promise<Agent | undefined> {
@@ -138,7 +142,32 @@ export class AgentsService {
   /** Linked skills for an agent as AgentSkillLink[] (ordered). */
   async skillLinks(agentId: string): Promise<AgentSkillLink[]> {
     const links = await this.repo.linkedSkills(agentId);
-    return links.map((l) => ({ agent_id: agentId, skill_id: l.skill.id, order: l.order }));
+    return links.map((l) => ({
+      agent_id: agentId,
+      skill_id: l.skill.id,
+      order: l.order,
+      enabled: l.enabled,
+    }));
+  }
+
+  /**
+   * Replace the agent's ordered skill links (Skills tab Save). Every skill must
+   * belong to the workspace; duplicates are rejected.
+   */
+  async setSkillLinks(
+    workspaceId: string,
+    agentId: string,
+    links: SkillLinkInput[],
+  ): Promise<AgentSkillLink[] | undefined> {
+    const agent = await this.repo.getById(workspaceId, agentId);
+    if (!agent) return undefined;
+    const ids = links.map((l) => l.skillId);
+    if (new Set(ids).size !== ids.length) throw new ValidationError('Duplicate skill in links');
+    const known = await this.repo.skillIdsInWorkspace(workspaceId, ids);
+    const unknown = ids.filter((id) => !known.has(id));
+    if (unknown.length > 0) throw new ValidationError(`Unknown skill id(s): ${unknown.join(', ')}`);
+    await this.repo.setSkillLinks(agentId, links);
+    return this.skillLinks(agentId);
   }
 
   /**
