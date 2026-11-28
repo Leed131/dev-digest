@@ -6,7 +6,11 @@ Review and prune periodically; stale entries are harmful.
 
 ## Non-obvious dependencies
 
+- **2026-11-28** · The review verdict (`verdictFromFindings`) reuses `gateTriggered(findings, 'critical')` from `output/to-review.ts`, so the stored verdict and the GitHub review event share one rule; changing the gate semantics there changes both — evidence: `reviewer-core/src/review/reduce.ts:43`
+
 ## Fixes & gotchas
+
+- **2026-11-28** · `DiffHunk` carries only line numbers, never line text, so a diff slice cannot be rebuilt from `diff.files[].hunks`; `sliceDiff`'s last-resort fallback can only synthesize file headers + `@@` ranges. Always slice from `diff.raw` first — evidence: `server/src/vendor/shared/adapters.ts:182`, `reviewer-core/src/review/reduce.ts:129`
 
 ## Measured facts
 
