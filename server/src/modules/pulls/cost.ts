@@ -1,6 +1,6 @@
 /**
  * Run cost (PR list COST column): pure helpers that turn persisted agent runs into the
- * "cost of the latest run" shown on each PR row of the list.
+ * total cost of all review runs shown on each PR row of the list.
  */
 
 /** Estimates USD from token counts; returns null when the model's price is unknown. */
@@ -29,18 +29,20 @@ export function runCostUsd(run: PricedRun, estimate: CostEstimator): number | nu
 }
 
 /**
- * Latest-run cost per PR. `runs` must be ordered newest-first; the first run
- * seen for a PR wins, even when its cost is unknown, so the badge never shows
- * an older run's cost as if it were the latest.
+ * Total cost per PR: the sum of every priced completed run, so the COST column
+ * grows with each review run (several agents, re-runs). Runs that cannot be
+ * priced add nothing; a PR whose runs are all unpriced maps to null.
  */
-export function latestRunCostByPr(
+export function totalRunCostByPr(
   runs: PricedRun[],
   estimate: CostEstimator,
 ): Map<string, number | null> {
   const out = new Map<string, number | null>();
   for (const run of runs) {
-    if (!run.prId || out.has(run.prId)) continue;
-    out.set(run.prId, runCostUsd(run, estimate));
+    if (!run.prId) continue;
+    const cost = runCostUsd(run, estimate);
+    const prev = out.get(run.prId) ?? null;
+    out.set(run.prId, cost == null ? prev : (prev ?? 0) + cost);
   }
   return out;
 }
