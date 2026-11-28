@@ -64,7 +64,23 @@
 
 ## Execution
 
-- **Phase 1** ran in parallel, one agent per module, each in its own git
-  worktree. Results are in the PR "refactor: phase 1 of the improvement plan".
+- **Phase 1: done (items 1–11).** Three agents ran in parallel, one per
+  module (reviewer-core, server, client), each in its own git worktree. Their
+  commits were cherry-picked into one branch, and every gate was then re-run
+  on the combined result:
+
+  | Module | Typecheck | Tests |
+  |---|---|---|
+  | reviewer-core | ✓ | 71/71 |
+  | server | ✓ | unit 203/205 (the 2 known `git-adapter-safety` sandbox failures); integration 43/43, including the new `workspace-isolation.it.test.ts` |
+  | client | ✓ | 115/115 |
+
+  Notes:
+  - Item 8 had no live leak: the old code already returned 404 via an
+    in-memory check. The scoping now lives in the query.
+  - Item 10 kept the existing save behaviour (full patch, no dirty
+    detection).
+  - `mermaid` stays in `client/package.json` (unused now). Removing it needs
+    a lockfile change, so ask first.
 - **Phase 2 and Phase 3** are separate PRs. Each must keep all typecheck and
   unit and integration tests green.
