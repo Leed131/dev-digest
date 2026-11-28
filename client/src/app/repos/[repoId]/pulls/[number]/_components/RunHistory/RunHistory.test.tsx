@@ -149,14 +149,16 @@ describe("RunHistory — severity icons", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("clicking an icon or a finding jumps to the run's review", () => {
+  it("clicking an icon only pins the list; clicking a finding jumps to the run's review", () => {
     const go = vi.fn();
     renderWith([run({ status: "done", findings_count: 5 })], { "run-1": five }, go);
     fireEvent.click(screen.getByTestId("timeline-severity-CRITICAL"));
-    fireEvent.mouseEnter(screen.getByTestId("timeline-severity-CRITICAL").parentElement!);
+    expect(go).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "5 findings in this run" })).toBeInTheDocument();
     fireEvent.click(screen.getAllByTestId("timeline-finding")[2]!);
-    expect(go).toHaveBeenCalledTimes(2);
+    expect(go).toHaveBeenCalledTimes(1);
     expect(go).toHaveBeenCalledWith("run-1");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("falls back to the text when the run's findings are unknown", () => {

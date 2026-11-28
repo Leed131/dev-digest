@@ -125,12 +125,39 @@ describe("PRRow FINDINGS column", () => {
     expect(screen.getByRole("dialog", { name: "2 findings on this PR" })).toBeInTheDocument();
   });
 
-  it("clicking a count opens the PR's Agent runs tab", () => {
+  it("clicking a count pins the list without navigating; only a finding click opens the PR", () => {
     push.mockClear();
-    renderRow(pr({ findings: { CRITICAL: 1 } }));
+    renderRow(pr({ findings: { CRITICAL: 1, WARNING: 1 } }));
     fireEvent.click(screen.getByTestId("timeline-severity-CRITICAL"));
+    expect(push).not.toHaveBeenCalled(); // neither the icon nor the row navigates
+    expect(screen.getByRole("dialog", { name: "2 findings on this PR" })).toBeInTheDocument();
+    // pinned: leaving the icons keeps the list open
+    fireEvent.mouseLeave(screen.getByTestId("timeline-severity-CRITICAL").parentElement!);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByTestId("timeline-finding")[1]!);
     expect(push).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith("/repos/repo-1/pulls/42?tab=findings");
+  });
+
+  it("scrolling inside the list keeps it open; scrolling the page closes it", () => {
+    renderRow(pr({ findings: { CRITICAL: 1, WARNING: 1 } }));
+    fireEvent.mouseEnter(screen.getByTestId("timeline-severity-CRITICAL").parentElement!);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.scroll(dialog);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.scroll(window);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a pinned list closes on Escape and on an outside click", () => {
+    renderRow(pr({ findings: { CRITICAL: 1 } }));
+    fireEvent.click(screen.getByTestId("timeline-severity-CRITICAL"));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByTestId("timeline-severity-CRITICAL"));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
