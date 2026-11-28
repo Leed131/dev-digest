@@ -3,16 +3,33 @@
  * review run in its own cell, and a dash (never $0.00) when there is none.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { PrMeta } from "@devdigest/shared";
 import messages from "../../../../../../../messages/en/prReview.json";
 import { PRRow } from "./PRRow";
 import { formatUsd } from "@/lib/format-usd";
 
+const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
 }));
+
+// The FINDINGS cell loads the PR's reviews only on hover.
+const usePrReviews = vi.fn((prId: string | null | undefined) => ({
+  data: prId
+    ? [
+        {
+          findings: [
+            { id: "f1", severity: "WARNING", title: "No timeout", category: "bug", file: "a.ts", start_line: 3, confidence: 0.8, rationale: "r", dismissed_at: null },
+            { id: "f2", severity: "CRITICAL", title: "SSRF", category: "security", file: "a.ts", start_line: 9, confidence: 0.95, rationale: "r", dismissed_at: null },
+            { id: "f3", severity: "WARNING", title: "Dismissed one", category: "bug", file: "a.ts", start_line: 1, confidence: 0.9, rationale: "r", dismissed_at: "2026-11-28T10:00:00Z" },
+          ],
+        },
+      ]
+    : undefined,
+}));
+vi.mock("@/lib/hooks/reviews", () => ({ usePrReviews: (id: string | null | undefined) => usePrReviews(id) }));
 
 afterEach(cleanup);
 
@@ -73,6 +90,47 @@ describe("PRRow COST column", () => {
   it("shows a dash when the field is absent (older API)", () => {
     renderRow(pr({}));
     expect(screen.getByTestId("run-cost-badge").textContent).toBe("–");
+  });
+});
+
+describe("PRRow FINDINGS column", () => {
+  it("shows severity counts from the list endpoint between Score and Status", () => {
+    const { container } = renderRow(pr({ findings: { CRITICAL: 1, WARNING: 4 } }));
+    expect(screen.getByTestId("timeline-severity-CRITICAL")).toHaveTextContent("1");
+    expect(screen.getByTestId("timeline-severity-WARNING")).toHaveTextContent("4");
+    expect(screen.queryByTestId("timeline-severity-SUGGESTION")).toBeNull();
+    const cells = Array.from(container.firstElementChild!.children);
+    const findingsIdx = cells.findIndex((c) => c.querySelector("[data-testid=timeline-severity-CRITICAL]"));
+    const statusIdx = cells.findIndex((c) => c.textContent === "Reviewed");
+    expect(findingsIdx).toBe(statusIdx - 1);
+  });
+
+  it("shows a dash and loads nothing when the PR has no findings", () => {
+    renderRow(pr({ findings: null }));
+    expect(screen.queryByTestId("timeline-severity-CRITICAL")).toBeNull();
+    expect(usePrReviews).not.toHaveBeenCalledWith("pr-1");
+  });
+
+  it("loads the findings only on hover and lists the non-dismissed ones, most severe first", () => {
+    usePrReviews.mockClear();
+    renderRow(pr({ findings: { CRITICAL: 1, WARNING: 1 } }));
+    expect(usePrReviews).not.toHaveBeenCalledWith("pr-1");
+    fireEvent.mouseEnter(screen.getByTestId("timeline-severity-CRITICAL").parentElement!);
+    expect(usePrReviews).toHaveBeenCalledWith("pr-1");
+    const items = screen.getAllByTestId("timeline-finding");
+    expect(items.map((i) => i.textContent)).toEqual([
+      expect.stringContaining("SSRF"),
+      expect.stringContaining("No timeout"),
+    ]);
+    expect(screen.getByRole("dialog", { name: "2 findings on this PR" })).toBeInTheDocument();
+  });
+
+  it("clicking a count opens the PR's Agent runs tab", () => {
+    push.mockClear();
+    renderRow(pr({ findings: { CRITICAL: 1 } }));
+    fireEvent.click(screen.getByTestId("timeline-severity-CRITICAL"));
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/repos/repo-1/pulls/42?tab=findings");
   });
 });
 

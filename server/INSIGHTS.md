@@ -9,6 +9,7 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · The PR list's run cost comes from the `run_traces.trace` jsonb (`stats.cost_usd`), read with a single jsonb path so the whole log document is not loaded; traces written before that field existed fall back to `priceBook.estimate(model, tokens)` — evidence: `server/src/modules/pulls/routes.ts:144`, `server/src/modules/pulls/cost.ts:24`
 - **2026-11-28** · Run cost has three readers with one rule — only `status = 'done'` runs expose a price: the PR list filters done runs, `runUsageByIds` skips non-done runs for review DTOs, and `listRunsForPull` nulls `cost_usd` for failed/cancelled/running rows; keep the rule in all three when adding a reader — evidence: `server/src/modules/reviews/repository/run.repo.ts:62`, `server/src/modules/pulls/routes.ts:147`
 - **2026-11-28** · Supersedes 2026-11-28 entry on the PR list cost source: the list now reads `agent_runs.cost_usd` (no `run_traces` join); `run_traces.trace.stats.cost_usd` is still written for the trace drawer, and token-based `priceBook.estimate` remains the fallback for pre-cost runs — evidence: `server/src/modules/pulls/routes.ts:144`, `server/src/modules/pulls/cost.ts:24`
+- **2026-11-28** · `GET /repos/:id/pulls` returns `findings` (non-dismissed counts per severity across ALL runs of the PR, like `total_cost_usd`), while `score` is the LATEST review only; the client FINDINGS column relies on these semantics — evidence: `server/src/modules/pulls/routes.ts:155`
 
 ## Fixes & gotchas
 

@@ -23,6 +23,8 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · Visual check of the PR page without Postgres/API (Docker Hub returned 429 for `pgvector/pgvector:pg16` in the cloud sandbox): run `pnpm dev` and in Playwright `page.route("http://localhost:3001/**")` serving JSON for `/repos`, `/repos/:id/pulls`, `/pulls/:id`, `/pulls/:id/reviews` (others can return `[]`); the route is keyed by PR number but resolved to the uuid via the pulls list — evidence: `client/src/app/repos/[repoId]/pulls/[number]/page.tsx:35`
 - **2026-11-28** · `Dropdown` from `@devdigest/ui` closed the menu on every row click; multi-select rows need the additive `keepOpen`/`checked` fields on `DropdownItemDef` (checked rows get `role="menuitemcheckbox"`, query them with `getByRole("menuitemcheckbox", { name })`) — evidence: `client/src/vendor/ui/kit/Dropdown.tsx:8`
 - **2026-11-28** · To screenshot the Timeline with a mocked API, also mock `GET /pulls/:id/runs` (`usePrRuns`); without it the Timeline section is not rendered at all — evidence: `client/src/lib/hooks/reviews.ts:43`
+- **2026-11-28** · The PR list card (`tableCard`) has `overflow: hidden`, so an absolutely positioned popover in a row gets clipped; `FindingsSummary` uses `position: fixed` from the trigger rect (flips up when there is no room, closes on scroll) — evidence: `client/src/app/repos/[repoId]/pulls/styles.ts:92`
+- **2026-11-28** · Any component inside `PRRow` that calls a TanStack Query hook breaks the PRRow tests ("No QueryClient set"); mock `@/lib/hooks/reviews` in `PRRow.test.tsx` instead of wrapping in a provider — evidence: `client/src/app/repos/[repoId]/pulls/_components/PRRow/PRRow.test.tsx:17`
 
 ## Measured facts
 

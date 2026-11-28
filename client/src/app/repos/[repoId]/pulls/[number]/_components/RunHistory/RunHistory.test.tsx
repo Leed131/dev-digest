@@ -5,7 +5,7 @@
  * and shows the review score ring.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, within, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { FindingRecord, RunSummary } from "@devdigest/shared";
 import messages from "../../../../../../../../messages/en/prReview.json";
@@ -136,7 +136,7 @@ describe("RunHistory — severity icons", () => {
     expect(screen.queryByText(/finding\(s\)/)).toBeNull();
   });
 
-  it("hover opens a list of the run's findings, most severe first", () => {
+  it("hover opens a list of the run's findings, most severe first", async () => {
     renderWith([run({ status: "done", findings_count: 5 })], { "run-1": five });
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.mouseEnter(screen.getByTestId("timeline-severity-WARNING").parentElement!);
@@ -146,7 +146,7 @@ describe("RunHistory — severity icons", () => {
     expect(items[0]).toHaveTextContent("SSRF");
     expect(items[0]).toHaveTextContent("server/src/x.ts:12 · 90% conf");
     fireEvent.mouseLeave(screen.getByTestId("timeline-severity-WARNING").parentElement!);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("clicking an icon or a finding jumps to the run's review", () => {

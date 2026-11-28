@@ -61,7 +61,8 @@
     "findings": "{count} finding(s)",
     "blockers": " · {count} blockers",
     "severityCount": "{count} {level}",
-    "findingsInRun": "{count, plural, one {# finding} other {# findings}} in this run"
+    "findingsInRun": "{count, plural, one {# finding} other {# findings}} in this run",
+    "loadingFindings": "Loading findings…"
   },
   "smartDiff": {
     "coreLabel": "Core",
@@ -70,6 +71,7 @@
     "largeTitle": "This PR is large ({lines} changed lines)",
     "largeBody": "Consider splitting it into smaller, focused PRs for easier review:",
     "filesCount": "{count} files",
+    "findingsOnPr": "{count, plural, one {# finding} other {# findings}} on this PR",
     "findingLines": "{count} finding-lines",
     "groupedByRole": "Smart Diff · grouped by role"
   },
@@ -108,11 +110,13 @@
       "author": "Author",
       "size": "Size",
       "score": "Score",
+      "findings": "Findings",
       "cost": "Cost",
       "status": "Status",
       "updated": "Updated"
     },
     "filesCount": "{count} files",
+    "findingsOnPr": "{count, plural, one {# finding} other {# findings}} on this PR",
     "errorTitle": "Couldn’t load pull requests",
     "errorBody": "The engine returned an error.",
     "emptyTitle": "No pull requests",
