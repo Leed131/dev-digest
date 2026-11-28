@@ -175,6 +175,9 @@ export const PrMeta = z.object({
   // Total USD cost of all completed agent runs of the PR (list endpoint only;
   // null/absent when no run could be priced).
   total_cost_usd: z.number().nullish(),
+  // Non-dismissed finding counts keyed by severity, across every run on the PR
+  // (list endpoint only; null until a run has findings).
+  findings: z.record(z.string(), z.number().int()).nullish(),
 });
 export type PrMeta = z.infer<typeof PrMeta>;
 

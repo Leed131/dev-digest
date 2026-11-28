@@ -15,10 +15,7 @@ export const s = {
     cursor: "pointer",
   }),
   popover: {
-    position: "absolute",
-    top: "100%",
-    left: 0,
-    marginTop: 4,
+    position: "fixed",
     width: 380,
     maxHeight: 420,
     overflowY: "auto",
@@ -26,8 +23,10 @@ export const s = {
     border: "1px solid var(--border-strong)",
     borderRadius: 9,
     boxShadow: "var(--shadow-modal)",
-    zIndex: 30,
+    zIndex: 60,
+    cursor: "default",
   } as React.CSSProperties,
+  loading: { padding: "12px 14px", fontSize: 12, color: "var(--text-muted)" } as React.CSSProperties,
   popoverHead: {
     display: "flex",
     alignItems: "center",

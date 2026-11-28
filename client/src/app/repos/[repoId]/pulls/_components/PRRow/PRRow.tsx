@@ -10,6 +10,7 @@ import { SIZE_COLOR, STATUS_META } from "../../constants";
 import { relativeTime, sizeOf } from "../../helpers";
 import { s } from "../../styles";
 import { RunCostBadge } from "@/components/run-cost-badge";
+import { PrFindingsCell } from "../PrFindingsCell";
 
 export function PRRow({ pr, repoId }: { pr: PrMeta; repoId: string }) {
   const t = useTranslations("prReview");
@@ -55,6 +56,9 @@ export function PRRow({ pr, repoId }: { pr: PrMeta; repoId: string }) {
         ) : (
           <span style={s.muted}>—</span>
         )}
+      </div>
+      <div style={s.findingsCell}>
+        <PrFindingsCell prId={pr.id} counts={pr.findings} href={`/repos/${repoId}/pulls/${pr.number}?tab=findings`} />
       </div>
       <div>
         <Badge dot color={st.c} bg="transparent">
