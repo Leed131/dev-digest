@@ -219,6 +219,6 @@ export const AgentVersion = z.object({
   agent_id: z.string(),
   version: z.number().int(),
   config: AgentVersionConfig,
-  created_at: z.string(),
+  createdAt: z.string(),
 });
 export type AgentVersion = z.infer<typeof AgentVersion>;
