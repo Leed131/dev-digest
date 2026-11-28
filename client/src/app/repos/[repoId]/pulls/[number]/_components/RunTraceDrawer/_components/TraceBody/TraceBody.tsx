@@ -19,6 +19,9 @@ import { Row, Stat } from "../atoms";
 export function TraceBody({ trace, findings }: { trace: RunTrace; findings: FindingRecord[] }) {
   const t = useTranslations("runs");
   const stats = trace.stats;
+  // Skills that reached the prompt (absent on traces written before L02).
+  const skills = trace.config.skills ?? [];
+  const skillTokens = skills.reduce((n, sk) => n + sk.tokens, 0);
   return (
     <>
       <TraceSection icon="Settings" title={t("trace.configuration")}>
@@ -32,6 +35,19 @@ export function TraceBody({ trace, findings }: { trace: RunTrace; findings: Find
             <span className="mono" style={s.configProvider}>
               {trace.config.provider ?? "—"}
             </span>
+          </Row>
+          <Row label={t("trace.config.skillsLoaded")}>
+            <div style={s.specsWrap} data-testid="trace-skills-loaded">
+              {skills.length === 0 ? (
+                <span style={s.specsNone}>{t("trace.config.none")}</span>
+              ) : (
+                skills.map((sk) => (
+                  <span key={sk.id} className="mono" style={s.spec} title={`v${sk.version}`}>
+                    {sk.name} · {t("trace.config.skillTokens", { count: sk.tokens })}
+                  </span>
+                ))
+              )}
+            </div>
           </Row>
           <Row label={t("trace.config.memoryPulled")}>
             <span>{t("trace.config.items", { count: trace.memory_pulled.length })}</span>
@@ -74,7 +90,15 @@ export function TraceBody({ trace, findings }: { trace: RunTrace; findings: Find
       <TraceSection icon="FileText" title={t("trace.promptAssembly")} defaultOpen={false}>
         <PromptBlock label={t("trace.prompt.system")} text={trace.prompt_assembly.system} color={PROMPT_COLORS.system} />
         {trace.prompt_assembly.skills != null && (
-          <PromptBlock label={t("trace.prompt.skills")} text={trace.prompt_assembly.skills} color={PROMPT_COLORS.skills} />
+          <PromptBlock
+            label={
+              skills.length > 0
+                ? t("trace.prompt.skillsWithTokens", { count: skills.length, tokens: skillTokens.toLocaleString("en-US") })
+                : t("trace.prompt.skills")
+            }
+            text={trace.prompt_assembly.skills}
+            color={PROMPT_COLORS.skills}
+          />
         )}
         {trace.prompt_assembly.memory != null && (
           <PromptBlock label={t("trace.prompt.memory")} text={trace.prompt_assembly.memory} color={PROMPT_COLORS.memory} />
