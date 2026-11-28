@@ -109,7 +109,7 @@ of nesting.
 - Query keys: `["skills"]`, `["skill", id]`, `["agent-skills", agentId]`.
   Mutations invalidate the list key and `setQueryData` the detail key.
 - Tab / selection state that should survive reload lives in the URL
-  (`?tab=skills`), as in `src/app/agents/[id]/page.tsx`.
+  (`?tab=skills`), as in `src/app/agents/[id]/_components/AgentEditorView/`.
 
 ## 6. Strings, money, contracts
 

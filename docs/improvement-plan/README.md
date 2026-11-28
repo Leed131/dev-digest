@@ -82,5 +82,30 @@
     detection).
   - `mermaid` stays in `client/package.json` (unused now). Removing it needs
     a lockfile change, so ask first.
-- **Phase 2 and Phase 3** are separate PRs. Each must keep all typecheck and
+- **Phase 2: done (items 12–23).** Two agents ran in parallel, one for the
+  server and one for the client, each in its own worktree. Their commits were
+  cherry-picked onto `main` after #22.
+
+  Results:
+  - Route files shrank: `pulls` 360 → 53 lines, `settings` → 51, `polling` → 22,
+    `workspace` → 20.
+  - The three thick `page.tsx` files are now 11 lines each.
+
+  Gates on the combined result:
+
+  | Module | Typecheck | Tests |
+  |---|---|---|
+  | server | ✓ | unit 214/216 (the 2 known sandbox failures); integration 46/46 |
+  | client | ✓ | 133/133 |
+  | reviewer-core | ✓ | 71/71 |
+
+  A Playwright smoke run against the live app loaded the PR list (including
+  `?sort=`), PR detail, the agent editor Skills and Config tabs, the Skills
+  page and onboarding with 0 page errors.
+
+  Left for later:
+  - the hard-coded "% conf" in FindingsSummary
+  - a shared `ActiveRun` contract
+  - removing the unused `mermaid` dependency (needs a lockfile change)
+- **Phase 3** is a separate PR. Each must keep all typecheck and
   unit and integration tests green.
