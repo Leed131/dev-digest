@@ -19,6 +19,7 @@ export const s = {
     width: 380,
     maxHeight: 420,
     overflowY: "auto",
+    overscrollBehavior: "contain",
     background: "var(--bg-elevated)",
     border: "1px solid var(--border-strong)",
     borderRadius: 9,

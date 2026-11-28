@@ -7,7 +7,11 @@
 
    The popover is `position: fixed` so it is not clipped by scrolling/overflow
    containers (the PR list card hides overflow); it opens below the icons, or
-   above when there is no room, and closes on scroll. */
+   above when there is no room, and closes when the PAGE scrolls (scrolling the
+   popover's own list keeps it open).
+
+   Hover shows the list; clicking an icon pins it (no navigation) until an
+   outside click or Escape. Only clicking a finding calls `onOpen`. */
 
 import React from "react";
 import { useTranslations } from "next-intl";
@@ -53,11 +57,13 @@ export function FindingsSummary({
   heading: string;
   /** Fired when the popover opens (lazy-load findings here). */
   onHover?: () => void;
-  /** Icon / finding click. Stops propagation so a clickable parent row does not also fire. */
+  /** Finding click (navigate). Icon clicks only pin the popover. Both stop propagation so a clickable parent row does not fire. */
   onOpen?: () => void;
 }) {
   const t = useTranslations("prReview");
   const ref = React.useRef<HTMLDivElement>(null);
+  const popRef = React.useRef<HTMLDivElement>(null);
+  const [pinned, setPinned] = React.useState(false);
   const closeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pos, setPos] = React.useState<{ top?: number; bottom?: number; left: number } | null>(null);
 
@@ -77,27 +83,61 @@ export function FindingsSummary({
   };
   const hide = () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
+    if (pinned) return;
     closeTimer.current = setTimeout(() => setPos(null), CLOSE_DELAY_MS);
   };
 
   React.useEffect(() => {
     if (!pos) return;
-    const close = () => setPos(null);
-    window.addEventListener("scroll", close, true);
+    const close = () => {
+      setPos(null);
+      setPinned(false);
+    };
+    // Capture-phase so a scrolling container also closes it — but not the
+    // popover's own list, which the reader scrolls to see every finding.
+    const onScroll = (e: Event) => {
+      if (popRef.current && e.target instanceof Node && popRef.current.contains(e.target)) return;
+      close();
+    };
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && e.target instanceof Node && ref.current.contains(e.target)) return;
+      close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", close);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
     return () => {
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", close);
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
     };
   }, [pos]);
   React.useEffect(() => () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
   }, []);
 
-  const click = (e: React.MouseEvent) => {
-    if (!onOpen) return;
+  // Icon: pin / unpin the list; never navigates (and never lets the row navigate).
+  const togglePin = (e: React.MouseEvent) => {
     e.stopPropagation();
-    onOpen();
+    if (pinned) {
+      setPinned(false);
+      setPos(null);
+      return;
+    }
+    show();
+    setPinned(true);
+  };
+  // Finding: the only place that navigates.
+  const open = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setPinned(false);
+    setPos(null);
+    onOpen?.();
   };
   const label = (level: Severity, count: number) =>
     t("runStatus.severityCount", { count, level: t(`panel.severity.${level}`) });
@@ -125,7 +165,8 @@ export function FindingsSummary({
             type="button"
             data-testid={`timeline-severity-${level}`}
             aria-label={label(level, n)}
-            onClick={click}
+            aria-expanded={!!pos}
+            onClick={togglePin}
             style={s.count(sev.c)}
           >
             <I size={12} />
@@ -134,7 +175,13 @@ export function FindingsSummary({
         );
       })}
       {pos && (
-        <div role="dialog" aria-label={heading} style={{ ...s.popover, ...pos }} onClick={(e) => e.stopPropagation()}>
+        <div
+          ref={popRef}
+          role="dialog"
+          aria-label={heading}
+          style={{ ...s.popover, ...pos }}
+          onClick={(e) => e.stopPropagation()}
+        >
           <div style={s.popoverHead}>
             <Icon.FileText size={12} />
             {heading}
@@ -146,7 +193,7 @@ export function FindingsSummary({
               const sev = SEV[f.severity] ?? SEV.INFO;
               const I = Icon[sev.icon];
               return (
-                <button key={f.id} type="button" onClick={click} style={s.item} data-testid="timeline-finding">
+                <button key={f.id} type="button" onClick={open} style={s.item} data-testid="timeline-finding">
                   <div style={s.itemTitleRow}>
                     <I size={13} style={{ color: sev.c, flexShrink: 0 }} />
                     <span style={s.itemTitle}>{f.title}</span>
