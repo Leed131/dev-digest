@@ -5,13 +5,19 @@ import { type DropdownItemDef } from "./types";
 function DropdownItem({ it, onClose }: { it: DropdownItemDef; onClose: () => void }) {
   const [h, setH] = React.useState(false);
   const I = it.icon ? Icon[it.icon] : null;
+  const isCheck = it.checked !== undefined;
   return (
     <button
+      type="button"
+      role={isCheck ? "menuitemcheckbox" : undefined}
+      aria-checked={isCheck ? it.checked : undefined}
+      aria-disabled={it.disabled || undefined}
       onMouseEnter={() => setH(true)}
       onMouseLeave={() => setH(false)}
       onClick={() => {
+        if (it.disabled) return;
         it.onClick?.();
-        onClose();
+        if (!it.keepOpen) onClose();
       }}
       style={{
         display: "flex",
@@ -21,14 +27,33 @@ function DropdownItem({ it, onClose }: { it: DropdownItemDef; onClose: () => voi
         padding: "8px 10px",
         borderRadius: 6,
         border: "none",
-        background: h ? "var(--bg-hover)" : "transparent",
+        background: h && !it.disabled ? "var(--bg-hover)" : "transparent",
         color: it.muted ? "var(--text-secondary)" : "var(--text-primary)",
+        opacity: it.disabled ? 0.5 : 1,
         fontSize: 14,
         fontWeight: 500,
         textAlign: "left",
-        cursor: "pointer",
+        cursor: it.disabled ? "default" : "pointer",
       }}
     >
+      {isCheck && (
+        <span
+          aria-hidden
+          style={{
+            width: 16,
+            height: 16,
+            borderRadius: 4,
+            flexShrink: 0,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            border: "1.5px solid " + (it.checked ? "var(--accent)" : "var(--border-strong)"),
+            background: it.checked ? "var(--accent)" : "transparent",
+          }}
+        >
+          {it.checked && <Icon.Check size={11} style={{ color: "#fff" }} />}
+        </span>
+      )}
       {I && <I size={14} style={{ color: "var(--text-muted)", flexShrink: 0 }} />}
       <span style={{ flex: 1 }}>{it.label}</span>
       {it.hint && <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{it.hint}</span>}
@@ -101,6 +126,20 @@ export function Dropdown({
           {items.map((it, i) =>
             it.divider ? (
               <div key={i} style={{ height: 1, background: "var(--border)", margin: "6px 0" }} />
+            ) : it.heading ? (
+              <div
+                key={i}
+                style={{
+                  padding: "6px 10px 4px",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  letterSpacing: 0.4,
+                  textTransform: "uppercase",
+                  color: "var(--text-muted)",
+                }}
+              >
+                {it.label}
+              </div>
             ) : (
               <DropdownItem key={i} it={it} onClose={() => setOpen(false)} />
             )

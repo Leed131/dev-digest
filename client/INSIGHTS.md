@@ -20,14 +20,17 @@ Review and prune periodically; stale entries are harmful.
   The design shows cost in 5 places with 4 formats; they map to the `RunCostBadge` variants.
 - **2026-11-28** · Hiding zero-count severity counters (as the design does) must keep the ACTIVE level visible even at 0, otherwise turning on Hide low confidence can remove the pill that clears the filter and strand the list in the empty state — evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/SeverityCounters/SeverityCounters.tsx:26`
 - **2026-11-28** · Visual check of the PR page without Postgres/API (Docker Hub returned 429 for `pgvector/pgvector:pg16` in the cloud sandbox): run `pnpm dev` and in Playwright `page.route("http://localhost:3001/**")` serving JSON for `/repos`, `/repos/:id/pulls`, `/pulls/:id`, `/pulls/:id/reviews` (others can return `[]`); the route is keyed by PR number but resolved to the uuid via the pulls list — evidence: `client/src/app/repos/[repoId]/pulls/[number]/page.tsx:35`
+- **2026-11-28** · `Dropdown` from `@devdigest/ui` closed the menu on every row click; multi-select rows need the additive `keepOpen`/`checked` fields on `DropdownItemDef` (checked rows get `role="menuitemcheckbox"`, query them with `getByRole("menuitemcheckbox", { name })`) — evidence: `client/src/vendor/ui/kit/Dropdown.tsx:8`
 
 ## Measured facts
 
 - **2026-11-28** · Full client suite: 13 files / 38 tests in ~6.5 s (`cd client && pnpm test`), typecheck ~10 s; no Docker or API needed — evidence: `client/vitest.config.ts:1`
 - **2026-11-28** · Client suite after the 3-screen cost feature: 15 files / 53 tests in ~7.3 s (`cd client && pnpm test`) — evidence: `client/vitest.config.ts:1`
 - **2026-11-28** · Client suite after the severity counters feature: 16 files / 69 tests in ~5.8 s (`cd client && pnpm test`); typecheck clean — evidence: `client/vitest.config.ts:1`
+- **2026-11-28** · Client suite after the pick-agents menu: 17 files / 78 tests in ~6.2 s (`cd client && pnpm test`); typecheck clean — evidence: `client/vitest.config.ts:1`
 
 ## Surprises
 
 - **2026-11-28** · Review runs on flash-class models cost fractions of a cent, so `toFixed(2)` would render every badge as `$0.00`; `formatUsd` keeps 4 decimals below one cent — evidence: `client/src/lib/format-usd.ts:5`
 - **2026-11-28** · `FindingCard` styles mix the `borderColor` shorthand with `borderLeftColor`, so any change of `focused` (j/k, or a filter that resets focus to 0) logs a React "Updating a style property during rerender" warning in tests; it is pre-existing and harmless, not caused by the caller — evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/FindingCard/styles.ts:10`
+- **2026-11-28** · `ReviewRecord` carries `cost_usd` but no duration, so a client-only per-agent estimate can show cost but not time; a time estimate needs a server field — evidence: `client/src/vendor/shared/contracts/review-api.ts:36`

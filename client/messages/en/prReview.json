@@ -44,7 +44,11 @@
     "running": "Running…",
     "runReview": "Run Review",
     "mergedWarning": "Already merged — review is informational",
-    "mergedTooltip": "This PR is already merged; running a review won’t affect the merged code."
+    "mergedTooltip": "This PR is already merged; running a review won’t affect the merged code.",
+    "pickAgents": "Pick agents to run",
+    "selectAll": "Select all",
+    "runSelected": "{count, plural, =0 {Run selected agents} one {Run # agent} other {Run # agents}}",
+    "disabled": "disabled"
   },
   "runStatus": {
     "elapsed": "Running · {count} agent(s)",
