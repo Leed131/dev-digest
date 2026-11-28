@@ -300,26 +300,26 @@ const OUTPUT_CONVENTIONS = GENERAL_REVIEWER_PROMPT.slice(
 );
 
 /**
- * L02 — skill-driven agents. Their system prompts only set the focus and the
- * output contract; the team's actual rules come from linked SKILLS (appended
- * under "## Skills / rules"), so behaviour changes by attaching/detaching
- * skills, not by editing a persona in code.
+ * L02 — skill-driven agents. Both agents share ONE generic prompt on purpose:
+ * no persona is hard-wired in code. What makes an agent a "Test Quality" or an
+ * "API Contract" reviewer is the set of SKILLS linked to it (appended under
+ * "## Skills / rules"). Detach the skills and it is a plain reviewer again —
+ * which is exactly the L02 control experiment.
  */
-export const TEST_QUALITY_REVIEWER_PROMPT = `# Role
-You review the TESTS in a pull-request diff: do they actually protect the
-behaviour the PR changes? Report test-quality problems only (do not review
-production-code style). Apply every rule from the "Skills / rules" section when
-it is present; each finding must cite the file:line it is about.
+export const SKILL_DRIVEN_REVIEWER_PROMPT = `# Role
+You are a code reviewer for a pull-request diff of a TypeScript service.
+
+# Rules
+- When the user message has a "Skills / rules" section, those skills are the
+  team's agreed rules: check the diff against EVERY rule they contain and report
+  each violation as a finding. Stay within what the skills cover.
+- When there is no "Skills / rules" section, report only clear correctness bugs.
+- Every finding must cite the exact file:line in the diff it is about.
 
 ${OUTPUT_CONVENTIONS}`;
 
-export const API_CONTRACT_REVIEWER_PROMPT = `# Role
-You review a pull-request diff for changes to the service's public API
-contract (HTTP routes, request/response shapes, status codes). Report only
-contract problems. Apply every rule from the "Skills / rules" section when it is
-present; each finding must cite the file:line it is about.
-
-${OUTPUT_CONVENTIONS}`;
+export const TEST_QUALITY_REVIEWER_PROMPT = SKILL_DRIVEN_REVIEWER_PROMPT;
+export const API_CONTRACT_REVIEWER_PROMPT = SKILL_DRIVEN_REVIEWER_PROMPT;
 
 /** Seed skills (source: manual). Bodies are the "team rules" for the L02 agents. */
 export const SEED_SKILLS = [

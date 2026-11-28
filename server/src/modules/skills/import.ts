@@ -149,7 +149,7 @@ export function sanitizeBody(body: string): { body: string; warnings: string[] }
   let out = body;
   const comments = out.match(/<!--[\s\S]*?-->/g);
   if (comments) {
-    out = out.replace(/<!--[\s\S]*?-->/g, '');
+    out = out.replace(/<!--[\s\S]*?-->/g, '').replace(/\n{3,}/g, '\n\n');
     warnings.push(`Removed ${comments.length} hidden HTML comment(s)`);
   }
   const zw = out.match(/[​-‏‪-‮⁠-⁤﻿]/g);
