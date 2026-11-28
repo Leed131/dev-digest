@@ -12,6 +12,8 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · `GET /repos/:id/pulls` returns `findings` (non-dismissed counts per severity across ALL runs of the PR, like `total_cost_usd`), while `score` is the LATEST review only; the client FINDINGS column relies on these semantics — evidence: `server/src/modules/pulls/routes.ts:155`
 - **2026-11-28** · A skill reaches the prompt only when BOTH `agent_skills.enabled` (per agent) and `skills.enabled` (global) are true; `promptSkills()` is the single filter used by the run executor, the agent card count uses the same rule — evidence: `server/src/modules/agents/repository.ts:214`
 - **2026-11-28** · `agent_runs` / `run_traces` reads by run id must check `agent_runs.workspace_id` (run_traces has no workspace column, so join through agent_runs); the SSE route checks ownership via `ReviewService.assertRunInWorkspace` before opening the stream, because the in-memory RunBus is not tenant-aware — evidence: `server/src/modules/reviews/routes.ts:55`
+- **2026-11-28** · Supersedes 2026-11-28 entries citing `pulls/routes.ts` for the PR list cost/findings/score: that logic now lives in `PullsService.listForRepo` + `PullsRepository` (doneRunUsage, openFindingSeverities, reviewScores); the semantics are unchanged — evidence: `server/src/modules/pulls/service.ts:119`, `server/src/modules/pulls/repository.ts:93`
+- **2026-11-28** · Polling and the PR list share ONE upsert (`PullsService.syncFromGitHub`, reached from polling as `container.pulls`); the old polling copy had drifted and never set `opened_at`. Put PR import changes in `pulls/helpers.ts` `toPullInsert`, never in a second copy — evidence: `server/src/modules/polling/service.ts:25`, `server/src/modules/pulls/helpers.ts:41`
 
 ## Fixes & gotchas
 
@@ -24,6 +26,7 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · drizzle-kit `db:generate` writes only DDL; a data backfill can be appended to the newly generated `.sql` after a `--> statement-breakpoint` line and still runs inside `db:migrate` — verified on a pgvector container (done run backfilled, failed run and null jsonb cost left NULL) — evidence: `server/src/db/migrations/0010_gorgeous_legion.sql:2`
 - **2026-11-28** · Imported skills are forced to `enabled: false` in the service even if the client sends `enabled: true`; the import preview route stores nothing, so 'saved only after confirm' is enforced by having two separate requests — evidence: `server/src/modules/skills/service.ts:62`
 - **2026-11-28** · To test cross-workspace access, override `auth` in `ContainerOverrides` with a fixed AuthProvider for workspace B (there is no workspace header; LocalNoAuthProvider always returns the seeded default), and build the apps BEFORE inserting 'running' agent_runs, because `buildApp` reaps them to 'failed' on boot — evidence: `server/test/workspace-isolation.it.test.ts:63`, `server/src/app.ts:82`
+- **2026-11-28** · Repo helpers that take `db: Db` (PostgresJsDatabase) cannot receive a `tx`; type them `DbExecutor` (`PgDatabase<PostgresJsQueryResultHKT, typeof schema>`), which both the root client and a transaction satisfy, to compose them inside `db.transaction` — evidence: `server/src/db/client.ts:17`, `server/src/modules/reviews/repository.ts:202`
 
 ## Measured facts
 
@@ -31,6 +34,7 @@ Review and prune periodically; stale entries are harmful.
 
 - **2026-11-28** · First real review run on PR #1 with `deepseek/deepseek-v4-flash` via OpenRouter: 16,181 tokens in / 1,214 out, $0.0017, 15.3 s, 4 findings (4/4 grounded); the repo map block alone was ~1,500 tokens — evidence: run trace of PR #1, log line "repo map: 1500 token(s) attached"
 - **2026-11-28** · Skills feature: server unit 26 files / 203 tests (2 known git-adapter env failures), integration 7 files / 34 tests in ~16 s with Docker; seed skill bodies are 90–270 tiktoken tokens each — evidence: `pnpm exec vitest run .it.test`, `server/src/db/seed-prompts.ts:1`
+- **2026-11-28** · After the Phase 2 layering refactor: server unit 28 files / 216 tests (2 known git-adapter env failures), integration 9 files / 46 tests with Docker — evidence: `pnpm exec vitest run --exclude '**/*.it.test.ts'`, `pnpm exec vitest run .it.test`
 
 ## Surprises
 
@@ -40,3 +44,4 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · `test/reviews.it.test.ts` still asserted `last_run_cost_usd` after PR #11 renamed it to `total_cost_usd`; it went unnoticed because the .it suite silently skips without Docker — run `dockerd` before trusting a green server run — evidence: `server/test/reviews.it.test.ts:225`
 - **2026-11-28** · The hand-written zip reader trusted offsets from the archive, so a crafted `.zip` raised a `RangeError` (HTTP 500) instead of a `ValidationError` (400); every offset read from an uploaded file needs a bounds check, and `inflateRawSync` errors must be mapped too — evidence: `server/src/modules/skills/import.ts:81`
 - **2026-11-28** · `skill_versions` has PK `(skill_id, version)`; the old read-then-write bump with `onConflictDoNothing()` could silently lose a snapshot on concurrent edits. Now `version = version + 1` in SQL plus the snapshot in one transaction, and a conflict is an error, not a no-op — evidence: `server/src/modules/skills/repository.ts:79`
+- **2026-11-28** · `GET /pulls/:id` swallowed ANY error in its try block, including a failed `pr_files`/`pr_commits` insert after the delete, so a bad GitHub payload silently wiped the persisted files and the fallback served an empty diff; `replaceDetail` now runs in one transaction and the fallback serves the old detail — evidence: `server/src/modules/pulls/repository.ts:138`, `server/test/pulls-sync.it.test.ts:62`

@@ -2,7 +2,7 @@
 name: server-onion-architecture
 description: ALWAYS invoke before adding or changing a route, service, repository, adapter or DI wiring under server/src. Enforces the DevDigest Onion layering — route → service → domain/repository via the container, external integrations (git, GitHub, LLM, code index, secrets) only in adapters at the edge, dependencies pointing inward. Do not call an adapter from a route without this skill.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Server Onion architecture
@@ -76,9 +76,14 @@ Dependencies point INWARD. Inner code never imports outer code:
 
 ## 4. Known legacy (do not copy)
 
-`modules/pulls/routes.ts` and `modules/polling/routes.ts` call
-`container.github()` directly in route handlers. Treat it as debt: new code
-moves such calls into the module's service.
+None in route handlers since 2026-11-28: `pulls`, `polling`, `settings` and
+`workspace` now follow route → service → repository (see `pulls/service.ts`
+for the degraded "GitHub optional" pattern, and `container.pulls` for reusing
+another module's use case instead of copying it).
+
+Remaining debt: some `reviews/repository/*.repo.ts` lookups (e.g. `getRepo`)
+filter by id only and rely on the caller having resolved a workspace-scoped
+parent first. Do not copy that; scope new queries by `workspaceId`.
 
 ## 5. Adding a module — recipe
 

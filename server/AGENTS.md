@@ -43,7 +43,8 @@ before reading code.
 ```
 src/server.ts, app.ts        Fastify bootstrap
 src/modules/<feature>/       routes.ts · service.ts · repository.ts · helpers.ts · constants.ts
-  pulls/                     GET /repos/:id/pulls (list + GitHub sync + latest run cost), GET /pulls/:id
+  pulls/                     GET /repos/:id/pulls (list + GitHub sync + run cost), GET /pulls/:id, comments;
+                             PullsService is also `container.pulls` (polling reuses syncFromGitHub)
   reviews/                   POST /pulls/:id/review, run-executor.ts, findings, runs, traces
   agents/ repos/ settings/ repo-intel/ workspace/ polling/ (polling is not used by the UI)
 src/platform/                container (DI), run-logger, SSE RunBus, price-book, errors

@@ -55,6 +55,8 @@ Postgres/pgvector, Zod and the `reviewer-core` engine.
 
 ## Changelog
 
+- **1.2.0** (2026-11-28): "Known legacy" updated after the Phase 2 layering
+  refactor (pulls, polling, settings, workspace moved to services).
 - **1.1.0** (2026-11-28): "How our tools fit the onion" section and this
   README with sources.
 - **1.0.0** (2026-11-28): first version with layers, rules, legacy, the
