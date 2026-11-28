@@ -2,12 +2,40 @@
 
 Module guide. Root map: [../AGENTS.md](../AGENTS.md).
 
-## Read when
+## Before answering
 
-- Any server task → first read [INSIGHTS.md](INSIGHTS.md) (agent-written lessons).
-- Request/DI flow, API map, env vars, review context → [README.md](README.md)
-- Repo indexing (repo map, callers, rank) → [src/modules/repo-intel/README.md](src/modules/repo-intel/README.md)
-- Deeper design notes → [docs/](docs/) · feature specs and plans → [specs/](specs/)
+Search `server/docs/`, `server/specs/`, `server/INSIGHTS.md` for the topic
+before reading code.
+
+## Conventions (not obvious from code)
+
+- **Multi-tenancy:** every domain table has `workspace_id`; there is no base
+  repository guard — each `repository.ts` method filters by `workspaceId`
+  explicitly (`and(eq(t.x.workspaceId, workspaceId), …)`). A new query without it
+  leaks across workspaces. The workspace comes from `getContext(container, req)`
+  (`src/modules/_shared/context.ts`).
+- **DI via `src/platform/container.ts`:** services depend on interfaces from
+  `@devdigest/shared` (`LLMProvider`, `GitHubClient`, `GitClient`, …), not on
+  adapter classes; tests inject fakes through `ContainerOverrides`
+  (`src/adapters/mocks.ts`).
+- **repo-intel is reached ONLY through the facade `container.repoIntel.*`**
+  (`getRepoMap`, `getCallerSignatures`, `getFileRank`) — never import
+  `modules/repo-intel/pipeline/*` from another module.
+- **Context enrichment is best-effort:** repo map, callers, rank note and skills
+  must never fail a run — on error/unindexed, log a Live Log line and omit the
+  section (see `reviews/run-executor.ts`).
+- **New feature = new module** `src/modules/<x>/` + one line in
+  `src/modules/index.ts`; **new columns = your own generated migration only**
+  (see Migrations below).
+- Layering (route → service → repository, adapters at the edge) is the
+  `server-onion-architecture` skill.
+
+## Use when
+
+- Overview, commands, route/API map → read [README.md](README.md)
+- Indexer internals → read [src/modules/repo-intel/README.md](src/modules/repo-intel/README.md)
+- Deep-dives → read [docs/](docs/) · feature specs/acceptance → read [specs/](specs/)
+  (e.g. [specs/skills/](specs/skills/)) · gotchas/findings → read [INSIGHTS.md](INSIGHTS.md)
 - Test strategy and suites → [../TESTING.md](../TESTING.md)
 
 ## Layout
@@ -40,7 +68,7 @@ pnpm db:seed                                       # idempotent demo data
 
 If you touched `../reviewer-core/src`, also run its typecheck (the server compiles it).
 
-## Conventions
+## Code conventions
 
 - Imports use the `.js` suffix (`import { x } from './helpers.js'`).
 - Routes are Fastify plugins (`export default async function xRoutes(app)`) with

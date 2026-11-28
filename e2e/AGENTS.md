@@ -5,12 +5,23 @@ Module guide. Root map: [../AGENTS.md](../AGENTS.md).
 Flows drive the real web app through the agent-browser CLI (CDP, no LLM) against
 a seeded stack, so nothing triggers a model call.
 
-## Read when
+## Before answering
 
-- Any e2e task → first read [INSIGHTS.md](INSIGHTS.md) (agent-written lessons).
-- How a flow works, hermetic vs own stack, coverage → [README.md](README.md)
-- Test strategy across modules → [../TESTING.md](../TESTING.md)
-- Deeper notes and feature plans → [docs/](docs/)
+Search `e2e/docs/`, `e2e/specs/`, `e2e/INSIGHTS.md` first.
+
+## Conventions (not obvious from code)
+
+- Flows never call a live model or GitHub: they rely on the seeded data
+  (`server/src/db/seed.ts`), so a seed change can break a flow.
+- `e2e:hermetic` runs its own stack on :5433/:3101/:3100 and is safe next to
+  the dev stack; `npm test` uses YOUR running stack.
+
+## Use when
+
+- How a flow works, hermetic vs own stack, coverage → read [README.md](README.md)
+- Test strategy across modules → read [../TESTING.md](../TESTING.md)
+- Deep-dives and plans → read [docs/](docs/) · flows → [specs/](specs/) ·
+  findings → read [INSIGHTS.md](INSIGHTS.md)
 
 ## Layout
 
@@ -28,7 +39,7 @@ npm run e2e:hermetic   # isolated stack on :5433/:3101/:3100, safe next to your 
 npm test               # against your own running stack
 ```
 
-## Conventions
+## Code conventions
 
 - Flows must be deterministic: rely on seeded data (`server/src/db/seed.ts`),
   never on a live model or GitHub.

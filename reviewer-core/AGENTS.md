@@ -5,12 +5,30 @@ Module guide. Root map: [../AGENTS.md](../AGENTS.md).
 Diff → prompt → LLM → reduce → grounding gate → score. **No DB, GitHub or
 filesystem access** — callers (the server, the CI runner) inject everything.
 
-## Read when
+## Before answering
 
-- Any reviewer-core task → first read [INSIGHTS.md](INSIGHTS.md) (agent-written lessons).
-- Pipeline stages and public API → [README.md](README.md)
-- Prompt blocks, output conventions, severity/gate → [../docs/agent-prompts/README.md](../docs/agent-prompts/README.md)
-- Deeper design notes → [docs/](docs/) · feature specs and plans → [specs/](specs/)
+Search `reviewer-core/docs/`, `reviewer-core/specs/`, `reviewer-core/INSIGHTS.md`
+and `../docs/agent-prompts/` first.
+
+## Conventions (not obvious from code)
+
+- **Pure engine:** no DB, GitHub, filesystem or env access; the caller (server,
+  CI runner) injects the LLM provider and resolved strings (skills, memory,
+  specs). Skills arrive as ready-made `### Skill: <name>` blocks.
+- Everything repo- or author-derived goes through `wrapUntrusted()` in
+  `src/prompt.ts`; the injection guard is appended to EVERY system prompt.
+- Findings that do not point at changed lines are dropped by the grounding gate
+  (`src/grounding.ts`); the score is computed from grounded findings, not taken
+  from the model.
+- Package manager is **npm**; the server compiles this package from source, so a
+  change here must also pass `pnpm typecheck` in `server/`.
+
+## Use when
+
+- Pipeline stages, public API → read [README.md](README.md)
+- Prompt blocks, output conventions, severity/gate → read [../docs/agent-prompts/README.md](../docs/agent-prompts/README.md)
+- Deep-dives → read [docs/](docs/) · specs → read [specs/](specs/) ·
+  findings → read [INSIGHTS.md](INSIGHTS.md)
 
 ## Layout
 
@@ -29,7 +47,7 @@ npm run typecheck
 npm test
 ```
 
-## Conventions
+## Code conventions
 
 - Keep it pure: no imports from `server/` or `client/`, no I/O. New inputs are
   passed in as arguments.
