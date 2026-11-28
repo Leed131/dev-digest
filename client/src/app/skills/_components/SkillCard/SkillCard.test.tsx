@@ -43,6 +43,12 @@ describe("SkillCard", () => {
     expect(screen.getByText("not attached")).toBeInTheDocument();
   });
 
+  it("shows Extracted without a vetting mark for a skill extracted from the repo", () => {
+    renderCard({ ...SKILL, source: "extracted", enabled: false });
+    expect(screen.getByText("Extracted")).toBeInTheDocument();
+    expect(screen.queryByText(/needs vetting/i)).not.toBeInTheDocument();
+  });
+
   it("the toggle flips enabled", () => {
     const onToggle = vi.fn();
     renderCard(SKILL, onToggle);

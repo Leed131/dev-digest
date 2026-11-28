@@ -277,7 +277,12 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
       'test-assertion-quality',
       'test-structure-and-naming',
     ],
-    'API Contract Reviewer': ['api-contract-rules'],
+    'API Contract Reviewer': ['breaking-change', 'response-schema', 'semver-discipline', 'deprecation-policy'],
+  };
+  // Older seeds linked one combined skill; once its replacements are linked,
+  // switch the old link off (kept, so the user's data is never deleted).
+  const replacedSeedSkills: Record<string, string[]> = {
+    'api-contract-rules': defaultLinks['API Contract Reviewer']!,
   };
   for (const [agentName, names] of Object.entries(defaultLinks)) {
     const [agent] = await db
@@ -296,11 +301,24 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
     const toAdd = (existingLinks.length === 0 ? names : names.filter((n) => createdNow.has(n)))
       .map((n) => skillIds.get(n)!)
       .filter((id) => !linked.has(id));
-    if (toAdd.length === 0) continue;
-    const start = existingLinks.reduce((m, l) => Math.max(m, l.order + 1), 0);
-    await db
-      .insert(t.agentSkills)
-      .values(toAdd.map((skillId, i) => ({ agentId: agent.id, skillId, order: start + i })));
+    if (toAdd.length > 0) {
+      const start = existingLinks.reduce((m, l) => Math.max(m, l.order + 1), 0);
+      await db
+        .insert(t.agentSkills)
+        .values(toAdd.map((skillId, i) => ({ agentId: agent.id, skillId, order: start + i })));
+    }
+    for (const [oldName, replacements] of Object.entries(replacedSeedSkills)) {
+      if (!replacements.some((n) => createdNow.has(n))) continue;
+      const [old] = await db
+        .select()
+        .from(t.skills)
+        .where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skills.name, oldName)));
+      if (!old || !linked.has(old.id)) continue;
+      await db
+        .update(t.agentSkills)
+        .set({ enabled: false })
+        .where(and(eq(t.agentSkills.agentId, agent.id), eq(t.agentSkills.skillId, old.id)));
+    }
   }
 
   return { workspaceId, userId };

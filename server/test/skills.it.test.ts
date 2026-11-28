@@ -53,7 +53,7 @@ d('L02 skills (Testcontainers pg)', () => {
     const tq = agents.find((x: { name: string }) => x.name === 'Test Quality Reviewer');
     const api = agents.find((x: { name: string }) => x.name === 'API Contract Reviewer');
     expect(tq.skills_count).toBe(4);
-    expect(api.skills_count).toBe(1);
+    expect(api.skills_count).toBe(4);
     // seed is idempotent and never duplicates links
     await seed(pg.handle.db);
     const links = (await a.inject({ method: 'GET', url: `/agents/${tq.id}/skills` })).json();
@@ -82,6 +82,30 @@ d('L02 skills (Testcontainers pg)', () => {
     expect(ids).not.toContain(await skillId('test-coverage-gaps'));
     expect(ids.at(-1)).toBe(await skillId('test-structure-and-naming'));
     expect(ids).toHaveLength(3);
+    await a.close();
+  });
+
+  it('re-seeding an older DB switches off the combined api-contract-rules link', async () => {
+    const db = pg.handle.db;
+    const a = await app();
+    const api = (await a.inject({ method: 'GET', url: '/agents' }))
+      .json()
+      .find((x: { name: string }) => x.name === 'API Contract Reviewer');
+    // simulate an older DB: only the combined skill is linked
+    const split = ['breaking-change', 'response-schema', 'semver-discipline', 'deprecation-policy'];
+    for (const name of split) {
+      await db.delete(t.skills).where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skills.name, name)));
+    }
+    const [legacy] = await db
+      .insert(t.skills)
+      .values({ workspaceId, name: 'api-contract-rules', description: 'old', type: 'convention', body: '# old', source: 'manual', enabled: true, version: 1 })
+      .returning();
+    await db.insert(t.agentSkills).values({ agentId: api.id, skillId: legacy!.id, order: 0 });
+    await seed(db);
+    const links = (await a.inject({ method: 'GET', url: `/agents/${api.id}/skills` })).json();
+    const old = links.find((l: { skill_id: string }) => l.skill_id === legacy!.id);
+    expect(old.enabled).toBe(false);
+    expect(links.filter((l: { enabled: boolean }) => l.enabled)).toHaveLength(4);
     await a.close();
   });
 

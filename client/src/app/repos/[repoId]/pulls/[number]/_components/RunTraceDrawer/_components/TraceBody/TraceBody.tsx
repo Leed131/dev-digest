@@ -91,13 +91,10 @@ export function TraceBody({ trace, findings }: { trace: RunTrace; findings: Find
         <PromptBlock label={t("trace.prompt.system")} text={trace.prompt_assembly.system} color={PROMPT_COLORS.system} />
         {trace.prompt_assembly.skills != null && (
           <PromptBlock
-            label={
-              skills.length > 0
-                ? t("trace.prompt.skillsWithTokens", { count: skills.length, tokens: skillTokens.toLocaleString("en-US") })
-                : t("trace.prompt.skills")
-            }
+            label={t("trace.prompt.skills")}
             text={trace.prompt_assembly.skills}
             color={PROMPT_COLORS.skills}
+            tokens={skills.length > 0 ? skillTokens : undefined}
           />
         )}
         {trace.prompt_assembly.memory != null && (

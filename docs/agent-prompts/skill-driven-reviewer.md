@@ -5,7 +5,7 @@ Source: `server/src/db/seed-prompts.ts` (`SKILL_DRIVEN_REVIEWER_PROMPT`).
 
 No persona is hard-wired: both agents share this prompt, and what specializes
 them is the set of **skills** linked in Agent editor → Skills
-(`test-coverage-gaps`, `test-isolation-and-flakiness` / `api-contract-rules`).
+(`test-coverage-gaps`, `test-isolation-and-flakiness` / `breaking-change`, `response-schema`, `semver-discipline`, `deprecation-policy`).
 Without skills the agent is a plain correctness reviewer — that is the
 baseline of the control experiment.
 
