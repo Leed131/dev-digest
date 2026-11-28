@@ -420,76 +420,86 @@ Write the exact stronger assertion (e.g. \`expect(res.status).toBe(404)\`).`,
 - **Wrong place** — repo convention: tests next to the code (client) or in
   \`server/test/<area>.test.ts\`; DB tests must end in \`.it.test.ts\`.`,
   },
-  // The API Contract Reviewer's focus is split into four small skills (like the
-  // L02 design), so each can be toggled and reordered on its own.
+  // The API Contract Reviewer's focus is split into small skills (L02
+  // homework). The fourth one, deprecation-policy, is added through the import
+  // flow: docs/skills-examples/deprecation-policy.md.
   {
     name: 'breaking-change',
     type: 'security' as const,
     description:
-      'Use on every PR that touches HTTP routes: flag any change that makes an existing, correct client request stop working.',
+      'Flag every change to a route path, method, path parameter or required request field that breaks an existing client; mark it CRITICAL.',
     body: `# Breaking change
 
 The API is consumed by the web client and by external callers we do not
-control. A change is BREAKING when an existing, correct client request or
-response handling stops working.
+control. A change is BREAKING when an existing, correct client request stops
+working.
 
 ## CRITICAL
-- A route path, path parameter or HTTP method renamed/removed (e.g.
-  \`/items/:id\` → \`/items/:itemId\` with a different value, GET → POST).
+- A route path, path parameter or HTTP method renamed or removed.
 - A required request field added, or an existing field renamed/removed or its
   type narrowed.
 - A success status code changed (200 → 201/204) or an error code changed.
 
-## How to fix (put in the suggestion)
-Keep the old shape and add the new one (additive change), or version the route
-(\`/v2/...\`), and name the client code that must change.`,
+## Example
+Bad — the old route is gone, every caller gets 404:
+\`\`\`ts
+- app.post('/api/blog/add-comment', addComment)
++ app.post('/api/comments', addComment)
+\`\`\`
+Good — the new route is added and the old one keeps working:
+\`\`\`ts
+app.post('/api/comments', addComment)
+app.post('/api/blog/add-comment', addComment) // deprecated, remove in v3
+\`\`\`
+
+Fix to suggest: keep the old shape and add the new one, or version the route
+(\`/v2/...\`); name the client code that must change.`,
   },
   {
     name: 'response-schema',
     type: 'security' as const,
     description:
-      'Use on every PR that changes a response or a shared Zod contract: flag renamed, removed, retyped or newly nullable response fields and casing changes.',
+      'Flag any response field that is renamed, removed, retyped or made nullable, and any snake_case → camelCase change; mark it CRITICAL.',
     body: `# Response schema
 
 ## CRITICAL
-- A response field renamed/removed, its type changed (string → number,
-  object → array), or made nullable.
+- A response field renamed or removed, its type changed (string → number,
+  object → array), or made nullable / optional.
 - JSON casing changed: the API is **snake_case**; camelCase in a response is a
   contract change.
 
 ## WARNING
 - The server contract changed in \`server/src/vendor/shared\` but not in
   \`client/src/vendor/shared\` (or the other way round).
-- A new optional field without a documented default in the shared contract.`,
+
+## Example
+Bad — clients reading \`created_at\` now get \`undefined\`:
+\`\`\`ts
+- return { id, created_at: row.createdAt }
++ return { id, createdAt: row.createdAt }
+\`\`\`
+Good — additive: the new field is added, the old one stays:
+\`\`\`ts
+return { id, created_at: row.createdAt, updated_at: row.updatedAt }
+\`\`\``,
   },
   {
     name: 'semver-discipline',
     type: 'security' as const,
     description:
-      'Use when a PR changes a public API or package version: flag a breaking change shipped without a major version bump or route version.',
+      'Flag a breaking API change shipped without a major version bump or a new route version, and a version bump that does not match the change.',
     body: `# Semver discipline
 
 ## WARNING
 - A breaking change (see breaking-change / response-schema) with no major
   version bump of the package and no new route version (\`/v2/...\`).
-- A version bumped as major/minor/patch that does not match the change:
-  additive = minor, fix = patch, breaking = major.
-- A CHANGELOG entry missing for a change visible to API clients.`,
-  },
-  {
-    name: 'deprecation-policy',
-    type: 'security' as const,
-    description:
-      'Use when a PR removes or replaces a route or field: flag removal without a prior deprecation period and migration note.',
-    body: `# Deprecation policy
+- A bump that does not match the change: additive = minor, fix = patch,
+  breaking = major.
+- No CHANGELOG entry for a change visible to API clients.
 
-## WARNING
-- A route or field removed in the same PR that introduced its replacement —
-  keep both, mark the old one deprecated, remove it in a later release.
-- A deprecated route/field without a note in the contract (JSDoc
-  \`@deprecated\` or OpenAPI \`deprecated: true\`) naming the replacement.
-
-## SUGGESTION
-- Log or count calls to a deprecated route so its removal is safe.`,
+## Example
+Bad — a field is removed and the version goes 1.4.0 → 1.4.1.
+Good — the same change ships as 2.0.0 with a CHANGELOG "Breaking" section, or
+the old field stays and the version goes to 1.5.0.`,
   },
 ];

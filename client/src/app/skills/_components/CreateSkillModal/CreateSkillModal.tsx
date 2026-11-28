@@ -8,7 +8,7 @@ import { Button, Modal } from "@devdigest/ui";
 import type { Skill } from "@devdigest/shared";
 import { useCreateSkill } from "@/lib/hooks/skills";
 import { useToast } from "@/lib/toast";
-import { SkillForm, type SkillDraft } from "../SkillForm";
+import { SkillForm, type SkillDraft } from "@/components/skill-form";
 import { s as st } from "./styles";
 
 export function CreateSkillModal({ onClose, onCreated }: { onClose: () => void; onCreated?: (s: Skill) => void }) {

@@ -53,7 +53,7 @@ d('L02 skills (Testcontainers pg)', () => {
     const tq = agents.find((x: { name: string }) => x.name === 'Test Quality Reviewer');
     const api = agents.find((x: { name: string }) => x.name === 'API Contract Reviewer');
     expect(tq.skills_count).toBe(4);
-    expect(api.skills_count).toBe(4);
+    expect(api.skills_count).toBe(3);
     // seed is idempotent and never duplicates links
     await seed(pg.handle.db);
     const links = (await a.inject({ method: 'GET', url: `/agents/${tq.id}/skills` })).json();
@@ -92,7 +92,7 @@ d('L02 skills (Testcontainers pg)', () => {
       .json()
       .find((x: { name: string }) => x.name === 'API Contract Reviewer');
     // simulate an older DB: only the combined skill is linked
-    const split = ['breaking-change', 'response-schema', 'semver-discipline', 'deprecation-policy'];
+    const split = ['breaking-change', 'response-schema', 'semver-discipline'];
     for (const name of split) {
       await db.delete(t.skills).where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skills.name, name)));
     }
@@ -105,7 +105,7 @@ d('L02 skills (Testcontainers pg)', () => {
     const links = (await a.inject({ method: 'GET', url: `/agents/${api.id}/skills` })).json();
     const old = links.find((l: { skill_id: string }) => l.skill_id === legacy!.id);
     expect(old.enabled).toBe(false);
-    expect(links.filter((l: { enabled: boolean }) => l.enabled)).toHaveLength(4);
+    expect(links.filter((l: { enabled: boolean }) => l.enabled)).toHaveLength(3);
     await a.close();
   });
 

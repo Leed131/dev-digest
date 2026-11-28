@@ -13,7 +13,7 @@ import type { Skill, SkillImportPreview } from "@devdigest/shared";
 import { useCreateSkill, useImportPreview } from "@/lib/hooks/skills";
 import { useToast } from "@/lib/toast";
 import { ApiError } from "@/lib/api";
-import { SkillForm, type SkillDraft } from "../SkillForm";
+import { SkillForm, type SkillDraft } from "@/components/skill-form";
 import { ACCEPT, readBytes, toBase64 } from "./helpers";
 import { s } from "./styles";
 
