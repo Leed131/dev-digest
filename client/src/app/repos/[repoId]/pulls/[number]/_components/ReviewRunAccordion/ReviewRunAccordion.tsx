@@ -118,13 +118,14 @@ export function ReviewRunAccordion({
         <button
           onClick={(e) => {
             e.stopPropagation();
-            if (window.confirm(`Delete this "${review.agent_name ?? "agent"}" review run and its findings?`)) {
+            const agent = review.agent_name ?? t("reviewRun.agentFallback");
+            if (window.confirm(t("reviewRun.confirmDelete", { agent }))) {
               del.mutate(review.id);
             }
           }}
           disabled={del.isPending}
-          title="Delete this review run"
-          aria-label="Delete this review run"
+          title={t("reviewRun.delete")}
+          aria-label={t("reviewRun.delete")}
           style={{
             background: "none",
             border: "none",

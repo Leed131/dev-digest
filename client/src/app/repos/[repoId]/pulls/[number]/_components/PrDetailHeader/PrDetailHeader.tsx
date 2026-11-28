@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback } from "react";
+import React from "react";
+import { useTranslations } from "next-intl";
 import { Icon, Avatar, Badge, Button, Tabs } from "@devdigest/ui";
 import { RunReviewDropdown } from "../RunReviewDropdown";
 import { s } from "./styles";
@@ -15,7 +16,6 @@ interface PrDetailHeaderProps {
   githubUrl?: string | null;
   onSetTab: (tab: string) => void;
   onRunStart: () => void;
-  onRunsStarted: () => void;
 }
 
 export function PrDetailHeader({
@@ -26,15 +26,9 @@ export function PrDetailHeader({
   githubUrl,
   onSetTab,
   onRunStart,
-  onRunsStarted,
 }: PrDetailHeaderProps) {
-  const handleRunStart = useCallback(() => {
-    onRunStart();
-  }, [onRunStart]);
-
-  const handleRunsStarted = useCallback(() => {
-    onRunsStarted();
-  }, [onRunsStarted]);
+  const t = useTranslations("prReview");
+  const settled = pr.status === "merged" || pr.status === "closed";
 
   const statusColor =
     pr.status === "merged"
@@ -59,7 +53,7 @@ export function PrDetailHeader({
               {pr.author}
             </span>
             <span style={s.branchChip}>
-              <Icon.GitBranch size={13} style={{ color: "var(--text-muted)" }} />
+              <Icon.GitBranch size={13} style={s.branchIcon} />
               <span className="mono" style={s.branchMono}>
                 {pr.branch}
               </span>
@@ -69,8 +63,8 @@ export function PrDetailHeader({
               </span>
             </span>
             <span className="mono tnum">
-              <span style={{ color: "var(--code-add-text)" }}>+{pr.additions}</span>{" "}
-              <span style={{ color: "var(--code-del-text)" }}>−{pr.deletions}</span>
+              <span style={s.additions}>+{pr.additions}</span>{" "}
+              <span style={s.deletions}>−{pr.deletions}</span>
             </span>
             <Badge dot bg="transparent" color={statusColor}>
               {pr.status}
@@ -87,25 +81,21 @@ export function PrDetailHeader({
               githubUrl && window.open(githubUrl, "_blank", "noopener,noreferrer")
             }
           >
-            View on GitHub
+            {t("header.viewOnGitHub")}
           </Button>
           {prId && (
             <RunReviewDropdown
               prId={prId}
-              warnMerged={pr.status === "merged" || pr.status === "closed"}
-              onRunStart={handleRunStart}
-              onRunsStarted={handleRunsStarted}
+              warnMerged={settled}
+              onRunStart={onRunStart}
             />
           )}
         </div>
       </div>
-      {(pr.status === "merged" || pr.status === "closed") && (
+      {settled && (
         <div style={s.staleBanner}>
-          <Icon.AlertTriangle size={13} style={{ color: "var(--warn)", flexShrink: 0 }} />
-          <span>
-            This PR is already {pr.status} — running a review is informational and won't affect the
-            merged code.
-          </span>
+          <Icon.AlertTriangle size={13} style={s.staleIcon} />
+          <span>{t("header.staleBanner", { status: pr.status })}</span>
         </div>
       )}
       <Tabs
@@ -113,9 +103,14 @@ export function PrDetailHeader({
         onChange={onSetTab}
         pad="0"
         tabs={[
-          { key: "overview", label: "Overview", icon: "FileText" },
-          { key: "findings", label: "Agent runs", icon: "AlertOctagon", count: findingsCount || undefined },
-          { key: "diff", label: "Files changed", icon: "Code", count: pr.files_count },
+          { key: "overview", label: t("header.tabs.overview"), icon: "FileText" },
+          {
+            key: "findings",
+            label: t("header.tabs.findings"),
+            icon: "AlertOctagon",
+            count: findingsCount || undefined,
+          },
+          { key: "diff", label: t("header.tabs.diff"), icon: "Code", count: pr.files_count },
         ]}
       />
     </div>

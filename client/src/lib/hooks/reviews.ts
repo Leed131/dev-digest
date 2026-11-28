@@ -8,6 +8,7 @@ import { api, API_BASE } from "../api";
 import { notify } from "../toast";
 import type {
   FindingActionKind,
+  PrCommentInput,
   PrReviewComment,
   ReviewRecord,
   ReviewRunResponse,
@@ -56,6 +57,19 @@ export function usePrReviews(prId: string | null | undefined) {
   });
 }
 
+/** Callback that refreshes everything a settled run (done OR failed) changes:
+   the in-flight list, the full run history (so a just-failed run shows up in
+   the Timeline without a reload) and the persisted reviews. */
+export function useRefreshPrRuns(prId: string | null | undefined) {
+  const qc = useQueryClient();
+  return React.useCallback(() => {
+    if (!prId) return;
+    qc.invalidateQueries({ queryKey: ["pr-active-runs", prId] });
+    qc.invalidateQueries({ queryKey: ["pr-runs", prId] });
+    qc.invalidateQueries({ queryKey: ["reviews", prId] });
+  }, [qc, prId]);
+}
+
 /** Delete one run from the PR's run history (+ its trace). */
 export function useDeleteRun(prId: string | null | undefined) {
   const qc = useQueryClient();
@@ -96,19 +110,11 @@ export function usePrComments(prId: string | null | undefined) {
   });
 }
 
-export interface CreateCommentInput {
-  path: string;
-  line: number;
-  side?: "LEFT" | "RIGHT";
-  body: string;
-  in_reply_to?: number;
-}
-
 /** Post one inline comment (or reply) to GitHub; refreshes the thread list. */
 export function useCreatePrComment(prId: string | null | undefined) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateCommentInput) =>
+    mutationFn: (input: PrCommentInput) =>
       api.post<PrReviewComment>(`/pulls/${prId}/comments`, input),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["pr-comments", prId] }),
   });
@@ -129,8 +135,12 @@ export function useRunReview() {
         ...(agentId ? { agentId } : {}),
         ...(all ? { all } : {}),
       }),
+    // New runs are now in flight: refresh the live-run list (drives the Live
+    // review section + polling) and the Timeline, not only the reviews.
     onSuccess: (_d, { prId }) => {
       qc.invalidateQueries({ queryKey: ["reviews", prId] });
+      qc.invalidateQueries({ queryKey: ["pr-active-runs", prId] });
+      qc.invalidateQueries({ queryKey: ["pr-runs", prId] });
     },
   });
 }
