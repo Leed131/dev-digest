@@ -8,7 +8,8 @@ import {
   sanitizeBody,
   slugify,
 } from '../src/modules/skills/import.js';
-import { formatSkillBlock, toSkillDto } from '../src/modules/skills/helpers.js';
+import { toSkillDto } from '../src/modules/skills/helpers.js';
+import { formatSkillBlock } from '../src/modules/reviews/helpers.js';
 
 const count = (s: string) => Math.ceil(s.length / 4);
 

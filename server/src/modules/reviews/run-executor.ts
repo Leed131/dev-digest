@@ -6,9 +6,8 @@ import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
 import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './repository.js';
 import { REVIEW_STRATEGY } from './constants.js';
-import { formatUsd, taskLine } from './helpers.js';
+import { formatSkillBlock, formatUsd, taskLine } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
-import { formatSkillBlock } from '../skills/helpers.js';
 
 /** Thrown by a run when the user cancels it mid-flight (between map files). */
 export class RunCancelledError extends Error {

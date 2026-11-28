@@ -25,6 +25,8 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · To screenshot the Timeline with a mocked API, also mock `GET /pulls/:id/runs` (`usePrRuns`); without it the Timeline section is not rendered at all — evidence: `client/src/lib/hooks/reviews.ts:43`
 - **2026-11-28** · The PR list card (`tableCard`) has `overflow: hidden`, so an absolutely positioned popover in a row gets clipped; `FindingsSummary` uses `position: fixed` from the trigger rect (flips up when there is no room, closes on scroll) — evidence: `client/src/app/repos/[repoId]/pulls/styles.ts:92`
 - **2026-11-28** · Any component inside `PRRow` that calls a TanStack Query hook breaks the PRRow tests ("No QueryClient set"); mock `@/lib/hooks/reviews` in `PRRow.test.tsx` instead of wrapping in a provider — evidence: `client/src/app/repos/[repoId]/pulls/_components/PRRow/PRRow.test.tsx:17`
+- **2026-11-28** · jsdom's `File` has no `arrayBuffer()`; read uploads with `FileReader.readAsArrayBuffer` (helper `readBytes`) or RTL upload tests crash with 'file.arrayBuffer is not a function' — evidence: `client/src/app/skills/_components/ImportSkillModal/helpers.ts:22`
+- **2026-11-28** · The trace drawer's Prompt assembly section is collapsed by default, so prompt-block labels (e.g. 'Skills — 2 skills · 1,510 tokens') are not in the DOM until a test clicks 'Prompt assembly' — evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/RunTraceDrawer/_components/TraceBody/TraceBody.tsx:90`
 
 ## Measured facts
 

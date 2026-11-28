@@ -18,14 +18,6 @@ export function toSkillDto(row: SkillRow, agentsCount?: number): Skill {
   };
 }
 
-/**
- * One skill as it appears in the prompt. The heading gives the model (and the
- * human reading the trace) a clear boundary and the skill's name to cite.
- */
-export function formatSkillBlock(name: string, body: string): string {
-  return `### Skill: ${name}\n${body.trim()}`;
-}
-
 /** Whether a patch changes the body (→ new immutable version). */
 export function bodyChanged(row: SkillRow, body: string | undefined): boolean {
   return body !== undefined && body !== row.body;
