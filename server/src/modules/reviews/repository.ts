@@ -182,6 +182,37 @@ export class ReviewRepository {
     return runRepo.runUsageByIds(this.db, runIds);
   }
 
+  /**
+   * Persist a successful run's outcome in ONE transaction: the review row, its
+   * findings, the PR's `last_reviewed_sha` and the `agent_runs` completion
+   * (status 'done', usage, score, findings_count = inserted findings). Either
+   * all four land or none does, so a crash never leaves a review without its
+   * run marked done (or a done run without its findings). The trace document
+   * is written separately by the caller.
+   */
+  persistReviewOutcome(input: {
+    review: Parameters<ReviewRepository['insertReview']>[0];
+    findings: Finding[];
+    headSha: string;
+    run: { runId: string } & Omit<
+      Parameters<ReviewRepository['completeAgentRun']>[1],
+      'status' | 'findingsCount'
+    >;
+  }): Promise<{ review: ReviewRow; findings: FindingRow[] }> {
+    return this.db.transaction(async (tx) => {
+      const review = await reviewRepo.insertReview(tx, input.review);
+      const findings = await reviewRepo.insertFindings(tx, review.id, input.findings);
+      await pullRepo.markReviewed(tx, input.review.prId, input.headSha);
+      const { runId, ...run } = input.run;
+      await runRepo.completeAgentRun(tx, runId, {
+        ...run,
+        status: 'done',
+        findingsCount: findings.length,
+      });
+      return { review, findings };
+    });
+  }
+
   /** Record the head SHA a review ran against (PR-list freshness derivation). */
   markReviewed(prId: string, sha: string): Promise<void> {
     return pullRepo.markReviewed(this.db, prId, sha);

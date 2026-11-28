@@ -1,8 +1,20 @@
 import postgres from 'postgres';
-import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import {
+  drizzle,
+  type PostgresJsDatabase,
+  type PostgresJsQueryResultHKT,
+} from 'drizzle-orm/postgres-js';
+import type { PgDatabase } from 'drizzle-orm/pg-core';
 import { schema } from './schema.js';
 
 export type Db = PostgresJsDatabase<typeof schema>;
+
+/**
+ * Anything a query can run on: the root client OR a transaction handle
+ * (`db.transaction(async (tx) => …)`). Repository helpers that may be composed
+ * into a multi-table transaction take this instead of `Db`.
+ */
+export type DbExecutor = PgDatabase<PostgresJsQueryResultHKT, typeof schema>;
 
 export interface DbHandle {
   db: Db;
