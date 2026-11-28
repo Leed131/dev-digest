@@ -11,6 +11,15 @@ next-intl). It does NOT teach React or Next.js themselves — use
 that. This skill answers one question: **which folder and file name does this
 code belong in?**
 
+Niche (no overlap):
+- `next-best-practices` explains what each special file does (`page`,
+  `layout`, `loading`, `error`, route groups, parallel routes) and covers RSC
+  and performance.
+- `react-best-practices` covers how to write components and hooks.
+- This skill decides where project code goes, and only for this repo.
+- Background and sources are in [references.md](references.md). Read it only
+  when you change these rules.
+
 ## 1. Decision table
 
 | You are adding… | Put it in | Example |
@@ -29,7 +38,49 @@ code belong in?**
 Rule of thumb: start colocated (`_components/`), hoist to `src/components/`
 only when a SECOND route imports it.
 
-## 2. Component folder anatomy
+## 2. App Router placement rules (why the table looks like this)
+
+DevDigest uses the Next.js strategy "split project files by feature or route".
+App-wide code lives outside `app/`, in `src/components` and `src/lib`. The
+reasons:
+
+1. **Safe colocation.** A folder under `app/` becomes a URL only when it has a
+   `page.tsx` or `route.ts`, so anything else can sit next to the route that
+   uses it.
+2. **Private folders (`_name`)** are kept out of routing on purpose. Put
+   route-private code in `_components/`, and do not invent other top-level
+   names inside `app/`. Next to a component use plain `helpers.ts` and
+   `constants.ts`, not `_lib/` or `_utils/`.
+3. **Route groups `(name)`.** None exist yet. Add one only to share a
+   `layout.tsx` between sibling routes without changing their URLs, for
+   example `(lab)/agents` and `(lab)/skills`. Never add one just to sort
+   folders.
+4. **Keep the tree shallow.** Nest `_components` at most two levels
+   (route → component → child). Deeper means the child should become its own
+   component, or move up to the route's `_components`.
+5. **Imports.** Use `@/…` (`@/lib/hooks/skills`, `@/components/app-shell`) for
+   anything outside the current route folder, and relative `./` or `../` inside
+   it, so moving a route folder does not break its internals.
+6. **Do not mirror `src/` in a test tree.** Tests sit next to their code. The
+   only exception is `src/test/`, which holds the app-wide smoke test and
+   setup.
+
+## 3. Naming
+
+| Thing | Convention | Example |
+|---|---|---|
+| Component file + folder | PascalCase, the same name | `SkillCard/SkillCard.tsx` |
+| Shared component folder | kebab-case, PascalCase component inside | `skill-type-badge/SkillTypeBadge.tsx` |
+| Hook | `useXxx`, in an area file | `useSetAgentSkillLinks` in `hooks/skills.ts` |
+| Util module | kebab-case verb or noun | `format-usd.ts`, `approx-tokens.ts` |
+| Constants | `SCREAMING_SNAKE` exports in `constants.ts` | `SKILL_TYPE_COLORS` |
+| Styles object | `export const s = {…}` in `styles.ts` | `s.card(active)` |
+| Event props | `onXxx` on the component, `handleXxx` inside | `onToggle` |
+
+Prefer a longer, specific name (`SkillImportPreviewList`) over another level
+of nesting.
+
+## 4. Component folder anatomy
 
 ```
 <Name>/
@@ -49,7 +100,7 @@ only when a SECOND route imports it.
 - Route-private folders start with `_` (`_components`) so Next.js never treats
   them as routes.
 
-## 3. Data and state
+## 5. Data and state
 
 - Fetch only through hooks in `src/lib/hooks/<area>.ts` (TanStack Query) using
   `api` from `src/lib/api.ts`. Components never call `fetch` directly.
@@ -58,7 +109,7 @@ only when a SECOND route imports it.
 - Tab / selection state that should survive reload lives in the URL
   (`?tab=skills`), as in `src/app/agents/[id]/page.tsx`.
 
-## 4. Strings, money, contracts
+## 6. Strings, money, contracts
 
 - No hard-coded user-visible strings: `useTranslations("<namespace>")` with keys
   in `messages/en/<namespace>.json`.
@@ -66,7 +117,7 @@ only when a SECOND route imports it.
 - A new API field → add it to BOTH `client/src/vendor/shared` and
   `server/src/vendor/shared` (they are separate copies).
 
-## 5. Tests
+## 7. Tests
 
 - `<Name>.test.tsx` next to the component; vitest + jsdom; mock hooks with
   `vi.mock("<relative path>/lib/hooks/<area>")` instead of a network.
@@ -74,7 +125,7 @@ only when a SECOND route imports it.
 - Run by substring: `pnpm exec vitest run SkillsTab` (paths with `[id]` break
   vitest filters).
 
-## 6. Review checklist (used by `pr-self-review`)
+## 8. Review checklist (used by `pr-self-review`)
 
 - [ ] Every new component sits in the narrowest folder that covers its users.
 - [ ] Folder has `index.ts`; styles in `styles.ts`; no new `.css` files.
@@ -83,3 +134,7 @@ only when a SECOND route imports it.
 - [ ] No hard-coded UI strings; new keys exist in `messages/en/*.json`.
 - [ ] Contract changes mirrored in both vendored `shared` copies.
 - [ ] New behaviour has a colocated `*.test.tsx`.
+- [ ] No new top-level folder in `app/` without a `page.tsx` (use `_components`);
+      no route group without a shared layout.
+- [ ] `_components` nesting is 2 levels deep at most; `@/` imports for code
+      outside the route folder.
