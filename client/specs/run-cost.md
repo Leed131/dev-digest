@@ -48,7 +48,7 @@ without opening logs.
 
 | Endpoint | Field | Notes |
 |---|---|---|
-| `GET /repos/:id/pulls` | `PrMeta.last_run_cost_usd` (existing) | now read from `agent_runs.cost_usd` |
+| `GET /repos/:id/pulls` | `PrMeta.total_cost_usd` (was `last_run_cost_usd`) | sum of `agent_runs.cost_usd` over all completed runs of the PR |
 | `GET /pulls/:id/reviews` | `ReviewRecord.cost_usd`, `tokens_in`, `tokens_out` | joined from the review's `agent_runs` row; `null` when unknown |
 | `GET /pulls/:id/runs` | `RunSummary.cost_usd` | `null` for failed/cancelled/running |
 

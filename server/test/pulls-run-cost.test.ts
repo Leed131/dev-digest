@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { latestRunCostByPr, runCostUsd, type PricedRun } from '../src/modules/pulls/cost.js';
+import { totalRunCostByPr, runCostUsd, type PricedRun } from '../src/modules/pulls/cost.js';
 
 function run(o: Partial<PricedRun>): PricedRun {
   return { prId: 'pr-1', model: 'gpt-4o-mini', tokensIn: 1000, tokensOut: 200, costUsd: undefined, ...o };
@@ -26,24 +26,26 @@ describe('runCostUsd', () => {
   });
 });
 
-describe('latestRunCostByPr', () => {
-  it('takes the first (newest) run per PR', () => {
+describe('totalRunCostByPr', () => {
+  it('sums every run of a PR, so the cost grows with each run', () => {
     const runs = [
       run({ prId: 'a', costUsd: 0.01 }),
       run({ prId: 'b', costUsd: 0.2 }),
-      run({ prId: 'a', costUsd: 5 }),
+      run({ prId: 'a', costUsd: 0.03 }),
     ];
-    const map = latestRunCostByPr(runs, () => null);
-    expect(map.get('a')).toBe(0.01);
+    const map = totalRunCostByPr(runs, () => null);
+    expect(map.get('a')).toBeCloseTo(0.04);
     expect(map.get('b')).toBe(0.2);
   });
 
-  it('does not let an older priced run stand in for a newer unpriced one', () => {
-    const runs = [run({ prId: 'a', model: null }), run({ prId: 'a', costUsd: 3 })];
-    expect(latestRunCostByPr(runs, () => null).get('a')).toBeNull();
+  it('skips unpriced runs and is null when no run is priced', () => {
+    const runs = [run({ prId: 'a', model: null }), run({ prId: 'a', costUsd: 3 }), run({ prId: 'c', model: null })];
+    const map = totalRunCostByPr(runs, () => null);
+    expect(map.get('a')).toBe(3);
+    expect(map.get('c')).toBeNull();
   });
 
   it('has no entry for PRs without runs', () => {
-    expect(latestRunCostByPr([], () => 1).has('a')).toBe(false);
+    expect(totalRunCostByPr([], () => 1).has('a')).toBe(false);
   });
 });

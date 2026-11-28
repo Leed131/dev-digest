@@ -45,18 +45,18 @@ function renderRow(p: PrMeta) {
 }
 
 describe("PRRow COST column", () => {
-  it("shows the latest run cost in its own column", () => {
-    renderRow(pr({ last_run_cost_usd: 0.00421 }));
+  it("shows the total cost of all runs in its own column", () => {
+    renderRow(pr({ total_cost_usd: 0.00421 }));
     const badge = screen.getByTestId("run-cost-badge");
     expect(badge.textContent).toBe("$0.0042");
-    expect(badge.getAttribute("aria-label")).toBe("Latest review run cost $0.0042");
+    expect(badge.getAttribute("aria-label")).toBe("Total review cost $0.0042");
     // its own grid cell, not inline next to the PR number
     expect(screen.getByText("#42").contains(badge)).toBe(false);
     expect(screen.getByText("#42").parentElement!.contains(badge)).toBe(false);
   });
 
   it("puts COST between Status and Updated, as in the design", () => {
-    const { container } = renderRow(pr({ last_run_cost_usd: 0.014 }));
+    const { container } = renderRow(pr({ total_cost_usd: 0.014 }));
     const cells = Array.from(container.firstElementChild!.children);
     const costIdx = cells.findIndex((c) => c.querySelector("[data-testid=run-cost-badge]"));
     const statusIdx = cells.findIndex((c) => c.textContent === "Reviewed");
@@ -65,7 +65,7 @@ describe("PRRow COST column", () => {
   });
 
   it("shows a dash, not $0.00, when the PR has no completed runs", () => {
-    renderRow(pr({ score: null, last_run_cost_usd: null }));
+    renderRow(pr({ score: null, total_cost_usd: null }));
     expect(screen.getByTestId("run-cost-badge").textContent).toBe("–");
     expect(screen.queryByText("$0.00")).toBeNull();
   });
