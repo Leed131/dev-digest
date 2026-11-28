@@ -41,6 +41,15 @@ export function FindingsTab({
   onDelete,
   onRunDone,
 }: FindingsTabProps) {
+  // Timeline rows show per-severity icons + a hover list, from the reviews already loaded.
+  const findingsByRun = React.useMemo(() => {
+    const out: Record<string, FindingRecord[]> = {};
+    for (const review of runs) {
+      if (review.run_id) (out[review.run_id] ??= []).push(...review.findings);
+    }
+    return out;
+  }, [runs]);
+
   const handleCancelAll = useCallback(() => {
     liveRunIds.forEach((id) => cancelMutation.mutate(id));
   }, [liveRunIds, cancelMutation]);
@@ -134,6 +143,7 @@ export function FindingsTab({
             onOpenTrace={handleOpenTrace}
             onGoToReview={handleGoToReview}
             onDelete={handleDelete}
+            findingsByRun={findingsByRun}
           />
         </div>
       )}

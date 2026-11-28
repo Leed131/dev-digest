@@ -3,7 +3,8 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { Badge, Icon, CircularScore, type IconName } from "@devdigest/ui";
-import type { RunSummary, PrCommit } from "@devdigest/shared";
+import type { RunSummary, PrCommit, FindingRecord } from "@devdigest/shared";
+import { RunFindingsSummary } from "../RunFindingsSummary";
 import { RunCostBadge } from "@/components/run-cost-badge";
 
 /**
@@ -91,8 +92,12 @@ export function RunHistory({
   onOpenTrace,
   onGoToReview,
   onDelete,
+  findingsByRun,
 }: {
   runs: RunSummary[];
+  /** Findings per run id; when a run has any, its row shows severity icons
+   *  (with a hover list) instead of the plain "N finding(s)" text. */
+  findingsByRun?: Record<string, FindingRecord[]>;
   commits?: PrCommit[];
   /** Open the trace + log drawer for a run (the logs icon). */
   onOpenTrace: (runId: string) => void;
@@ -189,7 +194,12 @@ export function RunHistory({
                   {r.error}
                 </div>
               )}
-              {settled && (
+              {settled && (findingsByRun?.[r.run_id]?.length ?? 0) > 0 ? (
+                <RunFindingsSummary
+                  findings={findingsByRun![r.run_id]!}
+                  onOpen={onGoToReview ? () => onGoToReview(r.run_id) : undefined}
+                />
+              ) : settled && (
                 <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
                   {t("runStatus.findings", { count: r.findings_count ?? 0 })}
                   {(r.blockers ?? 0) > 0 ? t("runStatus.blockers", { count: r.blockers ?? 0 }) : ""}

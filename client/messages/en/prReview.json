@@ -59,7 +59,9 @@
     "cancelled": "cancelled",
     "running": "running",
     "findings": "{count} finding(s)",
-    "blockers": " · {count} blockers"
+    "blockers": " · {count} blockers",
+    "severityCount": "{count} {level}",
+    "findingsInRun": "{count, plural, one {# finding} other {# findings}} in this run"
   },
   "smartDiff": {
     "coreLabel": "Core",
