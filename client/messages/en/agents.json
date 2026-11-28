@@ -1,7 +1,9 @@
 {
   "card": {
     "noDescription": "No description",
-    "skillCount": "{count, plural, one {# skill} other {# skills}}"
+    "skillCount": "{count, plural, one {# skill} other {# skills}}",
+    "delete": "Delete agent",
+    "confirmDelete": "Delete agent \"{name}\"? This cannot be undone."
   },
   "list": {
     "breadcrumbLab": "Skills Lab",

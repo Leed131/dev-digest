@@ -12,3 +12,13 @@ export function rowsToSettings(rows: SettingsRow[]): Settings {
   for (const r of rows) out[r.key] = r.value;
   return out as Settings;
 }
+
+/**
+ * Message for a failed connection test. Provider SDK errors can echo the key
+ * back, so every occurrence of a candidate `key` is replaced by `[redacted]`
+ * and the user is told the key was not saved.
+ */
+export function failedCheckMessage(raw: string, key: string | undefined): string {
+  if (!key) return raw;
+  return `${raw.split(key).join('[redacted]')} — key not saved`;
+}

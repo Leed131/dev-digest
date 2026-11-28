@@ -42,7 +42,7 @@ Cross-module wiring (the part no single module guide can show):
 ## Main workflow: PR import → findings in the UI
 
 1. **Import** — `usePulls` (`client/src/lib/hooks/core.ts`) → `GET /repos/:id/pulls`
-   (`server/src/modules/pulls/routes.ts`) syncs PRs from GitHub on every read.
+   (`server/src/modules/pulls/service.ts`, `listForRepo`) syncs PRs from GitHub on every read.
 2. **Trigger** — `RunReviewDropdown` → `POST /pulls/:id/review` →
    `reviews/service.ts` creates one `agent_runs` row per agent.
 3. **Execute** — `reviews/run-executor.ts` loads the diff + repo-intel context,

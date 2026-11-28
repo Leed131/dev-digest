@@ -50,6 +50,16 @@ export const COLUMN_KEYS: string[] = [
   "updated",
 ];
 
+/** Open PRs carry a derived review status; everything else is merged/closed. */
+export const OPEN_STATUSES: ReadonlySet<string> = new Set(["needs_review", "reviewed", "stale"]);
+
+/** Default status filter (?status=) — "needs review" is the most actionable on open. */
+export const DEFAULT_STATUS = "needs_review";
+
+/** List sort orders (?sort=), by updated_at; the first one is the default. */
+export const PULL_SORTS = ["newest", "oldest"] as const;
+export type PullSort = (typeof PULL_SORTS)[number];
+
 /** Number of skeleton rows shown while loading. */
 export const SKELETON_ROWS = 4;
 
