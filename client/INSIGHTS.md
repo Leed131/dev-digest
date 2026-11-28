@@ -10,6 +10,8 @@ Review and prune periodically; stale entries are harmful.
   The two copies already differ in comments; diff them (`diff -r server/src/vendor/shared client/src/vendor/shared`) before editing.
 - **2026-11-28** · Adding a PR list column needs THREE coordinated edits: a new width in `GRID` (shared by header and rows), a key in `COLUMN_KEYS` at the same index as the new cell in `PRRow`, and `list.columns.<key>` in `prReview.json`; a mismatch shifts every column silently (no test catches it) — evidence: `client/src/app/repos/[repoId]/pulls/constants.ts:27`, `client/src/app/repos/[repoId]/pulls/constants.ts:42`
 - **2026-11-28** · Timeline rows (`RunHistory`) only get `RunSummary` (findings_count, blockers — no per-severity split); per-severity icons are derived in `FindingsTab` from the already-loaded `ReviewRecord[]` keyed by `run_id`, so no API change was needed — evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/FindingsTab/FindingsTab.tsx:44`
+- **2026-11-28** · next-intl namespaces need no registration: `loadMessages` reads every `messages/en/*.json` with `readdirSync` and keys it by file name, so a new `<ns>.json` is live for `useTranslations("<ns>")` at once (tests still pass messages to `NextIntlClientProvider` themselves) — evidence: `client/src/i18n/request.ts:19`
+- **2026-11-28** · PR run caches are refreshed by hooks, not by the page: `useRunReview` invalidates `reviews`, `pr-active-runs` and `pr-runs` on success, and `useRefreshPrRuns(prId)` (passed as `FindingsTab.onRunDone`) does the same when a run settles; do not add raw `["pr-active-runs"]` invalidations in components — evidence: `client/src/lib/hooks/reviews.ts:63`, `client/src/lib/hooks/reviews.ts:142`
 
 ## Fixes & gotchas
 
@@ -28,6 +30,9 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · jsdom's `File` has no `arrayBuffer()`; read uploads with `FileReader.readAsArrayBuffer` (helper `readBytes`) or RTL upload tests crash with 'file.arrayBuffer is not a function' — evidence: `client/src/app/skills/_components/ImportSkillModal/helpers.ts:22`
 - **2026-11-28** · The trace drawer's Prompt assembly section is collapsed by default, so prompt-block labels (e.g. 'Skills — 2 skills · 1,510 tokens') are not in the DOM until a test clicks 'Prompt assembly' — evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/RunTraceDrawer/_components/TraceBody/TraceBody.tsx:90`
 - **2026-11-28** · Agent editor `ConfigTab` resets its draft only through `key={agent.id}` in `AgentEditor` (no effect); do not key on `agent.version` — a save bumps the version and the remount would wipe `useUpdateAgent` state, hiding the inline 'Saved (vN)' note. `ConfigTab.test.tsx` renders via `AgentEditor` so it fails if the key is dropped — evidence: `client/src/app/agents/[id]/_components/AgentEditor/AgentEditor.tsx:30`
+- **2026-11-28** · Sentences with an inline link or `<Kbd>` keep their exact English text (e2e waits on visible text) via `t.rich` with tags in the message (`"... set them once in <link>Settings → API Keys</link>."`), not by splitting the sentence into several keys — evidence: `client/src/app/onboarding/_components/AddRepoView/AddRepoView.tsx:62`
+- **2026-11-28** · The diff "+" (Add a comment on this line) button only renders while the row wrapper is hovered (`onMouseEnter` on `cs.rowWrap`, the parent of the line div), so RTL tests must `fireEvent.mouseEnter` that wrapper before querying the button — evidence: `client/src/components/diff-viewer/CodeLine/CodeLine.tsx:43`, `client/src/app/repos/[repoId]/pulls/[number]/_components/DiffTab/DiffTab.test.tsx:86`
+- **2026-11-28** · Supersedes 2026-11-28 entry on the mocked-API visual check: the PR number → uuid resolution via the pulls list moved from `pulls/[number]/page.tsx` into `PrDetailView` (the three page.tsx files are now 11-line param wrappers) — evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/PrDetailView/PrDetailView.tsx:39`
 
 ## Measured facts
 
@@ -36,6 +41,7 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · Client suite after the severity counters feature: 16 files / 69 tests in ~5.8 s (`cd client && pnpm test`); typecheck clean — evidence: `client/vitest.config.ts:1`
 - **2026-11-28** · Client suite after the pick-agents menu: 17 files / 78 tests in ~6.2 s (`cd client && pnpm test`); typecheck clean — evidence: `client/vitest.config.ts:1`
 - **2026-11-28** · Client suite after the ConfigTab draft refactor and dead-code removal: 23 files / 115 tests in ~10.5 s (`cd client && pnpm exec vitest run`); typecheck clean — evidence: `client/vitest.config.ts:1`
+- **2026-11-28** · Client suite after Phase 2 thin pages + i18n + new RTL tests: 28 files / 133 tests in ~22 s (`cd client && pnpm exec vitest run`); typecheck clean — evidence: `client/vitest.config.ts:1`
 
 ## Surprises
 

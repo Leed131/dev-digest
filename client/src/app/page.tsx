@@ -3,43 +3,49 @@
 
 import React from "react";
 import { useRouter } from "next/navigation";
-import { useRepos } from "../lib/hooks";
-import { AppShell } from "../components/app-shell";
-import { PageContainer } from "../components/page-shell";
+import { useTranslations } from "next-intl";
 import { EmptyState, Button, Skeleton } from "@devdigest/ui";
+import { useRepos } from "@/lib/hooks";
+import { AppShell } from "@/components/app-shell";
+import { PageContainer } from "@/components/page-shell";
+
+const s = {
+  loading: { display: "flex", flexDirection: "column", gap: 12, maxWidth: 480 },
+  redirecting: { color: "var(--text-secondary)", marginBottom: 14 },
+} satisfies Record<string, React.CSSProperties>;
 
 export default function HomePage() {
+  const t = useTranslations("onboarding");
   const router = useRouter();
   const { data: repos, isLoading, isError } = useRepos();
+  const first = repos?.[0];
 
   React.useEffect(() => {
-    if (repos && repos.length > 0) {
-      router.replace(`/repos/${repos[0]!.id}/pulls`);
-    }
-  }, [repos, router]);
+    if (first) router.replace(`/repos/${first.id}/pulls`);
+  }, [first, router]);
 
   return (
-    <AppShell crumb={[{ label: "DevDigest" }]}>
-      <PageContainer title="Welcome to DevDigest" subtitle="Local-first AI PR review">
+    <AppShell crumb={[{ label: t("home.breadcrumb") }]}>
+      <PageContainer title={t("home.title")} subtitle={t("home.subtitle")}>
         {isLoading ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 480 }}>
+          <div style={s.loading}>
             <Skeleton height={20} width={240} />
             <Skeleton height={48} />
             <Skeleton height={48} />
           </div>
-        ) : isError || !repos || repos.length === 0 ? (
+        ) : isError || !first ? (
           <EmptyState
             icon="GitBranch"
-            title="No repositories yet"
-            body="Add a repository to start reviewing pull requests. Set your API keys once in Settings → API Keys."
-            cta="Add repository"
+            title={t("home.emptyTitle")}
+            body={t("home.emptyBody")}
+            cta={t("home.emptyCta")}
             onCta={() => router.push("/onboarding")}
           />
         ) : (
           <div>
-            <p style={{ color: "var(--text-secondary)", marginBottom: 14 }}>Taking you to your repository…</p>
-            <Button kind="primary" onClick={() => router.push(`/repos/${repos[0]!.id}/pulls`)}>
-              Open {repos[0]!.full_name}
+            <p style={s.redirecting}>{t("home.redirecting")}</p>
+            <Button kind="primary" onClick={() => router.push(`/repos/${first.id}/pulls`)}>
+              {t("home.open", { name: first.full_name })}
             </Button>
           </div>
         )}
