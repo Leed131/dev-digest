@@ -4,10 +4,10 @@
  * a settled run is colored/labelled by its denormalized blocker/finding counts,
  * and shows the review score ring.
  */
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import type { RunSummary } from "@devdigest/shared";
+import type { FindingRecord, RunSummary } from "@devdigest/shared";
 import messages from "../../../../../../../../messages/en/prReview.json";
 import { RunHistory } from "./RunHistory";
 
@@ -99,19 +99,36 @@ describe("RunHistory — run cost under the run time", () => {
   });
 });
 
+const finding = (id: string, severity: "CRITICAL" | "WARNING" | "SUGGESTION", title: string) =>
+  ({
+    id, severity, title, category: "bug", file: "server/src/x.ts", start_line: 12, end_line: 13,
+    rationale: `Why ${title}`, suggestion: null, confidence: 0.9, kind: "finding",
+    review_id: "rev-1", accepted_at: null, dismissed_at: null,
+  }) as FindingRecord;
+
 describe("RunHistory — severity icons", () => {
-  function renderWith(runs: RunSummary[], findingsByRun: Parameters<typeof RunHistory>[0]["findingsByRun"]) {
+  function renderWith(
+    runs: RunSummary[],
+    findingsByRun: Record<string, FindingRecord[]>,
+    onGoToReview?: (id: string) => void,
+  ) {
     return render(
       <NextIntlClientProvider locale="en" messages={{ prReview: messages }}>
-        <RunHistory runs={runs} onOpenTrace={() => {}} findingsByRun={findingsByRun} />
+        <RunHistory runs={runs} onOpenTrace={() => {}} findingsByRun={findingsByRun} onGoToReview={onGoToReview} />
       </NextIntlClientProvider>,
     );
   }
 
+  const five = [
+    finding("w1", "WARNING", "No timeout"),
+    finding("c1", "CRITICAL", "SSRF"),
+    finding("w2", "WARNING", "Status unchecked"),
+    finding("w3", "WARNING", "N+1"),
+    finding("w4", "WARNING", "No tests"),
+  ];
+
   it("shows a colored count per non-empty severity instead of the plain text", () => {
-    renderWith([run({ status: "done", findings_count: 5, blockers: 1 })], {
-      "run-1": { CRITICAL: ["SSRF"], WARNING: ["No timeout", "Status unchecked", "N+1", "No tests"] },
-    });
+    renderWith([run({ status: "done", findings_count: 5, blockers: 1 })], { "run-1": five });
     expect(screen.getByTestId("timeline-severity-CRITICAL")).toHaveTextContent("1");
     expect(screen.getByTestId("timeline-severity-WARNING")).toHaveTextContent("4");
     expect(screen.queryByTestId("timeline-severity-SUGGESTION")).toBeNull();
@@ -119,11 +136,27 @@ describe("RunHistory — severity icons", () => {
     expect(screen.queryByText(/finding\(s\)/)).toBeNull();
   });
 
-  it("lists the level's finding titles on hover (title)", () => {
-    renderWith([run({ status: "done", findings_count: 1 })], { "run-1": { SUGGESTION: ["Use z.string().url()"] } });
-    expect(screen.getByTestId("timeline-severity-SUGGESTION").getAttribute("title")).toBe(
-      "1 SUGGESTION\n• Use z.string().url()",
-    );
+  it("hover opens a list of the run's findings, most severe first", () => {
+    renderWith([run({ status: "done", findings_count: 5 })], { "run-1": five });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.mouseEnter(screen.getByTestId("timeline-severity-WARNING").parentElement!);
+    const dialog = screen.getByRole("dialog", { name: "5 findings in this run" });
+    const items = within(dialog).getAllByTestId("timeline-finding");
+    expect(items).toHaveLength(5);
+    expect(items[0]).toHaveTextContent("SSRF");
+    expect(items[0]).toHaveTextContent("server/src/x.ts:12 · 90% conf");
+    fireEvent.mouseLeave(screen.getByTestId("timeline-severity-WARNING").parentElement!);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("clicking an icon or a finding jumps to the run's review", () => {
+    const go = vi.fn();
+    renderWith([run({ status: "done", findings_count: 5 })], { "run-1": five }, go);
+    fireEvent.click(screen.getByTestId("timeline-severity-CRITICAL"));
+    fireEvent.mouseEnter(screen.getByTestId("timeline-severity-CRITICAL").parentElement!);
+    fireEvent.click(screen.getAllByTestId("timeline-finding")[2]!);
+    expect(go).toHaveBeenCalledTimes(2);
+    expect(go).toHaveBeenCalledWith("run-1");
   });
 
   it("falls back to the text when the run's findings are unknown", () => {

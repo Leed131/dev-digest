@@ -3,7 +3,7 @@
 import React, { useCallback } from "react";
 import { Icon, Badge, Button, SectionLabel, EmptyState } from "@devdigest/ui";
 import { RunStatus } from "../RunStatus";
-import { RunHistory, type RunSeverityFindings } from "../RunHistory/RunHistory";
+import { RunHistory } from "../RunHistory/RunHistory";
 import { ReviewRunAccordion } from "../ReviewRunAccordion";
 import { s } from "./styles";
 import type { FindingRecord, ReviewRecord, RunSummary, PrCommit } from "@devdigest/shared";
@@ -41,13 +41,11 @@ export function FindingsTab({
   onDelete,
   onRunDone,
 }: FindingsTabProps) {
-  // Timeline rows show per-severity icons; titles come from the reviews already loaded.
+  // Timeline rows show per-severity icons + a hover list, from the reviews already loaded.
   const findingsByRun = React.useMemo(() => {
-    const out: Record<string, RunSeverityFindings> = {};
+    const out: Record<string, FindingRecord[]> = {};
     for (const review of runs) {
-      if (!review.run_id) continue;
-      const bySev = (out[review.run_id] ??= {});
-      for (const f of review.findings) (bySev[f.severity] ??= []).push(f.title);
+      if (review.run_id) (out[review.run_id] ??= []).push(...review.findings);
     }
     return out;
   }, [runs]);
