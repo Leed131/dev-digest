@@ -11,6 +11,14 @@ export const s = {
     opacity: enabled ? 1 : 0.6,
     marginBottom: 10,
   }),
+  srOnly: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    overflow: "hidden",
+    clip: "rect(0 0 0 0)",
+    whiteSpace: "nowrap",
+  } satisfies CSSProperties,
   headerRow: { display: "flex", alignItems: "center", gap: 10 } satisfies CSSProperties,
   iconBox: (color: string): CSSProperties => ({
     width: 26,

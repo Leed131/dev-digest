@@ -5,11 +5,13 @@ import {
   listZipEntries,
   parseFrontmatter,
   pickSkillEntry,
+  readZipEntry,
   sanitizeBody,
   slugify,
 } from '../src/modules/skills/import.js';
 import { toSkillDto } from '../src/modules/skills/helpers.js';
 import { formatSkillBlock } from '../src/modules/reviews/helpers.js';
+import { ValidationError } from '../src/platform/errors.js';
 
 const count = (s: string) => Math.ceil(s.length / 4);
 
@@ -131,6 +133,17 @@ describe('skill import — zip archive', () => {
   it('rejects a corrupted archive', () => {
     const bad = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(40)]);
     expect(() => buildImportPreview('bad.zip', bad, count)).toThrow(/zip/);
+  });
+
+  it('turns out-of-range offsets and broken deflate data into a ValidationError', () => {
+    const zip = makeZip({ 'SKILL.md': '# Offsets\nbody' });
+    const [entry] = listZipEntries(zip);
+    expect(() => readZipEntry(zip, { ...entry!, localOffset: zip.length - 4 })).toThrow(ValidationError);
+    expect(() => readZipEntry(zip, { ...entry!, compressedSize: zip.length * 2 })).toThrow(ValidationError);
+    const garbage = Buffer.from(zip);
+    const start = 30 + 'SKILL.md'.length;
+    garbage.fill(0xff, start, start + entry!.compressedSize);
+    expect(() => readZipEntry(garbage, entry!)).toThrow(ValidationError);
   });
 });
 

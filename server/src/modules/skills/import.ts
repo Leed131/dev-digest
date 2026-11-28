@@ -1,5 +1,5 @@
 import { inflateRawSync } from 'node:zlib';
-import type { SkillImportPreview, SkillType } from '@devdigest/shared';
+import { SkillType, type SkillImportPreview } from '@devdigest/shared';
 import { ValidationError } from '../../platform/errors.js';
 import {
   EXECUTABLE_EXTENSIONS,
@@ -45,6 +45,7 @@ export function isZip(buf: Buffer): boolean {
 export function listZipEntries(buf: Buffer): ZipEntry[] {
   // End Of Central Directory: last 22 bytes + optional comment (≤ 65535).
   let eocd = -1;
+  if (buf.length < 22) throw new ValidationError('Not a valid zip archive (no central directory)');
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 22 - 0xffff); i--) {
     if (buf.readUInt32LE(i) === SIG_EOCD) {
       eocd = i;
@@ -77,13 +78,21 @@ export function listZipEntries(buf: Buffer): ZipEntry[] {
 export function readZipEntry(buf: Buffer, e: ZipEntry): Buffer {
   if (e.size > MAX_SKILL_MD_BYTES) throw new ValidationError(`${e.name} is too large`);
   const p = e.localOffset;
-  if (buf.readUInt32LE(p) !== SIG_LOC) throw new ValidationError('Corrupted zip archive');
+  // Offsets come from the (untrusted) archive: out of range = 400, not a RangeError/500.
+  if (p + 30 > buf.length || buf.readUInt32LE(p) !== SIG_LOC) throw new ValidationError('Corrupted zip archive');
   const nameLen = buf.readUInt16LE(p + 26);
   const extraLen = buf.readUInt16LE(p + 28);
   const start = p + 30 + nameLen + extraLen;
+  if (start + e.compressedSize > buf.length) throw new ValidationError('Corrupted zip archive');
   const data = buf.subarray(start, start + e.compressedSize);
   if (e.method === 0) return Buffer.from(data);
-  if (e.method === 8) return inflateRawSync(data, { maxOutputLength: MAX_SKILL_MD_BYTES });
+  if (e.method === 8) {
+    try {
+      return inflateRawSync(data, { maxOutputLength: MAX_SKILL_MD_BYTES });
+    } catch {
+      throw new ValidationError(`${e.name} could not be decompressed (corrupted or too large)`);
+    }
+  }
   throw new ValidationError(`Unsupported zip compression method ${e.method}`);
 }
 
@@ -177,8 +186,6 @@ export function slugify(s: string): string {
   );
 }
 
-const SKILL_TYPES: SkillType[] = ['rubric', 'convention', 'security', 'custom'];
-
 /** Guess a type from name/description when the file does not declare one. */
 export function guessType(text: string): SkillType {
   const t = text.toLowerCase();
@@ -250,8 +257,8 @@ export function buildImportPreview(
   const heading = /^#\s+(.+)$/m.exec(clean.body)?.[1];
   const name = slugify(fm.data.name || heading || baseName(sourceFile).replace(/\.zip$/i, ''));
   const description = (fm.data.description || firstParagraph(clean.body)).slice(0, 500);
-  const declared = fm.data.type as SkillType | undefined;
-  const type = declared && SKILL_TYPES.includes(declared) ? declared : guessType(`${name} ${description}`);
+  const declared = SkillType.safeParse(fm.data.type);
+  const type = declared.success ? declared.data : guessType(`${name} ${description}`);
 
   return {
     name,

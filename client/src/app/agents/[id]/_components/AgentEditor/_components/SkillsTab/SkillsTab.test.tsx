@@ -77,7 +77,7 @@ describe("Agent editor → Skills tab", () => {
   it("ticking a skill saves the whole ordered set", () => {
     renderTab();
     fireEvent.click(screen.getByRole("checkbox", { name: "delta" }));
-    expect(mutate).toHaveBeenCalledWith([
+    expect(mutate.mock.calls[0]![0]).toEqual([
       { skill_id: "b", enabled: true },
       { skill_id: "c", enabled: true },
       { skill_id: "a", enabled: false },
@@ -97,5 +97,16 @@ describe("Agent editor → Skills tab", () => {
     renderTab();
     fireEvent.change(screen.getByPlaceholderText("Filter skills…"), { target: { value: "alp" } });
     expect(rowNames()).toEqual(["alpha"]);
+    // reordering a filtered list is disabled (it would swap with hidden rows)
+    expect(screen.getByRole("button", { name: "Move alpha up" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Move alpha down" })).toBeDisabled();
+  });
+
+  it("goes back to the saved order when saving fails", () => {
+    mutate.mockImplementation((_links: unknown, opts?: { onError?: () => void }) => opts?.onError?.());
+    renderTab();
+    fireEvent.click(screen.getByRole("button", { name: "Move alpha up" }));
+    expect(mutate).toHaveBeenCalledTimes(1);
+    expect(rowNames()).toEqual(["beta", "gamma", "alpha", "delta"]);
   });
 });

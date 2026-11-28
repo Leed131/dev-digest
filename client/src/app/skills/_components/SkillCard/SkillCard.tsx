@@ -25,7 +25,19 @@ export function SkillCard({
   const imported = skill.source !== "manual";
   const color = SKILL_TYPE_COLORS[skill.type].color;
   return (
-    <div onClick={onClick} style={s.card(!!active, skill.enabled)} data-testid={`skill-card-${skill.name}`}>
+    <div
+      role="button"
+      tabIndex={0}
+      aria-pressed={!!active}
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        onClick?.();
+      }}
+      style={s.card(!!active, skill.enabled)}
+      data-testid={`skill-card-${skill.name}`}
+    >
       <div style={s.headerRow}>
         <div style={s.iconBox(color)}>
           <Icon.Sparkles size={14} />
@@ -34,9 +46,11 @@ export function SkillCard({
           {skill.name}
         </span>
         {onToggle && (
-          <div onClick={(e) => e.stopPropagation()} aria-label={t("card.enableLabel", { name: skill.name })}>
+          // The wrapping <label> gives the switch its accessible name.
+          <label onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+            <span style={s.srOnly}>{t("card.enableLabel", { name: skill.name })}</span>
             <Toggle on={skill.enabled} onChange={onToggle} size={14} />
-          </div>
+          </label>
         )}
       </div>
       <div style={s.description}>{skill.description || "—"}</div>

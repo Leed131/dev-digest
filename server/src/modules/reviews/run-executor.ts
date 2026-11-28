@@ -183,8 +183,8 @@ export class ReviewRunExecutor {
 
       const task = taskLine(pull) + rankNote;
 
-      // L02 — skills: enabled links of this agent (in order) whose skill is
-      // enabled too. Each becomes one "### Skill: <name>" block.
+      // Skills: enabled links of this agent (in order) whose skill is enabled
+      // too. Each becomes one "### Skill: <name>" block.
       const skills = await this.loadSkills(agent.id, runLog);
 
       // ---- Engine: assemble → single-pass → grounding -----------------------

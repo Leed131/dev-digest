@@ -46,7 +46,24 @@ describe("SkillCard", () => {
   it("the toggle flips enabled", () => {
     const onToggle = vi.fn();
     renderCard(SKILL, onToggle);
-    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(screen.getByRole("switch", { name: "Enable skill api-contract-rules" }));
     expect(onToggle).toHaveBeenCalledWith(false);
+  });
+
+  it("is keyboard-selectable and the toggle does not select the card", () => {
+    const onClick = vi.fn();
+    const onToggle = vi.fn();
+    render(
+      <NextIntlClientProvider locale="en" messages={{ skills: messages }}>
+        <SkillCard skill={SKILL} onClick={onClick} onToggle={onToggle} />
+      </NextIntlClientProvider>,
+    );
+    const card = screen.getByTestId("skill-card-api-contract-rules");
+    expect(card).toHaveAttribute("role", "button");
+    fireEvent.keyDown(card, { key: "Enter" });
+    expect(onClick).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("switch"));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });
