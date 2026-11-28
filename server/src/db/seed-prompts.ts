@@ -420,35 +420,76 @@ Write the exact stronger assertion (e.g. \`expect(res.status).toBe(404)\`).`,
 - **Wrong place** — repo convention: tests next to the code (client) or in
   \`server/test/<area>.test.ts\`; DB tests must end in \`.it.test.ts\`.`,
   },
+  // The API Contract Reviewer's focus is split into four small skills (like the
+  // L02 design), so each can be toggled and reordered on its own.
   {
-    name: 'api-contract-rules',
-    type: 'convention' as const,
+    name: 'breaking-change',
+    type: 'security' as const,
     description:
-      'Use on every PR that touches HTTP routes or shared contracts: flag breaking changes for existing API clients.',
-    body: `# API contract rules
+      'Use on every PR that touches HTTP routes: flag any change that makes an existing, correct client request stop working.',
+    body: `# Breaking change
 
 The API is consumed by the web client and by external callers we do not
 control. A change is BREAKING when an existing, correct client request or
 response handling stops working.
 
-## CRITICAL — breaking change
+## CRITICAL
 - A route path, path parameter or HTTP method renamed/removed (e.g.
   \`/items/:id\` → \`/items/:itemId\` with a different value, GET → POST).
 - A required request field added, or an existing field renamed/removed or its
   type narrowed.
+- A success status code changed (200 → 201/204) or an error code changed.
+
+## How to fix (put in the suggestion)
+Keep the old shape and add the new one (additive change), or version the route
+(\`/v2/...\`), and name the client code that must change.`,
+  },
+  {
+    name: 'response-schema',
+    type: 'security' as const,
+    description:
+      'Use on every PR that changes a response or a shared Zod contract: flag renamed, removed, retyped or newly nullable response fields and casing changes.',
+    body: `# Response schema
+
+## CRITICAL
 - A response field renamed/removed, its type changed (string → number,
   object → array), or made nullable.
-- A success status code changed (200 → 201/204) or an error code changed.
 - JSON casing changed: the API is **snake_case**; camelCase in a response is a
   contract change.
 
 ## WARNING
-- A new optional field without a default documented in the shared contract.
 - The server contract changed in \`server/src/vendor/shared\` but not in
   \`client/src/vendor/shared\` (or the other way round).
+- A new optional field without a documented default in the shared contract.`,
+  },
+  {
+    name: 'semver-discipline',
+    type: 'security' as const,
+    description:
+      'Use when a PR changes a public API or package version: flag a breaking change shipped without a major version bump or route version.',
+    body: `# Semver discipline
 
-## How to fix (put in the suggestion)
-Keep the old shape and add the new one (additive change), or version the route
-(\`/v2/...\`), and mention the client code that must change.`,
+## WARNING
+- A breaking change (see breaking-change / response-schema) with no major
+  version bump of the package and no new route version (\`/v2/...\`).
+- A version bumped as major/minor/patch that does not match the change:
+  additive = minor, fix = patch, breaking = major.
+- A CHANGELOG entry missing for a change visible to API clients.`,
+  },
+  {
+    name: 'deprecation-policy',
+    type: 'security' as const,
+    description:
+      'Use when a PR removes or replaces a route or field: flag removal without a prior deprecation period and migration note.',
+    body: `# Deprecation policy
+
+## WARNING
+- A route or field removed in the same PR that introduced its replacement —
+  keep both, mark the old one deprecated, remove it in a later release.
+- A deprecated route/field without a note in the contract (JSDoc
+  \`@deprecated\` or OpenAPI \`deprecated: true\`) naming the replacement.
+
+## SUGGESTION
+- Log or count calls to a deprecated route so its removal is safe.`,
   },
 ];

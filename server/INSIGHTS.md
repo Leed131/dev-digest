@@ -45,3 +45,10 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · The hand-written zip reader trusted offsets from the archive, so a crafted `.zip` raised a `RangeError` (HTTP 500) instead of a `ValidationError` (400); every offset read from an uploaded file needs a bounds check, and `inflateRawSync` errors must be mapped too — evidence: `server/src/modules/skills/import.ts:81`
 - **2026-11-28** · `skill_versions` has PK `(skill_id, version)`; the old read-then-write bump with `onConflictDoNothing()` could silently lose a snapshot on concurrent edits. Now `version = version + 1` in SQL plus the snapshot in one transaction, and a conflict is an error, not a no-op — evidence: `server/src/modules/skills/repository.ts:79`
 - **2026-11-28** · `GET /pulls/:id` swallowed ANY error in its try block, including a failed `pr_files`/`pr_commits` insert after the delete, so a bad GitHub payload silently wiped the persisted files and the fallback served an empty diff; `replaceDetail` now runs in one transaction and the fallback serves the old detail — evidence: `server/src/modules/pulls/repository.ts:138`, `server/test/pulls-sync.it.test.ts:62`
+
+- **2026-11-28 · Renaming/splitting a seed skill needs an explicit cleanup step.**
+  `seed()` only appends skills created in the current run to agents that already
+  have links (`createdNow`), so an old combined skill stays linked next to its
+  replacements. `replacedSeedSkills` in `src/db/seed.ts` switches the old link
+  off (`agent_skills.enabled = false`) instead of deleting it. Test:
+  `test/skills.it.test.ts` "re-seeding an older DB switches off…".

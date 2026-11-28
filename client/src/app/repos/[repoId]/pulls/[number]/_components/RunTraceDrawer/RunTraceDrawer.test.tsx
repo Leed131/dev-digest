@@ -80,7 +80,9 @@ describe("A5 Run Trace drawer (smoke)", () => {
     expect(loaded.textContent).toContain("test-coverage-gaps · 310 tok");
     expect(loaded.textContent).toContain("test-isolation-and-flakiness · 1200 tok");
     fireEvent.click(screen.getByText("Prompt assembly"));
-    expect(screen.getByText("Skills — 2 skills · 1,510 tokens")).toBeInTheDocument();
+    const skillsLabel = screen.getByText("Skills (dynamic)");
+    // the Skills block shows the server-counted total, like "~437 tok" in the design
+    expect(skillsLabel.nextElementSibling?.textContent).toBe("~1510 tok");
   });
 
   it("shows 'none' for skills on a run without skills (or an old trace)", () => {

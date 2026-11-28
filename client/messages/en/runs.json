@@ -56,7 +56,7 @@
       "fullscreen": "Open fullscreen",
       "search": "Search in this block…",
       "noMatches": "No matches for “{q}”.",
-      "skillsWithTokens": "Skills — {count, plural, one {# skill} other {# skills}} · {tokens} tokens"
+      "tokens": "~{tokens} tok"
     },
     "tools": {
       "args": "args",

@@ -1,6 +1,7 @@
 /* SkillCard — one skill in the list: name, enabled toggle, description, type,
-   source, "N agents". Imported skills that are still disabled get a
-   "needs vetting" mark. */
+   source, "N agents". Imported skills (untrusted origin) that are still
+   disabled get a "needs vetting" mark; extracted skills come from the user's
+   own repo, so they do not. */
 "use client";
 
 import React from "react";
@@ -9,6 +10,9 @@ import { Icon, Toggle } from "@devdigest/ui";
 import type { Skill } from "@devdigest/shared";
 import { SkillTypeBadge, SKILL_TYPE_COLORS } from "@/components/skill-type-badge";
 import { s } from "./styles";
+
+/** Sources with an untrusted origin (uploaded or fetched), vetted before use. */
+const IMPORTED_SOURCES = new Set<Skill["source"]>(["imported", "imported_url", "community"]);
 
 export function SkillCard({
   skill,
@@ -22,7 +26,8 @@ export function SkillCard({
   onToggle?: (enabled: boolean) => void;
 }) {
   const t = useTranslations("skills");
-  const imported = skill.source !== "manual";
+  const imported = IMPORTED_SOURCES.has(skill.source);
+  const SourceIcon = imported ? Icon.Upload : skill.source === "extracted" ? Icon.Sparkles : Icon.Edit;
   const color = SKILL_TYPE_COLORS[skill.type].color;
   return (
     <div
@@ -57,7 +62,7 @@ export function SkillCard({
       <div style={s.metaRow}>
         <SkillTypeBadge type={skill.type} />
         <span style={s.source}>
-          {imported ? <Icon.Upload size={11} /> : <Icon.Edit size={11} />}
+          <SourceIcon size={11} />
           {t(`source.${skill.source}`)}
         </span>
         {imported && !skill.enabled && (
