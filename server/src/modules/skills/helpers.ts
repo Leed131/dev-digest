@@ -1,7 +1,7 @@
 import type { Skill, SkillSource, SkillType } from '@devdigest/shared';
 import type { SkillRow } from '../../db/rows.js';
 
-/** Pure helpers for the skills module (row ⇄ DTO, prompt block). */
+/** Pure helpers for the skills module (row → DTO, version rule). */
 
 export function toSkillDto(row: SkillRow, agentsCount?: number): Skill {
   return {

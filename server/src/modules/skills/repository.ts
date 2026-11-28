@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import * as t from '../../db/schema.js';
 import type { SkillSource, SkillType } from '@devdigest/shared';
@@ -59,48 +59,49 @@ export class SkillsRepository {
     return new Map(rows.map((r) => [r.skillId, Number(r.n)]));
   }
 
-  /** Insert a skill and its version-1 snapshot. */
+  /** Insert a skill and its version-1 snapshot (one transaction). */
   async insert(values: InsertSkill): Promise<SkillRow> {
-    const [row] = await this.db
-      .insert(t.skills)
-      .values({ ...values, version: 1 })
-      .returning();
-    await this.db
-      .insert(t.skillVersions)
-      .values({ skillId: row!.id, version: 1, body: row!.body })
-      .onConflictDoNothing();
-    return row!;
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(t.skills)
+        .values({ ...values, version: 1 })
+        .returning();
+      await tx.insert(t.skillVersions).values({ skillId: row!.id, version: 1, body: row!.body });
+      return row!;
+    });
   }
 
-  /** Update; a changed body bumps the version and snapshots it. */
+  /**
+   * Update; a changed body bumps the version in SQL (`version + 1`, so two
+   * concurrent edits cannot reuse a number) and snapshots it in the same
+   * transaction.
+   */
   async update(
     workspaceId: string,
     id: string,
     patch: UpdateSkill,
     bumpVersion: boolean,
   ): Promise<SkillRow | undefined> {
-    const existing = await this.getById(workspaceId, id);
-    if (!existing) return undefined;
-    const version = bumpVersion ? existing.version + 1 : existing.version;
-    const [row] = await this.db
-      .update(t.skills)
-      .set({
-        ...(patch.name !== undefined ? { name: patch.name } : {}),
-        ...(patch.description !== undefined ? { description: patch.description } : {}),
-        ...(patch.type !== undefined ? { type: patch.type } : {}),
-        ...(patch.body !== undefined ? { body: patch.body } : {}),
-        ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
-        version,
-      })
-      .where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skills.id, id)))
-      .returning();
-    if (bumpVersion && row) {
-      await this.db
-        .insert(t.skillVersions)
-        .values({ skillId: row.id, version, body: row.body })
-        .onConflictDoNothing();
-    }
-    return row;
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(t.skills)
+        .set({
+          ...(patch.name !== undefined ? { name: patch.name } : {}),
+          ...(patch.description !== undefined ? { description: patch.description } : {}),
+          ...(patch.type !== undefined ? { type: patch.type } : {}),
+          ...(patch.body !== undefined ? { body: patch.body } : {}),
+          ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
+          ...(bumpVersion ? { version: sql`${t.skills.version} + 1` } : {}),
+        })
+        .where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skills.id, id)))
+        .returning();
+      if (bumpVersion && row) {
+        await tx
+          .insert(t.skillVersions)
+          .values({ skillId: row.id, version: row.version, body: row.body });
+      }
+      return row;
+    });
   }
 
   async delete(workspaceId: string, id: string): Promise<boolean> {
@@ -109,13 +110,5 @@ export class SkillsRepository {
       .where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skills.id, id)))
       .returning({ id: t.skills.id });
     return rows.length > 0;
-  }
-
-  async listVersions(skillId: string) {
-    return this.db
-      .select()
-      .from(t.skillVersions)
-      .where(eq(t.skillVersions.skillId, skillId))
-      .orderBy(desc(t.skillVersions.version));
   }
 }

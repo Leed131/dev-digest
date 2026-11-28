@@ -9,8 +9,7 @@ import type { Skill } from "@devdigest/shared";
 import { useCreateSkill } from "@/lib/hooks/skills";
 import { useToast } from "@/lib/toast";
 import { SkillForm, type SkillDraft } from "../SkillForm";
-
-const FOOTER: React.CSSProperties = { display: "flex", gap: 10, justifyContent: "flex-end" };
+import { s as st } from "./styles";
 
 export function CreateSkillModal({ onClose, onCreated }: { onClose: () => void; onCreated?: (s: Skill) => void }) {
   const t = useTranslations("skills");
@@ -41,7 +40,7 @@ export function CreateSkillModal({ onClose, onCreated }: { onClose: () => void; 
       subtitle={t("create.subtitle")}
       onClose={onClose}
       footer={
-        <div style={FOOTER}>
+        <div style={st.footer}>
           <Button kind="ghost" onClick={onClose}>
             {t("editor.cancel")}
           </Button>
@@ -51,7 +50,7 @@ export function CreateSkillModal({ onClose, onCreated }: { onClose: () => void; 
         </div>
       }
     >
-      <div style={{ padding: 24 }}>
+      <div style={st.body}>
         <SkillForm value={draft} onChange={setDraft} />
       </div>
     </Modal>

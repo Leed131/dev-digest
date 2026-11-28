@@ -29,7 +29,12 @@ export function SkillsTab({ agent }: { agent: Agent }) {
 
   const commit = (next: SkillRow[]) => {
     setRows(next);
-    setLinks.mutate(toLinks(next));
+    // On failure (the global handler shows the toast) go back to the saved state.
+    setLinks.mutate(toLinks(next), {
+      onError: () => {
+        if (skills && links) setRows(buildRows(skills, links));
+      },
+    });
   };
 
   if (loadingSkills || loadingLinks) return <Skeleton height={200} />;
@@ -45,6 +50,8 @@ export function SkillsTab({ agent }: { agent: Agent }) {
   }
 
   const needle = filter.trim().toLowerCase();
+  // Reordering a filtered list would swap with hidden rows, so it is off while filtering.
+  const canReorder = !needle;
   const visible = rows
     .map((r, i) => ({ r, i }))
     .filter(({ r }) => !needle || `${r.skill.name} ${r.skill.type}`.toLowerCase().includes(needle));
@@ -75,11 +82,11 @@ export function SkillsTab({ agent }: { agent: Agent }) {
           <div
             key={r.skill.id}
             data-testid={`skill-row-${r.skill.name}`}
-            draggable
+            draggable={canReorder}
             onDragStart={() => setDragFrom(i)}
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => {
-              if (dragFrom !== null) commit(moveRow(rows, dragFrom, i));
+              if (canReorder && dragFrom !== null) commit(moveRow(rows, dragFrom, i));
               setDragFrom(null);
             }}
             style={s.row(r.enabled, dragFrom === i)}
@@ -100,7 +107,7 @@ export function SkillsTab({ agent }: { agent: Agent }) {
             <button
               type="button"
               aria-label={t("skills.moveUp", { name: r.skill.name })}
-              disabled={i === 0}
+              disabled={!canReorder || i === 0}
               onClick={() => commit(moveRow(rows, i, i - 1))}
               style={s.moveBtn}
             >
@@ -109,7 +116,7 @@ export function SkillsTab({ agent }: { agent: Agent }) {
             <button
               type="button"
               aria-label={t("skills.moveDown", { name: r.skill.name })}
-              disabled={i === rows.length - 1}
+              disabled={!canReorder || i === rows.length - 1}
               onClick={() => commit(moveRow(rows, i, i + 1))}
               style={s.moveBtn}
             >
