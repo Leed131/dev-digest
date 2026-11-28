@@ -19,6 +19,7 @@
  */
 import type { CodeSymbol, RepoRef } from '@devdigest/shared';
 import type { Container } from '../../platform/container.js';
+import { NotFoundError } from '../../platform/errors.js';
 import { extractEndpoints } from '../../adapters/codeindex/extract.js';
 import {
   parseImports,
@@ -202,6 +203,40 @@ export class RepoIntelService implements RepoIntel {
       degraded: true,
       degradedReason: 'no_data',
     };
+  }
+
+  // -------------------------------------------------------------------------
+  // Workspace-scoped HTTP use cases. The facade methods above/below are
+  // tenant-agnostic (they take a bare repoId from trusted callers); these are
+  // the entry points for request handlers and verify ownership first.
+  // -------------------------------------------------------------------------
+
+  /** 404 unless the repo belongs to the caller's workspace. */
+  private async assertRepoInWorkspace(workspaceId: string, repoId: string): Promise<void> {
+    if (!(await this.repo.repoInWorkspace(workspaceId, repoId))) {
+      throw new NotFoundError('Repo not found');
+    }
+  }
+
+  /** `GET /repos/:id/index-state` — index state of a repo in the workspace. */
+  async getIndexStateForWorkspace(workspaceId: string, repoId: string): Promise<IndexState> {
+    await this.assertRepoInWorkspace(workspaceId, repoId);
+    return this.container.repoIntel.getIndexState(repoId);
+  }
+
+  /**
+   * `POST /repos/:id/resync` — enqueue a RESYNC job for a repo in the
+   * workspace. Returns the job id, or null when enqueueing failed (no handler /
+   * DB hiccup): the route still answers 202 so the UI keeps polling.
+   */
+  async enqueueResync(workspaceId: string, repoId: string): Promise<string | null> {
+    await this.assertRepoInWorkspace(workspaceId, repoId);
+    try {
+      const job = await this.container.jobs.enqueue(workspaceId, RESYNC_JOB_KIND, { repoId });
+      return job.id;
+    } catch {
+      return null;
+    }
   }
 
   // -------------------------------------------------------------------------

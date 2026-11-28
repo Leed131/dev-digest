@@ -87,9 +87,14 @@ export class ReviewRepository {
     return runRepo.deleteAgentRun(this.db, workspaceId, runId);
   }
 
-  /** Mark a still-running run as cancelled (no-op if it already finished). */
-  cancelRunIfRunning(runId: string): Promise<boolean> {
-    return runRepo.cancelRunIfRunning(this.db, runId);
+  /** Tenancy guard: does `runId` exist in `workspaceId`? */
+  runInWorkspace(workspaceId: string, runId: string): Promise<boolean> {
+    return runRepo.runInWorkspace(this.db, workspaceId, runId);
+  }
+
+  /** Mark a still-running run as cancelled (no-op if it already finished). Workspace-scoped. */
+  cancelRunIfRunning(workspaceId: string, runId: string): Promise<boolean> {
+    return runRepo.cancelRunIfRunning(this.db, workspaceId, runId);
   }
 
   /** On boot: any run still 'running' is orphaned (its process died / restarted),
@@ -106,15 +111,17 @@ export class ReviewRepository {
 
   // ---- finding actions ----------------------------------------------------
 
-  getFinding(findingId: string): Promise<FindingRow | undefined> {
-    return reviewRepo.getFinding(this.db, findingId);
+  /** A finding, scoped to the workspace (via its review). */
+  getFinding(workspaceId: string, findingId: string): Promise<FindingRow | undefined> {
+    return reviewRepo.getFinding(this.db, workspaceId, findingId);
   }
 
-  /** Resolve workspace_id + pr_id for a finding (via review → pr). */
+  /** A finding with its review + PR, scoped to the workspace in the query. */
   findingContext(
+    workspaceId: string,
     findingId: string,
   ): Promise<{ finding: FindingRow; review: ReviewRow; pull: PullRow } | undefined> {
-    return reviewRepo.findingContext(this.db, findingId);
+    return reviewRepo.findingContext(this.db, workspaceId, findingId);
   }
 
   setFindingAccepted(findingId: string, at: Date | null): Promise<FindingRow | undefined> {
@@ -185,7 +192,8 @@ export class ReviewRepository {
     return runRepo.saveRunTrace(this.db, runId, trace);
   }
 
-  getRunTrace(runId: string): Promise<RunTrace | undefined> {
-    return runRepo.getRunTrace(this.db, runId);
+  /** A run's trace, scoped to the workspace via its agent_runs row. */
+  getRunTrace(workspaceId: string, runId: string): Promise<RunTrace | undefined> {
+    return runRepo.getRunTrace(this.db, workspaceId, runId);
   }
 }

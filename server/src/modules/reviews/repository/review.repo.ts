@@ -94,26 +94,40 @@ export async function deleteReview(
 
 // ---- finding actions ------------------------------------------------------
 
-export async function getFinding(db: Db, findingId: string): Promise<FindingRow | undefined> {
-  const [row] = await db.select().from(t.findings).where(eq(t.findings.id, findingId));
-  return row;
+/** A finding, scoped to the workspace through its review. */
+export async function getFinding(
+  db: Db,
+  workspaceId: string,
+  findingId: string,
+): Promise<FindingRow | undefined> {
+  const [row] = await db
+    .select({ finding: t.findings })
+    .from(t.findings)
+    .innerJoin(t.reviews, eq(t.reviews.id, t.findings.reviewId))
+    .where(and(eq(t.findings.id, findingId), eq(t.reviews.workspaceId, workspaceId)));
+  return row?.finding;
 }
 
-/** Resolve workspace_id + pr_id for a finding (via review → pr). */
+/** Resolve a finding with its review + PR, scoped to the workspace in the
+ *  query (review AND pull must belong to `workspaceId`). */
 export async function findingContext(
   db: Db,
+  workspaceId: string,
   findingId: string,
 ): Promise<{ finding: FindingRow; review: ReviewRow; pull: PullRow } | undefined> {
-  const finding = await getFinding(db, findingId);
-  if (!finding) return undefined;
-  const review = await getReview(db, finding.reviewId);
-  if (!review) return undefined;
-  const [pull] = await db
-    .select()
-    .from(t.pullRequests)
-    .where(eq(t.pullRequests.id, review.prId));
-  if (!pull) return undefined;
-  return { finding, review, pull };
+  const [row] = await db
+    .select({ finding: t.findings, review: t.reviews, pull: t.pullRequests })
+    .from(t.findings)
+    .innerJoin(t.reviews, eq(t.reviews.id, t.findings.reviewId))
+    .innerJoin(t.pullRequests, eq(t.pullRequests.id, t.reviews.prId))
+    .where(
+      and(
+        eq(t.findings.id, findingId),
+        eq(t.reviews.workspaceId, workspaceId),
+        eq(t.pullRequests.workspaceId, workspaceId),
+      ),
+    );
+  return row;
 }
 
 export async function setFindingAccepted(
