@@ -164,15 +164,33 @@ export const CommunitySkill = z.object({
 export type CommunitySkill = z.infer<typeof CommunitySkill>;
 
 // ---- Conventions ----
+export const ConventionStatus = z.enum(['pending', 'accepted', 'rejected']);
+export type ConventionStatus = z.infer<typeof ConventionStatus>;
+
 export const ConventionCandidate = z.object({
   id: z.string(),
   rule: z.string(),
+  /** Short lowercase area, e.g. "error handling", "api layer". */
+  category: z.string(),
   evidence_path: z.string(),
+  /** 1-based line where the snippet starts in the file (found by the server). */
+  evidence_line: z.number().int().nullable(),
+  /** Verified by the server to exist in `evidence_path`. */
   evidence_snippet: z.string(),
   confidence: z.number().min(0).max(1),
+  status: ConventionStatus,
+  /** Mirrors `status === 'accepted'` (the original starter field). */
   accepted: z.boolean(),
+  created_at: z.string(),
 });
 export type ConventionCandidate = z.infer<typeof ConventionCandidate>;
+
+export const ConventionsState = z.object({
+  conventions: z.array(ConventionCandidate),
+  /** When the newest candidate was extracted; null = never scanned. */
+  last_scan_at: z.string().nullable(),
+});
+export type ConventionsState = z.infer<typeof ConventionsState>;
 
 // ---- Agents ----
 // 'openrouter' routes through the OpenAI-compatible API (OpenAIProvider with a

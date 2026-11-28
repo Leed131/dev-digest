@@ -52,3 +52,6 @@ Review and prune periodically; stale entries are harmful.
   replacements. `replacedSeedSkills` in `src/db/seed.ts` switches the old link
   off (`agent_skills.enabled = false`) instead of deleting it. Test:
   `test/skills.it.test.ts` "re-seeding an older DB switches off…".
+- **2026-11-28** · `MockGitClient.readFile` returns `''` for an unknown path instead of throwing, so code that probes optional files (configs) must skip empty content, not rely on a catch — otherwise every missing config reaches the prompt as an empty block — evidence: `server/src/adapters/mocks.ts:293`, `server/src/modules/conventions/service.ts`
+- **2026-11-28** · Zod body validation in this API answers **422** (`ValidationError`), not 400; a route test that expects 400 for a bad body fails — evidence: `server/src/platform/errors.ts:25`, `server/test/conventions.it.test.ts`
+- **2026-11-28** · Adding a column and dropping another in the same table makes `drizzle-kit generate` stop and ask "renamed or created?" (interactive). The starter `conventions.accepted` was kept and mirrored from the new `status` to keep generation non-interactive — evidence: `server/src/db/schema/knowledge.ts:41`, `server/src/db/migrations/0012_numerous_cerebro.sql`

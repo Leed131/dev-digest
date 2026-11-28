@@ -10,7 +10,7 @@ import type { Skill } from "@devdigest/shared";
 import { SkillTypeBadge } from "@/components/skill-type-badge";
 import { useDeleteSkill, useUpdateSkill } from "@/lib/hooks/skills";
 import { useToast } from "@/lib/toast";
-import { SkillForm, type SkillDraft } from "../SkillForm";
+import { SkillForm, type SkillDraft } from "@/components/skill-form";
 import { diffDraft, draftOf } from "./helpers";
 import { s } from "./styles";
 

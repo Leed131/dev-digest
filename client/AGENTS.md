@@ -30,6 +30,7 @@ Search `client/docs/`, `client/specs/`, `client/INSIGHTS.md` first.
 src/app/                         Next.js routes; feature components in `_components/<Name>/`
   repos/[repoId]/pulls/          PR list (PRRow, FilterBar; GRID + COLUMN_KEYS in constants.ts)
   repos/[repoId]/pulls/[number]/ PR detail: FindingsTab, ReviewRunAccordion, RunHistory, RunTraceDrawer, …
+  repos/[repoId]/conventions/    Conventions extractor: ConventionCard, CreateSkillFromConventionsModal
 src/components/                  app-wide components (app-shell, run-cost-badge, …)
 src/lib/api.ts                   apiFetch → http://localhost:3001
 src/lib/hooks/*.ts               TanStack Query hooks (core.ts = repos/pulls, reviews.ts, trace.ts)

@@ -12,7 +12,7 @@ import { IMPORT_BODY_LIMIT, MAX_SKILL_BODY_CHARS } from './constants.js';
  * Skills module.
  *   GET    /skills                  → list (with agents_count)
  *   GET    /skills/:id              → one skill
- *   POST   /skills                  → create (manual, or `source: imported` after a preview)
+ *   POST   /skills                  → create (manual, `imported` after a preview, or `extracted` from conventions)
  *   PUT    /skills/:id              → edit / toggle enabled (body change → new version)
  *   DELETE /skills/:id              → delete (links cascade)
  *   POST   /skills/import/preview   → parse an uploaded .md/.zip, return a preview (NOT saved)
@@ -26,8 +26,10 @@ const CreateSkillBody = z.object({
   description: z.string().max(500).default(''),
   type: SkillType,
   body: Body,
-  source: z.enum(['manual', 'imported'] as const satisfies readonly SkillSource[]).optional(),
+  source: z.enum(['manual', 'imported', 'extracted'] as const satisfies readonly SkillSource[]).optional(),
   enabled: z.boolean().optional(),
+  /** Files the skill was extracted from (source `extracted`). */
+  evidence_files: z.array(z.string().max(500)).max(100).optional(),
 });
 
 const UpdateSkillBody = z.object({

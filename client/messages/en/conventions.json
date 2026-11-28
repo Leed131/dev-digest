@@ -15,12 +15,40 @@
       "body": "Scan the repo to surface house-rules — naming, error handling, structure — each backed by evidence you can turn into a Skill.",
       "cta": "Run extraction"
     },
-    "candidateCount": "{count, plural, one {# candidate} other {# candidates}} · grounded against sampled files"
+    "noneFound": {
+      "title": "No grounded conventions found",
+      "body": "The model's candidates did not match the code, so none were kept. Re-scan to try again."
+    },
+    "candidateCount": "{count, plural, one {# candidate} other {# candidates}} · grounded against sampled files",
+    "lastScan": "last scan {when}",
+    "acceptedCount": "{accepted} of {total} accepted",
+    "createSkill": "Create skill",
+    "createSkillHint": "Accept at least one convention first"
   },
   "card": {
     "confidence": "Confidence",
+    "confidencePct": "{pct}% confidence",
     "accepted": "Accepted",
+    "rejected": "Rejected",
+    "accept": "Accept",
+    "reject": "Reject",
     "accepting": "Accepting…",
-    "acceptAsSkill": "Accept as Skill"
+    "acceptAsSkill": "Accept as Skill",
+    "edit": "Edit rule",
+    "save": "Save",
+    "cancel": "Cancel",
+    "openOnGitHub": "Open {path} on GitHub"
+  },
+  "modal": {
+    "title": "Create skill from conventions",
+    "subtitle": "Merged from {count, plural, one {# accepted convention} other {# accepted conventions}} in {repo}. Everything below is editable before you save.",
+    "enabled": "Enabled",
+    "enabledHint": "Off by default — review the merged body before it reaches an agent's prompt.",
+    "footer": "Saved as v1 · added to Skills Lab",
+    "cancel": "Cancel",
+    "create": "Create skill",
+    "creating": "Creating…",
+    "createdToast": "Skill {name} created — link it to an agent in Agents → Skills",
+    "failed": "Could not create the skill"
   }
 }

@@ -277,7 +277,7 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
       'test-assertion-quality',
       'test-structure-and-naming',
     ],
-    'API Contract Reviewer': ['breaking-change', 'response-schema', 'semver-discipline', 'deprecation-policy'],
+    'API Contract Reviewer': ['breaking-change', 'response-schema', 'semver-discipline'],
   };
   // Older seeds linked one combined skill; once its replacements are linked,
   // switch the old link off (kept, so the user's data is never deleted).

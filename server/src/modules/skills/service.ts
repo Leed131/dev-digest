@@ -11,6 +11,7 @@ export interface CreateSkillInput {
   body: string;
   source?: SkillSource;
   enabled?: boolean;
+  evidence_files?: string[];
 }
 
 export interface UpdateSkillInput {
@@ -50,7 +51,9 @@ export class SkillsService {
 
   async create(workspaceId: string, input: CreateSkillInput): Promise<Skill> {
     const source = input.source ?? 'manual';
-    const untrusted = source !== 'manual';
+    // Uploaded/fetched skills have an untrusted origin. Extracted skills come
+    // from the user's own repo and keep the user's choice of `enabled`.
+    const untrusted = source === 'imported' || source === 'imported_url' || source === 'community';
     const row = await this.repo.insert({
       workspaceId,
       name: input.name.trim(),
@@ -60,6 +63,7 @@ export class SkillsService {
       body: input.body.trim(),
       // Untrusted origin → disabled until a human vets and enables it.
       enabled: untrusted ? false : (input.enabled ?? true),
+      evidenceFiles: input.evidence_files ?? null,
     });
     return toSkillDto(row, 0);
   }

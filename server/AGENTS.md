@@ -46,7 +46,8 @@ src/modules/<feature>/       routes.ts · service.ts · repository.ts · helpers
   pulls/                     GET /repos/:id/pulls (list + GitHub sync + run cost), GET /pulls/:id, comments;
                              PullsService is also `container.pulls` (polling reuses syncFromGitHub)
   reviews/                   POST /pulls/:id/review, run-executor.ts, findings, runs, traces
-  agents/ repos/ settings/ repo-intel/ workspace/ polling/ (polling is not used by the UI)
+  conventions/               L02 homework: extract house rules (1 model call, evidence checked by code) → skill
+  agents/ repos/ settings/ repo-intel/ skills/ workspace/ polling/ (polling is not used by the UI)
 src/platform/                container (DI), run-logger, SSE RunBus, price-book, errors
 src/adapters/                llm (openai/anthropic/openrouter + pricing.ts), github, git, mocks.ts
 src/db/schema/*.ts           Drizzle tables (runs.ts = agent_runs + run_traces)

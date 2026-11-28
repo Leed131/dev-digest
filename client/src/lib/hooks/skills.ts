@@ -18,8 +18,10 @@ export interface CreateSkillInput {
   description: string;
   type: SkillType;
   body: string;
-  source?: "manual" | "imported";
+  source?: "manual" | "imported" | "extracted";
   enabled?: boolean;
+  /** Files an extracted skill was built from. */
+  evidence_files?: string[];
 }
 
 export function useCreateSkill() {

@@ -1,5 +1,5 @@
 import type { Skill } from "@devdigest/shared";
-import type { SkillDraft } from "../SkillForm";
+import type { SkillDraft } from "@/components/skill-form";
 
 export function draftOf(skill: Skill): SkillDraft {
   return { name: skill.name, description: skill.description, type: skill.type, body: skill.body };
