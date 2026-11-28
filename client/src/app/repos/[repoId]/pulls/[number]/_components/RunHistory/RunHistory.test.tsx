@@ -98,3 +98,37 @@ describe("RunHistory — run cost under the run time", () => {
     expect(screen.queryByText(/\$0\.00/)).toBeNull();
   });
 });
+
+describe("RunHistory — severity icons", () => {
+  function renderWith(runs: RunSummary[], findingsByRun: Parameters<typeof RunHistory>[0]["findingsByRun"]) {
+    return render(
+      <NextIntlClientProvider locale="en" messages={{ prReview: messages }}>
+        <RunHistory runs={runs} onOpenTrace={() => {}} findingsByRun={findingsByRun} />
+      </NextIntlClientProvider>,
+    );
+  }
+
+  it("shows a colored count per non-empty severity instead of the plain text", () => {
+    renderWith([run({ status: "done", findings_count: 5, blockers: 1 })], {
+      "run-1": { CRITICAL: ["SSRF"], WARNING: ["No timeout", "Status unchecked", "N+1", "No tests"] },
+    });
+    expect(screen.getByTestId("timeline-severity-CRITICAL")).toHaveTextContent("1");
+    expect(screen.getByTestId("timeline-severity-WARNING")).toHaveTextContent("4");
+    expect(screen.queryByTestId("timeline-severity-SUGGESTION")).toBeNull();
+    expect(screen.getByLabelText("1 CRITICAL")).toBeInTheDocument();
+    expect(screen.queryByText(/finding\(s\)/)).toBeNull();
+  });
+
+  it("lists the level's finding titles on hover (title)", () => {
+    renderWith([run({ status: "done", findings_count: 1 })], { "run-1": { SUGGESTION: ["Use z.string().url()"] } });
+    expect(screen.getByTestId("timeline-severity-SUGGESTION").getAttribute("title")).toBe(
+      "1 SUGGESTION\n• Use z.string().url()",
+    );
+  });
+
+  it("falls back to the text when the run's findings are unknown", () => {
+    renderWith([run({ status: "done", findings_count: 2, blockers: 1 })], {});
+    expect(screen.getByText(/2 finding\(s\)/)).toBeInTheDocument();
+    expect(screen.queryByTestId("timeline-severity-CRITICAL")).toBeNull();
+  });
+});

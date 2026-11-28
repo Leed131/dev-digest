@@ -9,6 +9,7 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · `@devdigest/shared` resolves to the client's OWN vendored copy, not the server's; a new API field (e.g. `last_run_cost_usd`) must be added to `client/src/vendor/shared/contracts/*` too, or `PrMeta` silently lacks it and the UI never renders it — evidence: `client/tsconfig.json:24`, `client/src/vendor/shared/contracts/platform.ts:177`
   The two copies already differ in comments; diff them (`diff -r server/src/vendor/shared client/src/vendor/shared`) before editing.
 - **2026-11-28** · Adding a PR list column needs THREE coordinated edits: a new width in `GRID` (shared by header and rows), a key in `COLUMN_KEYS` at the same index as the new cell in `PRRow`, and `list.columns.<key>` in `prReview.json`; a mismatch shifts every column silently (no test catches it) — evidence: `client/src/app/repos/[repoId]/pulls/constants.ts:27`, `client/src/app/repos/[repoId]/pulls/constants.ts:42`
+- **2026-11-28** · Timeline rows (`RunHistory`) only get `RunSummary` (findings_count, blockers — no per-severity split); per-severity icons are derived in `FindingsTab` from the already-loaded `ReviewRecord[]` keyed by `run_id`, so no API change was needed — evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/FindingsTab/FindingsTab.tsx:44`
 
 ## Fixes & gotchas
 
@@ -21,6 +22,7 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · Hiding zero-count severity counters (as the design does) must keep the ACTIVE level visible even at 0, otherwise turning on Hide low confidence can remove the pill that clears the filter and strand the list in the empty state — evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/SeverityCounters/SeverityCounters.tsx:26`
 - **2026-11-28** · Visual check of the PR page without Postgres/API (Docker Hub returned 429 for `pgvector/pgvector:pg16` in the cloud sandbox): run `pnpm dev` and in Playwright `page.route("http://localhost:3001/**")` serving JSON for `/repos`, `/repos/:id/pulls`, `/pulls/:id`, `/pulls/:id/reviews` (others can return `[]`); the route is keyed by PR number but resolved to the uuid via the pulls list — evidence: `client/src/app/repos/[repoId]/pulls/[number]/page.tsx:35`
 - **2026-11-28** · `Dropdown` from `@devdigest/ui` closed the menu on every row click; multi-select rows need the additive `keepOpen`/`checked` fields on `DropdownItemDef` (checked rows get `role="menuitemcheckbox"`, query them with `getByRole("menuitemcheckbox", { name })`) — evidence: `client/src/vendor/ui/kit/Dropdown.tsx:8`
+- **2026-11-28** · To screenshot the Timeline with a mocked API, also mock `GET /pulls/:id/runs` (`usePrRuns`); without it the Timeline section is not rendered at all — evidence: `client/src/lib/hooks/reviews.ts:43`
 
 ## Measured facts
 

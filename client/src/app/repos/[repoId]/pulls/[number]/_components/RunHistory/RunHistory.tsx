@@ -2,8 +2,8 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Badge, Icon, CircularScore, type IconName } from "@devdigest/ui";
-import type { RunSummary, PrCommit } from "@devdigest/shared";
+import { Badge, Icon, CircularScore, SEV, type IconName } from "@devdigest/ui";
+import type { RunSummary, PrCommit, Severity } from "@devdigest/shared";
 import { RunCostBadge } from "@/components/run-cost-badge";
 
 /**
@@ -74,9 +74,48 @@ const commitRowStyle: React.CSSProperties = {
   background: "transparent",
 };
 
+/** Severity levels shown as icons in a run row, in display order. */
+const ROW_SEVERITIES: readonly Severity[] = ["CRITICAL", "WARNING", "SUGGESTION"];
+
+/** Finding titles per severity for one run (from the PR's persisted reviews). */
+export type RunSeverityFindings = Partial<Record<Severity, string[]>>;
+
+/**
+ * Colored icon + count per severity level, like the design's timeline row.
+ * Zero levels are hidden; hovering an icon lists that level's finding titles.
+ */
+function SeverityIcons({ findings, label }: { findings: RunSeverityFindings; label: (level: Severity, count: number) => string }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12 }}>
+      {ROW_SEVERITIES.map((level) => {
+        const titles = findings[level] ?? [];
+        if (titles.length === 0) return null;
+        const sev = SEV[level];
+        const I = Icon[sev.icon];
+        return (
+          <span
+            key={level}
+            data-testid={`timeline-severity-${level}`}
+            aria-label={label(level, titles.length)}
+            title={[label(level, titles.length), ...titles.map((x) => `• ${x}`)].join("\n")}
+            style={{ display: "inline-flex", alignItems: "center", gap: 3, color: sev.c, fontWeight: 600 }}
+          >
+            <I size={12} />
+            {titles.length}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 type TimelineItem =
   | { kind: "run"; ts: number; run: RunSummary }
   | { kind: "commit"; ts: number; commit: PrCommit };
+
+function hasSeverities(f: RunSeverityFindings | undefined): boolean {
+  return !!f && ROW_SEVERITIES.some((l) => (f[l]?.length ?? 0) > 0);
+}
 
 /** Epoch ms for sorting; unparseable / missing timestamps sort last. */
 function tsOf(s: string | null | undefined): number {
@@ -91,8 +130,12 @@ export function RunHistory({
   onOpenTrace,
   onGoToReview,
   onDelete,
+  findingsByRun,
 }: {
   runs: RunSummary[];
+  /** Finding titles per run and severity; when a run has any, its row shows
+   *  severity icons instead of the plain "N finding(s)" text. */
+  findingsByRun?: Record<string, RunSeverityFindings>;
   commits?: PrCommit[];
   /** Open the trace + log drawer for a run (the logs icon). */
   onOpenTrace: (runId: string) => void;
@@ -189,7 +232,12 @@ export function RunHistory({
                   {r.error}
                 </div>
               )}
-              {settled && (
+              {settled && hasSeverities(findingsByRun?.[r.run_id]) ? (
+                <SeverityIcons
+                  findings={findingsByRun![r.run_id]!}
+                  label={(level, count) => t("runStatus.severityCount", { count, level: t(`panel.severity.${level}`) })}
+                />
+              ) : settled && (
                 <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
                   {t("runStatus.findings", { count: r.findings_count ?? 0 })}
                   {(r.blockers ?? 0) > 0 ? t("runStatus.blockers", { count: r.blockers ?? 0 }) : ""}
