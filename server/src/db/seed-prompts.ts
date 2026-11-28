@@ -372,6 +372,55 @@ In the suggestion, write the exact test case to add (input → expected result).
 - \`setTimeout\`/sleep-based waiting instead of awaiting a condition.`,
   },
   {
+    name: 'test-assertion-quality',
+    type: 'rubric' as const,
+    description:
+      'Use when a PR adds or edits tests: flag weak, missing or misleading assertions and async tests that can pass without checking anything.',
+    body: `# Test assertion quality
+
+A test is only as strong as what it asserts.
+
+## Flag (WARNING unless stated)
+- **Weak matchers** — \`toBeTruthy()\`, \`toBeDefined()\`, \`not.toBeNull()\` or
+  \`toHaveBeenCalled()\` where the exact value / arguments are known. Suggest
+  \`toEqual\`, \`toBe\`, \`toHaveBeenCalledWith\`.
+- **Error paths without the error** — \`expect(fn).toThrow()\` with no type or
+  message, or a \`try/catch\` in a test with no \`expect\` in the catch.
+- **Floating promises** — an async assertion without \`await\` / \`return\`
+  (\`expect(p).resolves…\` not awaited), or \`waitFor\` around a side effect.
+  CRITICAL: the test passes even when the code is broken.
+- **Snapshot as the only assertion** for logic (large snapshots nobody reads).
+- **Assertions on mocks only** — the test checks that a mock was called but never
+  checks the result the user would see.
+- **UI tests querying by test id or class** when a role/label query exists
+  (Testing Library priority: role → label → text → test id).
+
+## How to fix (put in the suggestion)
+Write the exact stronger assertion (e.g. \`expect(res.status).toBe(404)\`).`,
+  },
+  {
+    name: 'test-structure-and-naming',
+    type: 'convention' as const,
+    description:
+      'Use when a PR adds or edits tests: flag unclear test names, tests that check several behaviours, and setup that hides what is being tested.',
+    body: `# Test structure and naming
+
+## Flag (SUGGESTION unless stated)
+- **Name does not state the behaviour** — \`it('works')\`, \`it('test 1')\`,
+  \`it('handles case')\`. A good name reads as a sentence: "returns 404 when the
+  skill belongs to another workspace".
+- **Several behaviours in one test** — one \`it\` with unrelated act/assert
+  blocks (WARNING): a failure no longer says what broke.
+- **No Arrange / Act / Assert shape** — setup, action and checks interleaved.
+- **Hidden setup** — the important input lives in a shared \`beforeEach\` far
+  away, or in a 50-line fixture; prefer a small builder (\`makeSkill({ enabled:
+  false })\`) that shows only the fields that matter.
+- **Logic in tests** — loops/ifs that compute the expected value the same way
+  the code does (WARNING: the test repeats the bug).
+- **Wrong place** — repo convention: tests next to the code (client) or in
+  \`server/test/<area>.test.ts\`; DB tests must end in \`.it.test.ts\`.`,
+  },
+  {
     name: 'api-contract-rules',
     type: 'convention' as const,
     description:

@@ -52,13 +52,36 @@ d('L02 skills (Testcontainers pg)', () => {
     const agents = (await a.inject({ method: 'GET', url: '/agents' })).json();
     const tq = agents.find((x: { name: string }) => x.name === 'Test Quality Reviewer');
     const api = agents.find((x: { name: string }) => x.name === 'API Contract Reviewer');
-    expect(tq.skills_count).toBe(2);
+    expect(tq.skills_count).toBe(4);
     expect(api.skills_count).toBe(1);
     // seed is idempotent and never duplicates links
     await seed(pg.handle.db);
     const links = (await a.inject({ method: 'GET', url: `/agents/${tq.id}/skills` })).json();
-    expect(links).toHaveLength(2);
-    expect(links.map((l: { order: number }) => l.order)).toEqual([0, 1]);
+    expect(links).toHaveLength(4);
+    expect(links.map((l: { order: number }) => l.order)).toEqual([0, 1, 2, 3]);
+    await a.close();
+  });
+
+  it('re-seeding never re-adds a link the user removed, but appends NEW seed skills', async () => {
+    const db = pg.handle.db;
+    const a = await app();
+    const tq = (await a.inject({ method: 'GET', url: '/agents' }))
+      .json()
+      .find((x: { name: string }) => x.name === 'Test Quality Reviewer');
+    const skillId = async (name: string) =>
+      (await db.select().from(t.skills).where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skills.name, name))))[0]!.id;
+    // the user detaches one seeded skill…
+    await db
+      .delete(t.agentSkills)
+      .where(and(eq(t.agentSkills.agentId, tq.id), eq(t.agentSkills.skillId, await skillId('test-coverage-gaps'))));
+    // …and an older DB did not have this seed skill yet
+    await db.delete(t.skills).where(eq(t.skills.id, await skillId('test-structure-and-naming')));
+    await seed(db);
+    const links = (await a.inject({ method: 'GET', url: `/agents/${tq.id}/skills` })).json();
+    const ids = links.map((l: { skill_id: string }) => l.skill_id);
+    expect(ids).not.toContain(await skillId('test-coverage-gaps'));
+    expect(ids.at(-1)).toBe(await skillId('test-structure-and-naming'));
+    expect(ids).toHaveLength(3);
     await a.close();
   });
 
