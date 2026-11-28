@@ -1,6 +1,8 @@
 ---
 name: server-onion-architecture
 description: ALWAYS invoke before adding or changing a route, service, repository, adapter or DI wiring under server/src. Enforces the DevDigest Onion layering — route → service → domain/repository via the container, external integrations (git, GitHub, LLM, code index, secrets) only in adapters at the edge, dependencies pointing inward. Do not call an adapter from a route without this skill.
+metadata:
+  version: "1.1.0"
 ---
 
 # Server Onion architecture
@@ -8,6 +10,8 @@ description: ALWAYS invoke before adding or changing a route, service, repositor
 Scope: `server/` (`@devdigest/api`, Fastify 5 + Drizzle) and its use of
 `reviewer-core`. Framework mechanics live in `fastify-best-practices` and
 `drizzle-orm-patterns`; this skill only fixes **which layer may know what**.
+Sources and how they map to our tools: [README.md](README.md). Read it only
+when you change these rules.
 
 ## 1. Layers (outside → inside)
 
@@ -59,13 +63,24 @@ Dependencies point INWARD. Inner code never imports outer code:
 8. **Cross-module access** goes through the container getters
    (`container.agentsRepo`, `container.reviewRepo`), not deep imports.
 
-## 3. Known legacy (do not copy)
+## 3. How our tools fit the onion
+
+| Tool | Layer | Rule |
+|---|---|---|
+| **Fastify** plugins (`modules/<x>/routes.ts`) | outer transport ring | One plugin per module, registered in `modules/index.ts`. Use encapsulation, so hooks and decorators stay inside the module. Transport concerns stay here (status codes, `bodyLimit`, auth context). The container reaches a route only as `app.container`, which is passed to the service and not used for adapters. |
+| **fastify-type-provider-zod** + **Zod** | boundary | Validate requests in the route schema. Shared contracts (`@devdigest/shared`) are the DTO types. Domain code receives already-validated, typed input. |
+| **Domain errors** (`platform/errors.ts`) | crosses inward → outward | Services throw `NotFoundError` or `ValidationError`, never HTTP codes. The Fastify error handler maps them to 404 or 400. |
+| **Drizzle** (`repository.ts`) | persistence ring | Queries live only in repositories. A use case that writes several tables does it in ONE repository method with `db.transaction`, so callers never see half a write. Rows stay camelCase inside, and services map them to DTOs. |
+| **Container** (`platform/container.ts`) | composition root | The only place that knows concrete adapters. Ports are typed by `@devdigest/shared` interfaces. Tests swap adapters through `ContainerOverrides`. |
+| **reviewer-core** | domain core | Pure. It gets the LLM port and resolved strings injected, and never imports `server/`. |
+
+## 4. Known legacy (do not copy)
 
 `modules/pulls/routes.ts` and `modules/polling/routes.ts` call
 `container.github()` directly in route handlers. Treat it as debt: new code
 moves such calls into the module's service.
 
-## 4. Adding a module — recipe
+## 5. Adding a module — recipe
 
 1. `db/schema/<x>.ts` (+ `pnpm db:generate` for a NEW migration; never edit old ones).
 2. `modules/<x>/repository.ts` — Drizzle, workspace-scoped.
@@ -74,7 +89,7 @@ moves such calls into the module's service.
 5. Register it in `modules/index.ts`.
 6. Tests: pure helpers in `test/<x>.test.ts`; DB paths in `test/<x>.it.test.ts`.
 
-## 5. Review checklist (used by `pr-self-review`)
+## 6. Review checklist (used by `pr-self-review`)
 
 - [ ] No `adapters/*` import and no `container.<adapter>` call in any `routes.ts`.
 - [ ] No Drizzle (`db.select`, `t.<table>`) outside `repository.ts` (and db/ seed/migrate).

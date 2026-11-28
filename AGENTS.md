@@ -88,7 +88,9 @@ CI is path-filtered per module (`.github/workflows/*.yml`).
 
 - Adding/moving client files → `client-ui-architecture`.
 - Adding a route/service/repository/adapter → `server-onion-architecture`.
-- Before reporting a task as done → run `/pr-self-review` (manual only).
+- Before opening/pushing/merging a PR → run `/pr-self-review`; a PreToolUse hook
+  (`.claude/settings.json`) blocks PR create/push/merge until it records READY
+  with 0 CRITICAL for the current diff.
 
 ## Session protocol
 
