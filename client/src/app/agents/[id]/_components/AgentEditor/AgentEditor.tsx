@@ -21,7 +21,14 @@ export function AgentEditor({ agent, tab, onTab }: { agent: Agent; tab: string; 
         <Tabs tabs={tabs} value={tab} onChange={onTab} pad="0 24px" />
       </div>
       <div style={s.body}>
-        {tab === "skills" ? <SkillsTab agent={agent} /> : <ConfigTab agent={agent} />}
+        {tab === "skills" ? (
+          <SkillsTab agent={agent} />
+        ) : (
+          // Keyed on id only: switching agents remounts with a fresh draft. Not on
+          // `version` — after a save the draft already holds the saved values, and
+          // a remount would drop the mutation state behind the "Saved (vN)" note.
+          <ConfigTab key={agent.id} agent={agent} />
+        )}
       </div>
     </div>
   );

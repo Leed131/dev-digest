@@ -159,6 +159,15 @@ Postgres); everything else is hermetic. The browser e2e flows live in
   make sure migrations ran against the Dockerized DB, not a different one.
 - **Reset everything** — `docker compose down -v` drops the volume, then re-run
   `./scripts/dev.sh`.
+- **Windows: `CLAUDE.md` contains just the text `AGENTS.md`.** Every `CLAUDE.md`
+  is a git symlink to the `AGENTS.md` next to it. Git on Windows writes symlinks
+  as plain text unless symlinks are enabled. To fix it once:
+  1. Turn on **Settings → System → For developers → Developer Mode**.
+  2. Run `git config core.symlinks true` in the repo.
+  3. Recreate the links (PowerShell):
+     `Remove-Item CLAUDE.md, */CLAUDE.md; git checkout -- "*CLAUDE.md"`.
+  4. Check: `Get-Item CLAUDE.md | Select LinkType, Target` should show
+     `SymbolicLink AGENTS.md`.
 
 ## License
 

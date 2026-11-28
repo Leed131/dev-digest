@@ -14,8 +14,8 @@ export async function actOnFinding(
   findingId: string,
   action: FindingActionKind,
 ): Promise<{ finding: ReviewDtoFinding }> {
-  const ctx = await repo.findingContext(findingId);
-  if (!ctx || ctx.pull.workspaceId !== workspaceId) {
+  const ctx = await repo.findingContext(workspaceId, findingId);
+  if (!ctx) {
     throw new NotFoundError('Finding not found');
   }
 

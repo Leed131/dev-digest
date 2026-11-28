@@ -38,10 +38,41 @@ export function buildLineIndex(diff: UnifiedDiff): Map<string, Set<number>> {
   return idx;
 }
 
-function rangeIntersects(lines: Set<number>, start: number, end: number): boolean {
+/**
+ * Widest line range a diff-finding may cite. A finding is meant to point at a
+ * concrete defect; a range like 1..1e9 would "intersect" every changed file and
+ * bypass the gate, so ranges wider than this are dropped as ungrounded.
+ */
+export const MAX_FINDING_RANGE = 200;
+
+/**
+ * Why a finding's [start, end] range is unusable, or null when it is valid.
+ * Lines are 1-based integers; the range may be given in either order.
+ */
+export function invalidRangeReason(start: number, end: number): string | null {
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < 1) {
+    return `invalid line range ${start}-${end} (lines are 1-based integers)`;
+  }
+  const width = Math.abs(end - start) + 1;
+  if (width > MAX_FINDING_RANGE) {
+    return `line range ${start}-${end} spans ${width} lines (max ${MAX_FINDING_RANGE})`;
+  }
+  return null;
+}
+
+/**
+ * Does [start, end] contain any line of `lines`? Walks whichever is smaller —
+ * the (already bounded) range or the changed-line set — so the cost is
+ * O(min(range width, changed lines)) and never depends on a model-supplied number.
+ */
+export function rangeIntersects(lines: Set<number>, start: number, end: number): boolean {
   const lo = Math.min(start, end);
   const hi = Math.max(start, end);
-  for (let n = lo; n <= hi; n++) if (lines.has(n)) return true;
+  if (hi - lo + 1 <= lines.size) {
+    for (let n = lo; n <= hi; n++) if (lines.has(n)) return true;
+    return false;
+  }
+  for (const n of lines) if (n >= lo && n <= hi) return true;
   return false;
 }
 
@@ -66,6 +97,12 @@ export function groundFindings(findings: Finding[], diff: UnifiedDiff): Groundin
     if (isFullFile) {
       // full-file scanners only need the file to be in the diff
       kept.push(finding);
+      continue;
+    }
+
+    const invalid = invalidRangeReason(finding.start_line, finding.end_line);
+    if (invalid) {
+      dropped.push({ finding, reason: `${invalid} in '${finding.file}'` });
       continue;
     }
 

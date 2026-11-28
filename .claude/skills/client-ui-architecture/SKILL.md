@@ -1,6 +1,8 @@
 ---
 name: client-ui-architecture
 description: ALWAYS invoke before creating, moving or renaming any file under client/src (pages, components, hooks, styles, tests, i18n strings). Encodes where things go in the DevDigest Next.js App Router client — route folders, colocated _components, shared components, hooks, file naming and test placement. Do not add a client file without checking this skill.
+metadata:
+  version: "1.1.0"
 ---
 
 # Client UI architecture — "what goes where"
@@ -17,8 +19,8 @@ Niche (no overlap):
   and performance.
 - `react-best-practices` covers how to write components and hooks.
 - This skill decides where project code goes, and only for this repo.
-- Background and sources are in [references.md](references.md). Read it only
-  when you change these rules.
+- Background and sources are in [README.md](README.md). Read it only when
+  you change these rules.
 
 ## 1. Decision table
 

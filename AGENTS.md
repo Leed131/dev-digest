@@ -1,9 +1,11 @@
 # DevDigest — agent guide (AGENTS.md v3)
 
 > Canonical instructions for every coding agent (Claude Code, Cursor, Codex, …).
-> `CLAUDE.md` files are one-line `@AGENTS.md` imports kept for Claude Code;
-> edit `AGENTS.md`, never the stubs. A plain file import is used instead of a
-> symlink because git symlinks need admin rights / Developer Mode on Windows.
+> Every `CLAUDE.md` is a **symlink** to the `AGENTS.md` next to it (root,
+> `server/`, `client/`, `reviewer-core/`, `e2e/`), so Claude Code reads the same
+> file. Edit `AGENTS.md`. On Windows, symlinks need Developer Mode (or admin)
+> and `git config core.symlinks true` before checkout. Otherwise git writes a
+> plain-text `CLAUDE.md` that contains the target path; see README.md.
 
 Local-first AI pull-request review: import a PR from GitHub, run an LLM reviewer
 agent on its diff, show grounded findings in the UI.
@@ -27,7 +29,7 @@ matches your task.
 
 Every module has the same layout of knowledge:
 `README.md` (how it works) · `docs/` (deeper notes) · `specs/` (feature specs
-and plans) · `INSIGHTS.md` (agent-written lessons) · `AGENTS.md` (rules; `CLAUDE.md` imports it).
+and plans) · `INSIGHTS.md` (agent-written lessons) · `AGENTS.md` (rules; `CLAUDE.md` is a symlink to it).
 
 Cross-module wiring (the part no single module guide can show):
 - `@devdigest/shared` (Zod contracts) is **vendored twice**:
@@ -88,7 +90,9 @@ CI is path-filtered per module (`.github/workflows/*.yml`).
 
 - Adding/moving client files → `client-ui-architecture`.
 - Adding a route/service/repository/adapter → `server-onion-architecture`.
-- Before reporting a task as done → run `/pr-self-review` (manual only).
+- Before opening/pushing/merging a PR → run `/pr-self-review`; a PreToolUse hook
+  (`.claude/settings.json`) blocks PR create/push/merge until it records READY
+  with 0 CRITICAL for the current diff.
 
 ## Session protocol
 

@@ -1,4 +1,4 @@
-# client-ui-architecture: research notes and sources
+# client-ui-architecture (v1.1.0): research notes and sources
 
 Read this only when you change the rules in SKILL.md. The skill applies these
 sources to DevDigest. It does not repeat them.
@@ -43,3 +43,11 @@ sources to DevDigest. It does not repeat them.
 | Features at the top level | top-level route folders: `agents`, `skills`, `repos`, `settings` |
 | Server data in hooks | `src/lib/hooks/<area>.ts` (TanStack Query), never `fetch` in components |
 | Shallow trees, longer names | at most 2 `_components` levels |
+
+## Changelog
+
+- **1.1.0** (2026-11-28): App Router placement rules, naming table, niche
+  versus next-best-practices and react-best-practices, and this README with
+  sources.
+- **1.0.0** (2026-11-28): first version with the decision table, folder anatomy,
+  data, strings, tests and checklist.

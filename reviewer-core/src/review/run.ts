@@ -9,7 +9,7 @@ import type {
 import { Review as ReviewSchema } from '@devdigest/shared';
 import { assemblePrompt } from '../prompt.js';
 import { groundFindings, groundingSummary } from '../grounding.js';
-import { reduceReviews, scoreFromFindings, sliceDiff } from './reduce.js';
+import { reduceReviews, scoreFromFindings, sliceDiff, verdictFromFindings } from './reduce.js';
 
 /**
  * reviewPullRequest — the review engine entry point.
@@ -71,7 +71,15 @@ export interface ReviewInput {
   /** PR author's description/body (untrusted; truncated + delimiter-wrapped in
       the prompt). Empty/undefined → section omitted. */
   prDescription?: string;
-  /** Task framing line, e.g. "Review PR #482 …". */
+  /** PR title (untrusted — author-controlled; delimiter-wrapped in the prompt). */
+  prTitle?: string;
+  /** PR author login (untrusted — author-controlled; delimiter-wrapped in the prompt). */
+  prAuthor?: string;
+  /**
+   * TRUSTED task framing line, e.g. "Review pull request #482 …". Must not
+   * contain author-controlled text — pass the title/author via `prTitle` /
+   * `prAuthor` instead.
+   */
   task?: string;
   /** Override the structured-output retry budget. */
   maxRetries?: number;
@@ -135,6 +143,8 @@ export async function reviewPullRequest(input: ReviewInput): Promise<ReviewOutco
     callers: input.callers,
     repoMap: input.repoMap,
     prDescription: input.prDescription,
+    prTitle: input.prTitle,
+    prAuthor: input.prAuthor,
     task: input.task,
   };
 
@@ -187,11 +197,10 @@ export async function reviewPullRequest(input: ReviewInput): Promise<ReviewOutco
     emit('result', `${chunk.label}: ${res.data.findings.length} candidate finding(s)`);
   }
 
+  // The model's verdict and score are pre-grounding self-reports; both are
+  // replaced below, so only the candidate count is logged here.
   const merged = reduceReviews(partials);
-  emit(
-    'result',
-    `Reduced to ${merged.findings.length} finding(s); verdict=${merged.verdict}, score=${merged.score}`,
-  );
+  emit('result', `Reduced to ${merged.findings.length} candidate finding(s)`);
 
   // SHARED citation-grounding gate (the only post-step; not duplicated per strategy).
   const ground = groundFindings(merged.findings, input.diff);
@@ -199,13 +208,16 @@ export async function reviewPullRequest(input: ReviewInput): Promise<ReviewOutco
   for (const d of ground.dropped) {
     emit('info', `grounding dropped "${d.finding.title}": ${d.reason}`);
   }
-  emit('result', `Citation grounding: ${grounding}`);
+  // Score AND verdict are derived from the findings that SURVIVED grounding
+  // (not the model's self-reported values, which were produced before the gate
+  // dropped anything) so the score, the verdict, the findings list and the
+  // deterministic review event always agree.
+  const score = scoreFromFindings(ground.kept);
+  const verdict = verdictFromFindings(ground.kept);
+  emit('result', `Citation grounding: ${grounding}; verdict=${verdict}, score=${score}`);
 
-  // Score is derived from the findings that SURVIVED grounding (not the model's
-  // self-reported number, and not the pre-grounding set) so the score, the
-  // findings list, and the deterministic event always agree.
   return {
-    review: { ...merged, findings: ground.kept, score: scoreFromFindings(ground.kept) },
+    review: { ...merged, findings: ground.kept, score, verdict },
     grounding,
     dropped: ground.dropped,
     mode,

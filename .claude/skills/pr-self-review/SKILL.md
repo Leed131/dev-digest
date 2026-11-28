@@ -1,22 +1,36 @@
 ---
 name: pr-self-review
-description: Second-pass self-review of the UNCOMMITTED diff before you report a task as done. Routes each changed surface to its skills (client → client-ui-architecture + react-best-practices + react-testing-library; server → server-onion-architecture + fastify-best-practices + drizzle-orm-patterns) and reports findings. Manual only — run it with /pr-self-review.
+description: Self-review of the branch's local changes before a PR is opened, pushed or merged. Routes each changed surface to its skills (client → client-ui-architecture + react-best-practices + react-testing-library; server → server-onion-architecture + fastify-best-practices + drizzle-orm-patterns), reports findings and records a verdict; a hook blocks PR create/push/merge while any CRITICAL remains. Run it with /pr-self-review.
 disable-model-invocation: true
+metadata:
+  version: "2.0.0"
 ---
 
 # pr-self-review — skill dispatcher
 
 A Workflow skill: it does not hold rules itself, it **routes** the diff to the
-skills that do. Invoke manually with `/pr-self-review` right before you say
-"done" / open a PR. It never commits, pushes or edits files on its own — it
-only reports; fixes are a separate, explicit step.
+skills that do. It never commits, pushes or edits files. It only reports and
+records a verdict, and fixes are a separate, explicit step.
 
-## Step 1 — Collect the uncommitted diff
+**When it runs:**
+- **Manually:** `/pr-self-review`, at any time.
+- **Before every PR:** the `PreToolUse` hook in `.claude/settings.json` runs
+  `.claude/hooks/self-review-gate.mjs`. It refuses `gh pr create`,
+  `gh pr merge`, `git push` and the GitHub MCP create/merge tools until this
+  skill has recorded `READY` with 0 CRITICAL for exactly the current diff. Any
+  later edit changes the diff fingerprint, so the review has to run again.
+
+It stays `disable-model-invocation` on purpose. The model cannot "decide" to
+skip it, and the hook is what makes it mandatory. Design notes are in
+[README.md](README.md).
+
+## Step 1 — Collect the branch diff (everything a PR would contain)
 
 ```sh
+BASE=$(git merge-base HEAD origin/main)    # fall back to HEAD if there is no origin/main
 git status --short
-git diff HEAD --stat            # staged + unstaged vs last commit
-git diff HEAD                   # full text, read it
+git diff $BASE --stat                      # committed + staged + unstaged vs base
+git diff $BASE                             # full text, read it
 git ls-files --others --exclude-standard   # new untracked files: read them too
 ```
 
@@ -70,4 +84,14 @@ Gates: server typecheck ✓ · server unit 190/190 ✓ · client typecheck ✓ �
 Verdict: READY | FIX FIRST
 ```
 
-Do not mark the task done while any CRITICAL finding or failing gate remains.
+## Step 6 — Record the verdict (this unlocks or keeps the gate closed)
+
+```sh
+node .claude/hooks/self-review-gate.mjs record --verdict READY --critical 0
+# or, with blockers:
+node .claude/hooks/self-review-gate.mjs record --verdict FIX_FIRST --critical <n>
+```
+
+`READY` requires 0 CRITICAL and all gates green. Otherwise record `FIX_FIRST`.
+Never record `READY` to get past the hook. Do not mark the task done while any
+CRITICAL finding or failing gate remains.

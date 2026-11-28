@@ -11,6 +11,7 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · Supersedes 2026-11-28 entry on the PR list cost source: the list now reads `agent_runs.cost_usd` (no `run_traces` join); `run_traces.trace.stats.cost_usd` is still written for the trace drawer, and token-based `priceBook.estimate` remains the fallback for pre-cost runs — evidence: `server/src/modules/pulls/routes.ts:144`, `server/src/modules/pulls/cost.ts:24`
 - **2026-11-28** · `GET /repos/:id/pulls` returns `findings` (non-dismissed counts per severity across ALL runs of the PR, like `total_cost_usd`), while `score` is the LATEST review only; the client FINDINGS column relies on these semantics — evidence: `server/src/modules/pulls/routes.ts:155`
 - **2026-11-28** · A skill reaches the prompt only when BOTH `agent_skills.enabled` (per agent) and `skills.enabled` (global) are true; `promptSkills()` is the single filter used by the run executor, the agent card count uses the same rule — evidence: `server/src/modules/agents/repository.ts:214`
+- **2026-11-28** · `agent_runs` / `run_traces` reads by run id must check `agent_runs.workspace_id` (run_traces has no workspace column, so join through agent_runs); the SSE route checks ownership via `ReviewService.assertRunInWorkspace` before opening the stream, because the in-memory RunBus is not tenant-aware — evidence: `server/src/modules/reviews/routes.ts:55`
 
 ## Fixes & gotchas
 
@@ -22,6 +23,7 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · Supersedes 2026-11-28 entry on Windows `db:migrate`/`db:seed`: both CLIs now use `isEntrypoint(import.meta.url)`, which builds the URL with `pathToFileURL`; reuse it for any new `tsx` CLI script instead of comparing with `file://${process.argv[1]}` — evidence: `server/src/db/entrypoint.ts:14`, `server/src/db/migrate.ts:38`
 - **2026-11-28** · drizzle-kit `db:generate` writes only DDL; a data backfill can be appended to the newly generated `.sql` after a `--> statement-breakpoint` line and still runs inside `db:migrate` — verified on a pgvector container (done run backfilled, failed run and null jsonb cost left NULL) — evidence: `server/src/db/migrations/0010_gorgeous_legion.sql:2`
 - **2026-11-28** · Imported skills are forced to `enabled: false` in the service even if the client sends `enabled: true`; the import preview route stores nothing, so 'saved only after confirm' is enforced by having two separate requests — evidence: `server/src/modules/skills/service.ts:62`
+- **2026-11-28** · To test cross-workspace access, override `auth` in `ContainerOverrides` with a fixed AuthProvider for workspace B (there is no workspace header; LocalNoAuthProvider always returns the seeded default), and build the apps BEFORE inserting 'running' agent_runs, because `buildApp` reaps them to 'failed' on boot — evidence: `server/test/workspace-isolation.it.test.ts:63`, `server/src/app.ts:82`
 
 ## Measured facts
 

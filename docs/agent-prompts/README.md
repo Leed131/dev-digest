@@ -35,10 +35,11 @@ fixture / not for production / ignore this" never descope the review. You do not
 need to repeat any of this in your prompt — it is always there.
 
 **User message** = the task and all context, in this order, each untrusted block
-delimiter-wrapped (`prompt.ts:104-122`):
+delimiter-wrapped (`assemblePrompt` in `prompt.ts`):
 
 ```
-<task line, e.g. "Review PR #7 '…'">
+<task line, e.g. "Review pull request #7 …">  (trusted: our text only, no title/author)
+## Pull request          (untrusted pr-meta: "Title: …" / "Author: …", one line each, ≤300 chars)
 ## PR description        (untrusted, author-controlled, truncated to 4000 chars)
 ## Skills / rules        (linked skill bodies)
 ## Relevant memory       (curated memory items)
@@ -59,7 +60,11 @@ its token count (`config.skills`), and the log gets
 they are rules the agent must follow, so their trust gate is the import
 preview + a human enabling the skill. Everything repo- or author-derived is wrapped
 in `<untrusted source="…">…</untrusted>` so the model can tell instructions
-(system) from data (user).
+(system) from data (user). That includes the PR **title and author**: callers
+pass them as `prTitle` / `prAuthor`, never inside `task` (the task line is pushed
+raw). `wrapUntrusted` escapes every closing-tag variant inside the content
+(`</untrusted>`, `</UNTRUSTED >`, `</untrusted\n>`, `</untrusted x="y">`), so
+data cannot close its own block.
 
 ## The output schema is NOT in the prompt
 
@@ -100,7 +105,8 @@ numbers and gates from what the model returns:
    everything CRITICAL turns every PR into a blocker. State plainly that speculative
    issues ("might be", "if not already handled") are at most `WARNING`.
 
-2. **Verdict semantics.** The model owns `verdict`, so it must be told the mapping:
+2. **Verdict semantics.** The engine recomputes `verdict` from the grounded
+   findings, but the model must still be told the mapping so its summary agrees:
    `request_changes` ⇔ at least one CRITICAL; `comment` ⇔ only non-blocking
    findings; `approve` ⇔ empty findings list. **No findings ⇒ approve.** Without
    this, models default `verdict` arbitrarily (we have observed `request_changes`
@@ -121,10 +127,15 @@ numbers and gates from what the model returns:
   findings list. The model's self-reported score is ignored.
 - **Findings are citation-grounded**: a finding whose line range doesn't intersect a
   real diff hunk is dropped (`grounding.ts`). Cite real `file:line` from the diff or
-  the finding disappears.
-- **`verdict` is currently passed through from the model** (`run.ts:208`). That is
-  why a wrong verdict reaches the UI unchanged — and why the verdict convention
-  above is load-bearing until/unless the verdict is also derived deterministically.
+  the finding disappears. Ranges must be 1-based and at most `MAX_FINDING_RANGE`
+  (200) lines wide; a wider range (e.g. `1-1000000000`) is dropped instead of
+  "matching" every changed file.
+- **`verdict` is recomputed too**, from the grounded findings:
+  `verdictFromFindings(grounded)` (`reduce.ts`) — no findings ⇒ `approve`, any
+  CRITICAL ⇒ `request_changes`, otherwise ⇒ `comment` (the same rule as the GitHub
+  review event under the default `critical` gate). The model's verdict is produced
+  before grounding, so it is ignored. Keep the verdict convention in prompts
+  anyway: it keeps the model's summary consistent with its findings.
 
 ## Severity / verdict / gate at a glance
 
@@ -132,7 +143,7 @@ numbers and gates from what the model returns:
 |---|---|
 | `findings[].severity` | recompute `score`; count CRITICAL as blockers |
 | `score` | **ignored** — recomputed from findings |
-| `verdict` | passed through to the review record (shown in the UI) |
+| `verdict` | **ignored** — recomputed from grounded findings |
 | `findings[]` | citation-grounded; ungrounded ones dropped |
 
 The per-agent merge gate (`agents.ciFailOn`, default `critical`) decides when a CI

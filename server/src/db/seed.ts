@@ -254,6 +254,7 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
 
   // ---- L02 seed skills (by name) + default links for the two agents ----
   const skillIds = new Map<string, string>();
+  const createdNow = new Set<string>();
   for (const sk of SEED_SKILLS) {
     let [row] = await db
       .select()
@@ -265,11 +266,17 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
         .values({ workspaceId, ...sk, source: 'manual', enabled: true, version: 1 })
         .returning();
       await db.insert(t.skillVersions).values({ skillId: row!.id, version: 1, body: sk.body });
+      createdNow.add(sk.name);
     }
     skillIds.set(sk.name, row!.id);
   }
   const defaultLinks: Record<string, string[]> = {
-    'Test Quality Reviewer': ['test-coverage-gaps', 'test-isolation-and-flakiness'],
+    'Test Quality Reviewer': [
+      'test-coverage-gaps',
+      'test-isolation-and-flakiness',
+      'test-assertion-quality',
+      'test-structure-and-naming',
+    ],
     'API Contract Reviewer': ['api-contract-rules'],
   };
   for (const [agentName, names] of Object.entries(defaultLinks)) {
@@ -278,15 +285,22 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
       .from(t.agents)
       .where(and(eq(t.agents.workspaceId, workspaceId), eq(t.agents.name, agentName)));
     if (!agent) continue;
-    // Only when the agent has no links yet — never overwrite a user's setup.
+    // Never overwrite a user's setup: a fresh agent gets the full default set;
+    // an agent that already has links only gets skills created by THIS seed run
+    // (new seed skills), appended after its existing ones.
     const existingLinks = await db
       .select()
       .from(t.agentSkills)
       .where(eq(t.agentSkills.agentId, agent.id));
-    if (existingLinks.length > 0) continue;
+    const linked = new Set(existingLinks.map((l) => l.skillId));
+    const toAdd = (existingLinks.length === 0 ? names : names.filter((n) => createdNow.has(n)))
+      .map((n) => skillIds.get(n)!)
+      .filter((id) => !linked.has(id));
+    if (toAdd.length === 0) continue;
+    const start = existingLinks.reduce((m, l) => Math.max(m, l.order + 1), 0);
     await db
       .insert(t.agentSkills)
-      .values(names.map((n, i) => ({ agentId: agent.id, skillId: skillIds.get(n)!, order: i })));
+      .values(toAdd.map((skillId, i) => ({ agentId: agent.id, skillId, order: start + i })));
   }
 
   return { workspaceId, userId };
