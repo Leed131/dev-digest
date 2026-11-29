@@ -1,5 +1,5 @@
 /**
- * DiffTab — "Files changed" tab: file count header, existing GitHub comments
+ * DiffTab — "Files changed" tab: reviewer-ordered header, existing GitHub comments
  * hidden until toggled, and inline posting (a failed post raises a toast and
  * keeps the draft; a successful post reveals the comments).
  */
@@ -61,7 +61,6 @@ function renderTab(canComment = true, tabFiles: PrFile[] = files, reviews?: Revi
     <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
       <DiffTab
         prId="pr-1"
-        filesCount={tabFiles.length}
         files={tabFiles}
         reviews={reviews}
         canComment={canComment}
@@ -75,7 +74,9 @@ describe("DiffTab", () => {
     comments.data = [comment];
     renderTab();
 
-    expect(screen.getByText("Files changed · 1 files")).toBeInTheDocument();
+    // One header, as in the design: no separate "Files changed · N files" label.
+    expect(screen.getByText("Reviewer-ordered diff")).toBeInTheDocument();
+    expect(screen.queryByText(/Files changed ·/)).not.toBeInTheDocument();
     expect(screen.queryByText("Why a new constant?")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Show comments (1)" }));

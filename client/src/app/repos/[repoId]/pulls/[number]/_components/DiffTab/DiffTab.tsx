@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { SectionLabel, Button } from "@devdigest/ui";
+import { Button } from "@devdigest/ui";
 import { DiffViewer, type DiffCommentApi, type DiffFindingApi } from "@/components/diff-viewer";
 import { usePrComments, useCreatePrComment, useSmartDiff, useFindingAction } from "@/lib/hooks/reviews";
 import { notify } from "@/lib/toast";
@@ -14,7 +14,6 @@ import { buildRoleGroups, filesWithFindings, latestFindings } from "./helpers";
 
 interface DiffTabProps {
   prId: string | null;
-  filesCount: number;
   files: PrFile[];
   /** Reviews of the PR (loaded by the page); empty = "review not run yet". */
   reviews?: ReviewRecord[];
@@ -24,7 +23,7 @@ interface DiffTabProps {
 
 const NO_REVIEWS: ReviewRecord[] = [];
 
-export function DiffTab({ prId, filesCount, files, reviews = NO_REVIEWS, canComment }: DiffTabProps) {
+export function DiffTab({ prId, files, reviews = NO_REVIEWS, canComment }: DiffTabProps) {
   const t = useTranslations("prReview");
   const { data: comments } = usePrComments(prId);
   const { data: smart } = useSmartDiff(prId);
@@ -84,9 +83,15 @@ export function DiffTab({ prId, filesCount, files, reviews = NO_REVIEWS, canComm
 
   return (
     <section>
-      <SectionLabel
-        icon="Code"
-        right={
+      <SmartDiffHeader
+        files={files.length}
+        additions={additions}
+        deletions={deletions}
+        smart={useSmart}
+        smartAvailable={!!smart}
+        reviewed={reviews.length > 0}
+        onChange={setSmartOrder}
+        actions={
           toggleCount > 0 ? (
             <Button
               kind="ghost"
@@ -98,17 +103,6 @@ export function DiffTab({ prId, filesCount, files, reviews = NO_REVIEWS, canComm
             </Button>
           ) : undefined
         }
-      >
-        {t("diffTab.title", { count: filesCount })}
-      </SectionLabel>
-      <SmartDiffHeader
-        files={files.length}
-        additions={additions}
-        deletions={deletions}
-        smart={useSmart}
-        smartAvailable={!!smart}
-        reviewed={reviews.length > 0}
-        onChange={setSmartOrder}
       />
       {useSmart ? (
         groups.map((g) => (

@@ -16,7 +16,10 @@ export const FALLBACK_ROLE: SmartDiffRole = 'core';
  *   `__tests__`, `.github`, `.claude`, `docs`) match a segment at ANY depth;
  *   so `src/build/x.ts` counts as boilerplate (accepted trade-off);
  * - `e2e/` matches at the repository root only;
- * - barrels are only `index.ts` / `index.js`.
+ * - barrels are only `index.ts` / `index.js`;
+ * - `package.json` (dependency manifest) is boilerplate, as in the design:
+ *   a dependency bump is mechanical and pairs with its lock file. Scripts or
+ *   config changes inside it are rare enough to accept the trade-off.
  */
 const SEG = '(?:^|/)';
 export const ROLE_PATTERNS: ReadonlyArray<{ role: SmartDiffRole; patterns: readonly RegExp[] }> = [
@@ -27,6 +30,7 @@ export const ROLE_PATTERNS: ReadonlyArray<{ role: SmartDiffRole; patterns: reado
       /(?:^|\/)pnpm-lock\.yaml$/,
       /(?:^|\/)package-lock\.json$/,
       /(?:^|\/)yarn\.lock$/,
+      /(?:^|\/)package\.json$/,
       new RegExp(`${SEG}dist/`),
       new RegExp(`${SEG}build/`),
       new RegExp(`${SEG}__snapshots__/`),

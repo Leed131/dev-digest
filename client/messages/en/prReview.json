@@ -183,7 +183,6 @@
     "emptyBody": "Run a review to generate findings. Use Run Review ▾ above (run all enabled agents or a specific one)."
   },
   "diffTab": {
-    "title": "Files changed · {count} files",
     "showComments": "Show comments ({count})",
     "hideComments": "Hide comments ({count})",
     "showFindings": "Show comments & findings ({count})",
