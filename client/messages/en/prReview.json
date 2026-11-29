@@ -215,7 +215,15 @@
     "missingContext": "Missing context",
     "model": "Model: {model}",
     "cost": "cost {cost}",
-    "error": "Could not derive the intent. Check the classifier model and API key in Settings."
+    "reason": {
+      "structured_output": "The model {model} does not support structured (JSON schema) output. Pick another model for \"PR Review · Intent\" in Settings → Feature models.",
+      "rate_limited": "The model {model} is rate-limited (free models often are). Try again later or pick a paid model in Settings.",
+      "auth": "The provider rejected the API key. Check the OpenRouter key in Settings.",
+      "credits": "The provider account is out of credits.",
+      "model_unavailable": "The model {model} is not available on the provider. Pick another model in Settings.",
+      "timeout": "The model {model} did not answer in time. Try again.",
+      "unknown": "Could not derive the intent with {model}. Check the classifier model and API key in Settings."
+    }
   },
   "brief": {
     "title": "PR brief",
