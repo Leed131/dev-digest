@@ -10,6 +10,9 @@ import type {
 } from '@devdigest/shared';
 import { IntentClassification as IntentClassificationSchema } from '@devdigest/shared';
 import { INJECTION_GUARD, wrapUntrusted } from '../prompt.js';
+import { ENGLISH_RETRY_MESSAGE, OUTPUT_LANGUAGE_RULE, isMostlyLatin } from '../language.js';
+
+export { ENGLISH_RETRY_MESSAGE, isMostlyLatin };
 import { sectionMeta, type PromptSection } from '../prompt-sections.js';
 
 /**
@@ -50,28 +53,9 @@ const INTENT_SYSTEM_PROMPT = [
   'Write every field in English, whatever the language of the inputs. Code identifiers and file paths stay as they are.',
 ].join('\n');
 
-/** Extra turn sent once when the first answer was not in English. */
-export const ENGLISH_RETRY_MESSAGE =
-  'Your previous answer was not in English. Return the same JSON again, with every field written in English.';
 /** Confidence cap and note when the model still answered in another language. */
 export const NON_ENGLISH_CONFIDENCE_CAP = 0.3;
 export const NON_ENGLISH_NOTE = 'The classifier answered in a language other than English; treat this intent with care';
-
-/**
- * True when most letters in the text are Latin (ASCII or Latin-1/Extended).
- * Cheap guard against models drifting into another language (e.g. Chinese);
- * digits, punctuation and spaces do not count. Empty text counts as Latin.
- */
-export function isMostlyLatin(text: string, minShare = 0.8): boolean {
-  let letters = 0;
-  let latin = 0;
-  for (const ch of text) {
-    if (!/\p{L}/u.test(ch)) continue;
-    letters++;
-    if (/\p{Script=Latin}/u.test(ch)) latin++;
-  }
-  return letters === 0 || latin / letters >= minShare;
-}
 
 /** All human-readable text of a classification, for the language check. */
 export function classificationText(c: IntentClassification): string {
@@ -210,7 +194,7 @@ export function buildIntentPrompt(
   )}`;
 
   const user = [titleSection, bodySection, ...sourceSections, filesSection].join('\n\n');
-  const system = `${INTENT_SYSTEM_PROMPT}\n\n${INJECTION_GUARD}`;
+  const system = `${INTENT_SYSTEM_PROMPT}\n\n${INJECTION_GUARD}\n\n${OUTPUT_LANGUAGE_RULE}`;
 
   const sourcesTokens = sourceSections.reduce((n, s) => n + estimateTokens(s), 0);
   const promptTokens: IntentPromptTokens = {
