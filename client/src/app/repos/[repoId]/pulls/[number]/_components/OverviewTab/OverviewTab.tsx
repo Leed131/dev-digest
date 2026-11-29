@@ -1,7 +1,8 @@
 /* OverviewTab — the design's compact layout: the PR brief full width, then a
    two-column grid of equal-height boxes, Intent (left) and Blast radius
-   (right), then the PR description. Blast radius is a placeholder until the
-   repo map (L04) exposes it. */
+   (right). The raw PR description is not repeated here (the brief and intent
+   summarise it; GitHub has the full text). Blast radius is a placeholder until
+   the repo map (L04) exposes it. */
 "use client";
 
 import React from "react";
@@ -14,7 +15,7 @@ import { s } from "./styles";
 
 interface OverviewTabProps {
   prId: string | null;
-  pr: Pick<PrDetail, "title" | "body" | "status" | "files">;
+  pr: Pick<PrDetail, "title" | "status" | "files">;
   reviews: ReviewRecord[];
   /** Fired when a review is started from the brief (switches to Agent runs). */
   onRunStart?: () => void;
@@ -48,12 +49,6 @@ export function OverviewTab({ prId, pr, reviews, onRunStart }: OverviewTabProps)
             </div>
           </section>
         </div>
-      )}
-      {pr.body && (
-        <section>
-          <SectionLabel icon="MessageSquare">{t("overview.description")}</SectionLabel>
-          <div style={s.descriptionBox}>{pr.body}</div>
-        </section>
       )}
     </div>
   );
