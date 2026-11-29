@@ -33,6 +33,11 @@ async function main() {
         `API_HOST=${config.apiHost} — the API has no authentication and is now reachable beyond this machine`,
       );
     }
+    if (config.promptLog.verboseRefused) {
+      app.log.warn(
+        'DEVDIGEST_PROMPT_LOG=verbose ignored (needs NODE_ENV!=production and a loopback API_HOST) — using summary',
+      );
+    }
   } catch (err) {
     app.log.error(err);
     process.exit(1);

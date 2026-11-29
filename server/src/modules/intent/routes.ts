@@ -24,7 +24,9 @@ export default async function intentRoutes(appBase: FastifyInstance) {
     async (req) => {
       const { workspaceId } = await getContext(app.container, req);
       const prId = req.params.id;
-      return service.detect(workspaceId, prId, (msg) => req.log.info({ prId }, msg));
+      return service.detect(workspaceId, prId, (msg) => req.log.info({ prId }, msg), {
+        ops: (msg, data) => req.log.info(data, msg),
+      });
     },
   );
 }

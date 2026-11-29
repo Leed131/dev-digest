@@ -19,6 +19,12 @@ export {
   type PromptParts,
   type AssembledPrompt,
 } from './prompt.js';
+export {
+  sectionMeta,
+  type PromptSection,
+  type PromptSource,
+  type PromptTrust,
+} from './prompt-sections.js';
 
 // Citation grounding — the mandatory mechanical gate for diff findings.
 export {

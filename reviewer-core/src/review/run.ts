@@ -9,6 +9,7 @@ import type {
 } from '@devdigest/shared';
 import { Review as ReviewSchema } from '@devdigest/shared';
 import { assemblePrompt } from '../prompt.js';
+import type { PromptSection } from '../prompt-sections.js';
 import { groundFindings, groundingSummary } from '../grounding.js';
 import { applyIntentScope } from './scope.js';
 import { reduceReviews, scoreFromFindings, sliceDiff, verdictFromFindings } from './reduce.js';
@@ -97,6 +98,14 @@ export interface ReviewInput {
    * review group into one session in the OpenRouter dashboard.
    */
   sessionId?: string;
+  /**
+   * Prompt-assembly observer, called once per chunk right before its LLM call.
+   * Receives section METADATA only (names, sources, sizes), never prompt text
+   * — except capped previews of trusted sections when `promptPreviewChars > 0`.
+   */
+  onPrompt?: (p: { chunk: string; sections: PromptSection[]; totalTokens: number }) => void;
+  /** Preview length for system / skill sections in `onPrompt` (default 0 = none). */
+  promptPreviewChars?: number;
   /** Progress sink. */
   onEvent?: (e: ReviewEvent) => void;
   /**
@@ -156,6 +165,7 @@ export async function reviewPullRequest(input: ReviewInput): Promise<ReviewOutco
     prAuthor: input.prAuthor,
     intent: input.intent,
     task: input.task,
+    previewChars: input.promptPreviewChars ?? 0,
   };
 
   // Whole-diff assembly is the trace default; overwritten below for single-pass.
@@ -191,6 +201,11 @@ export async function reviewPullRequest(input: ReviewInput): Promise<ReviewOutco
     );
     const a = assemblePrompt({ ...promptParts, diff: chunk.diffText });
     if (mode === 'single-pass') assembly = a.assembly;
+    input.onPrompt?.({
+      chunk: chunk.label,
+      sections: a.sections,
+      totalTokens: a.sections.reduce((n, x) => n + x.tokens, 0),
+    });
     const res = await input.llm.completeStructured<Review>({
       model: input.model,
       schema: ReviewSchema,

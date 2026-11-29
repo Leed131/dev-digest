@@ -15,6 +15,7 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · Supersedes 2026-11-28 entries citing `pulls/routes.ts` for the PR list cost/findings/score: that logic now lives in `PullsService.listForRepo` + `PullsRepository` (doneRunUsage, openFindingSeverities, reviewScores); the semantics are unchanged — evidence: `server/src/modules/pulls/service.ts:119`, `server/src/modules/pulls/repository.ts:93`
 - **2026-11-28** · Polling and the PR list share ONE upsert (`PullsService.syncFromGitHub`, reached from polling as `container.pulls`); the old polling copy had drifted and never set `opened_at`. Put PR import changes in `pulls/helpers.ts` `toPullInsert`, never in a second copy — evidence: `server/src/modules/polling/service.ts:25`, `server/src/modules/pulls/helpers.ts:41`
 - **2026-11-29** · `pr_intent` has no workspace column: scope every read/write through `pull_requests.workspace_id` (join/transaction check) and keep ONE row per PR (`onConflictDoUpdate` on `pr_id`); `is_stale` is `head_sha !== pull.headSha`, computed in the DTO, not stored — evidence: `server/src/modules/intent/repository.ts:56`, `server/src/modules/intent/helpers.ts:133`
+- **2026-11-29** · `RunLogger.event` mirrors to pino AND the SSE RunBus (Live Log + persisted trace); anything the UI must not see (prompt section metadata, previews) goes through `RunLogger.ops`, which is pino-only — evidence: `server/src/platform/run-logger.ts:59`, `server/src/platform/prompt-log.ts`
 
 ## Fixes & gotchas
 

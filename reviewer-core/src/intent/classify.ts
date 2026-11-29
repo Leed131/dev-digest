@@ -10,6 +10,7 @@ import type {
 } from '@devdigest/shared';
 import { IntentClassification as IntentClassificationSchema } from '@devdigest/shared';
 import { INJECTION_GUARD, wrapUntrusted } from '../prompt.js';
+import { sectionMeta, type PromptSection } from '../prompt-sections.js';
 
 /**
  * Intent classifier — a separate, cheap model call that works out what a PR is
@@ -76,6 +77,8 @@ export interface ClassifyIntentResult {
   costUsd: number | null;
   /** Estimated prompt tokens per section (chars / 4). */
   promptTokens: IntentPromptTokens;
+  /** Per-section prompt metadata (names, kinds, sizes; no content). */
+  sections: PromptSection[];
   /** True when the model call failed and the fallback intent was returned. */
   failed: boolean;
   /** Error class name on failure (never the message). */
@@ -156,6 +159,8 @@ export interface IntentPrompt {
   messages: { role: 'system' | 'user'; content: string }[];
   promptTokens: IntentPromptTokens;
   sources: IntentSource[];
+  /** Section metadata only: link sources are named by index + kind, never by ref. */
+  sections: PromptSection[];
 }
 
 /** Build the classifier messages. Every author- or repo-derived part is delimiter-wrapped. */
@@ -202,6 +207,14 @@ export function buildIntentPrompt(
     })),
   ];
 
+  const sections: PromptSection[] = [
+    sectionMeta('system', 'system', 'trusted', system),
+    sectionMeta('pr-title', 'pr-meta', 'untrusted', titleSection),
+    sectionMeta('pr-description', 'pr-description', 'untrusted', bodySection),
+    ...sourceSections.map((t, i) => sectionMeta(`source-${i}:${input.sources[i]!.kind}`, 'linked-source', 'untrusted', t)),
+    sectionMeta('file-outline', 'file-outline', 'untrusted', filesSection),
+  ];
+
   return {
     messages: [
       { role: 'system', content: system },
@@ -209,6 +222,7 @@ export function buildIntentPrompt(
     ],
     promptTokens,
     sources,
+    sections,
   };
 }
 
@@ -265,6 +279,7 @@ export async function classifyIntent(input: ClassifyIntentInput): Promise<Classi
       tokensOut: res.tokensOut,
       costUsd: res.costUsd,
       promptTokens: prompt.promptTokens,
+      sections: prompt.sections,
       failed: false,
     };
   } catch (e) {
@@ -285,6 +300,7 @@ export async function classifyIntent(input: ClassifyIntentInput): Promise<Classi
       tokensOut: 0,
       costUsd: null,
       promptTokens: prompt.promptTokens,
+      sections: prompt.sections,
       failed: true,
       errorName: e instanceof Error ? e.name : 'Error',
     };

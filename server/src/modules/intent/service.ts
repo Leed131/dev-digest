@@ -18,12 +18,20 @@ import {
   toReviewIntent,
 } from './helpers.js';
 import { readSources } from './sources.js';
+import { randomUUID } from 'node:crypto';
+import { logPromptAssembled, type OpsSink } from '../../platform/prompt-log.js';
 
 type RepoRow = typeof schema.repos.$inferSelect;
 type Diff = Awaited<ReturnType<typeof loadDiff>>;
 
 /** Log sink: section names, lengths, token estimates, model, refs and statuses only. */
 export type IntentLog = (msg: string, data?: unknown) => void;
+
+/** Ops-only sink (pino, never the SSE bus) plus the runs this intent serves. */
+export interface IntentOps {
+  ops: OpsSink;
+  runIds?: string[];
+}
 
 const formatCost = (usd: number | null) => (usd == null ? 'unknown' : `$${usd.toFixed(4)}`);
 
@@ -46,12 +54,12 @@ export class IntentService {
   }
 
   /** Re-run the classifier for the PR's current head (user action). */
-  async detect(workspaceId: string, prId: string, log?: IntentLog): Promise<PrIntentRecord> {
+  async detect(workspaceId: string, prId: string, log?: IntentLog, ops?: IntentOps): Promise<PrIntentRecord> {
     const pull = await this.requirePull(workspaceId, prId);
     const repo = await this.repo.getRepo(workspaceId, pull.repoId);
     if (!repo) throw new NotFoundError('Repo not found');
     const diff = await loadDiff(this.container, this.container.reviewRepo, workspaceId, pull, repo);
-    const { row } = await this.derive(workspaceId, pull, repo, diff, log);
+    const { row } = await this.derive(workspaceId, pull, repo, diff, log, ops);
     return toIntentDto(row, pull.headSha);
   }
 
@@ -66,6 +74,7 @@ export class IntentService {
     repo: RepoRow,
     diff: Diff,
     log: IntentLog,
+    ops?: IntentOps,
   ): Promise<IntentForReview | undefined> {
     try {
       const existing = await this.repo.get(workspaceId, pull.id);
@@ -74,7 +83,7 @@ export class IntentService {
         return { intent: toReviewIntent(existing), trace: reusedTrace(existing) };
       }
       if (existing) log(`Intent: stored intent is for an older head (${shortSha(existing.headSha)}); re-detecting`);
-      const { row, trace } = await this.derive(workspaceId, pull, repo, diff, log);
+      const { row, trace } = await this.derive(workspaceId, pull, repo, diff, log, ops);
       return { intent: toReviewIntent(row), trace };
     } catch (err) {
       log(`Intent: unavailable, reviewing without it (${(err as Error).name})`);
@@ -88,6 +97,7 @@ export class IntentService {
     repo: RepoRow,
     diff: Diff,
     log: IntentLog = () => undefined,
+    ops?: IntentOps,
   ): Promise<{ row: IntentRow; trace: TraceIntent }> {
     const started = Date.now();
     const repoRef = { owner: repo.owner, name: repo.name };
@@ -105,6 +115,17 @@ export class IntentService {
       llm,
       model: choice.model,
       sessionId: `${repo.owner}/${repo.name}#${pull.number}:intent`,
+    });
+    // Section metadata only (no PR text / source refs); logged on success and failure.
+    logPromptAssembled(ops?.ops, this.container.config.promptLog, {
+      call: 'intent',
+      correlationId: randomUUID(),
+      model: choice.model,
+      provider: choice.provider,
+      sections: result.sections,
+      totalTokens: result.promptTokens.total,
+      prId: pull.id,
+      ...(ops?.runIds ? { runIds: ops.runIds } : {}),
     });
     const p = result.promptTokens;
     log(

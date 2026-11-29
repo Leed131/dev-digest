@@ -1,4 +1,5 @@
 import type { ChatMessage, PromptAssembly, ReviewIntent } from '@devdigest/shared';
+import { sectionMeta, type PromptSection } from './prompt-sections.js';
 
 /**
  * Prompt assembly + prompt-injection hardening.
@@ -134,11 +135,18 @@ export interface PromptParts {
    * author or any other author-controlled string (use `prTitle` / `prAuthor`).
    */
   task?: string;
+  /**
+   * When > 0, `sections` carries a capped preview for system / skill sources
+   * (never for PR text, specs, repo code or the diff). Default 0 = no previews.
+   */
+  previewChars?: number;
 }
 
 export interface AssembledPrompt {
   messages: ChatMessage[];
   assembly: PromptAssembly;
+  /** Per-section metadata (names, sources, sizes) — no content except opt-in previews. */
+  sections: PromptSection[];
 }
 
 /**
@@ -167,28 +175,34 @@ export function assemblePrompt(parts: PromptParts): AssembledPrompt {
 
   const intentBlock = parts.intent ? renderIntent(parts.intent) : undefined;
 
+  const pc = parts.previewChars ?? 0;
+  const sections: PromptSection[] = [sectionMeta('system', 'system', 'trusted', system, pc)];
   const userSections: string[] = [];
-  if (parts.task) userSections.push(parts.task);
+  /** Push a user-message block and record its metadata (the block text is never kept). */
+  const add = (block: string, name: string, source: Parameters<typeof sectionMeta>[1], trust: 'trusted' | 'untrusted', preview?: string) => {
+    userSections.push(block);
+    sections.push(sectionMeta(name, source, trust, block, 0));
+    if (preview !== undefined && pc > 0) sections[sections.length - 1]!.preview = preview.slice(0, pc);
+  };
+  if (parts.task) add(parts.task, 'task', 'task', 'trusted');
   const prMeta = prMetaBlock(parts.prTitle, parts.prAuthor);
-  if (prMeta) userSections.push(`## Pull request\n${wrapUntrusted('pr-meta', prMeta)}`);
+  if (prMeta) add(`## Pull request\n${wrapUntrusted('pr-meta', prMeta)}`, 'pr-meta', 'pr-meta', 'untrusted');
   if (prDescription) {
-    userSections.push(`## PR description\n${wrapUntrusted('pr-description', prDescription)}`);
+    add(`## PR description\n${wrapUntrusted('pr-description', prDescription)}`, 'pr-description', 'pr-description', 'untrusted');
   }
   if (intentBlock) {
-    userSections.push(`## PR intent (derived)\n${wrapUntrusted('pr-intent', intentBlock)}`);
+    add(`## PR intent (derived)\n${wrapUntrusted('pr-intent', intentBlock)}`, 'pr-intent', 'intent', 'untrusted');
   }
-  if (skillsBlock) userSections.push(`## Skills / rules\n${skillsBlock}`);
-  if (memoryBlock) userSections.push(`## Relevant memory\n${memoryBlock}`);
+  if (skillsBlock) add(`## Skills / rules\n${skillsBlock}`, 'skills', 'skill', 'trusted', skillsBlock);
+  if (memoryBlock) add(`## Relevant memory\n${memoryBlock}`, 'memory', 'memory', 'trusted');
   if (parts.repoMap && parts.repoMap.trim().length > 0) {
-    userSections.push(`## Repo skeleton\n${wrapUntrusted('repo-map', parts.repoMap)}`);
+    add(`## Repo skeleton\n${wrapUntrusted('repo-map', parts.repoMap)}`, 'repo-map', 'repo-map', 'untrusted');
   }
-  if (specsBlock) userSections.push(`## Project context\n${specsBlock}`);
+  if (specsBlock) add(`## Project context\n${specsBlock}`, 'specs', 'spec', 'untrusted');
   if (parts.callers && parts.callers.trim().length > 0) {
-    userSections.push(
-      `## Callers of changed symbols\n${wrapUntrusted('callers', parts.callers)}`,
-    );
+    add(`## Callers of changed symbols\n${wrapUntrusted('callers', parts.callers)}`, 'callers', 'callers', 'untrusted');
   }
-  userSections.push(`## Diff to review\n${wrapUntrusted('diff', parts.diff)}`);
+  add(`## Diff to review\n${wrapUntrusted('diff', parts.diff)}`, 'diff', 'diff', 'untrusted');
 
   const user = userSections.join('\n\n');
 
@@ -209,5 +223,5 @@ export function assemblePrompt(parts: PromptParts): AssembledPrompt {
     user,
   };
 
-  return { messages, assembly };
+  return { messages, assembly, sections };
 }

@@ -2,6 +2,7 @@ import type { Container } from '../../platform/container.js';
 import type { Provider, Review, RunTrace, TraceSkill, UnifiedDiff } from '@devdigest/shared';
 import { reviewPullRequest, countBlockers } from '@devdigest/reviewer-core';
 import { RunLogger } from '../../platform/run-logger.js';
+import { logPromptAssembled, previewCharsFor } from '../../platform/prompt-log.js';
 import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
 import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './repository.js';
@@ -114,6 +115,7 @@ export class ReviewRunExecutor {
       repo,
       diff,
       (msg, data) => runLog.info(msg, data),
+      { ops: (msg, data) => runLog.ops(msg, data), runIds: jobs.map((j) => j.runId) },
     );
 
     for (const { agent, runId } of jobs) {
@@ -204,6 +206,7 @@ export class ReviewRunExecutor {
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
       // the CI runner). The service owns only I/O: repo-intel context resolution
       // above, and persistence + observability below.
+      let promptChunk = 0;
       const outcome = await reviewPullRequest({
         systemPrompt: agent.systemPrompt,
         model: agent.model,
@@ -229,6 +232,18 @@ export class ReviewRunExecutor {
         task,
         sessionId: `${repo.owner}/${repo.name}#${pull.number}:${agent.name}`,
         onEvent: (e) => runLog.event(e.kind, e.msg, e.data),
+        // Ops-only prompt metadata (pino, never the SSE bus / run trace).
+        promptPreviewChars: previewCharsFor(this.container.config.promptLog),
+        onPrompt: (p) =>
+          logPromptAssembled((msg, data) => runLog.ops(msg, data), this.container.config.promptLog, {
+            call: 'review',
+            correlationId: runId,
+            model: agent.model,
+            provider: agent.provider,
+            sections: p.sections,
+            totalTokens: p.totalTokens,
+            chunkIndex: promptChunk++,
+          }),
         checkCancelled: () => {
           if (this.container.runBus.isCancelled(runId)) throw new RunCancelledError();
         },
