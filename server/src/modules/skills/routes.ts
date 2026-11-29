@@ -17,6 +17,8 @@ import { IMPORT_BODY_LIMIT, MAX_SKILL_BODY_CHARS } from './constants.js';
  *   DELETE /skills/:id              → delete (links cascade)
  *   POST   /skills/import/preview   → parse an uploaded .md/.zip, return a preview (NOT saved)
  *   POST   /skills/import/url       → fetch an https .md/.zip URL, same preview (NOT saved)
+ *   GET    /skills/:id/versions     → body snapshots, newest first
+ *   POST   /skills/:id/versions/:version/restore → old body saved as a NEW version
  */
 
 const Name = z.string().trim().min(1).max(80);
@@ -44,6 +46,11 @@ const UpdateSkillBody = z.object({
 const ImportPreviewBody = z.object({
   filename: z.string().min(1).max(255),
   content_base64: z.string().min(1),
+});
+
+const VersionParams = z.object({
+  id: z.string().uuid(),
+  version: z.coerce.number().int().min(1),
 });
 
 const ImportUrlBody = z.object({
@@ -99,5 +106,20 @@ export default async function skillsRoutes(appBase: FastifyInstance) {
   app.post('/skills/import/url', { schema: { body: ImportUrlBody } }, async (req) => {
     await getContext(app.container, req);
     return service.previewImportFromUrl(req.body.url);
+  });
+
+  app.get('/skills/:id/versions', { schema: { params: IdParams } }, async (req) => {
+    const { workspaceId } = await getContext(app.container, req);
+    const versions = await service.listVersions(workspaceId, req.params.id);
+    if (!versions) throw new NotFoundError('Skill not found');
+    return versions;
+  });
+
+  app.post('/skills/:id/versions/:version/restore', { schema: { params: VersionParams } }, async (req) => {
+    const { workspaceId } = await getContext(app.container, req);
+    const skill = await service.restoreVersion(workspaceId, req.params.id, req.params.version);
+    if (skill === 'no-version') throw new NotFoundError('Version not found');
+    if (!skill) throw new NotFoundError('Skill not found');
+    return skill;
   });
 }

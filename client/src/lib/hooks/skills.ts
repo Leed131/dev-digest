@@ -4,7 +4,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
-import type { AgentSkillLink, Skill, SkillImportPreview, SkillType } from "@devdigest/shared";
+import type { AgentSkillLink, Skill, SkillImportPreview, SkillType, SkillVersion } from "@devdigest/shared";
 
 export function useSkills() {
   return useQuery({
@@ -41,8 +41,9 @@ export function useUpdateSkill() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, patch }: UpdateSkillInput) => api.put<Skill>(`/skills/${id}`, patch),
-    onSuccess: () => {
+    onSuccess: (_d, { id }) => {
       qc.invalidateQueries({ queryKey: ["skills"] });
+      qc.invalidateQueries({ queryKey: ["skill-versions", id] });
       // enabling/disabling a skill changes every agent's "N skills"
       qc.invalidateQueries({ queryKey: ["agents"] });
     },
@@ -57,6 +58,26 @@ export function useDeleteSkill() {
       qc.invalidateQueries({ queryKey: ["skills"] });
       qc.invalidateQueries({ queryKey: ["agents"] });
       qc.invalidateQueries({ queryKey: ["agent-skills"] });
+    },
+  });
+}
+
+/** Every saved body of a skill, newest first (Versions tab). */
+export function useSkillVersions(skillId: string) {
+  return useQuery({
+    queryKey: ["skill-versions", skillId],
+    queryFn: () => api.get<SkillVersion[]>(`/skills/${skillId}/versions`),
+  });
+}
+
+/** Restore an old body; the server saves it as a NEW version. */
+export function useRestoreSkillVersion(skillId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (version: number) => api.post<Skill>(`/skills/${skillId}/versions/${version}/restore`, {}),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["skills"] });
+      qc.invalidateQueries({ queryKey: ["skill-versions", skillId] });
     },
   });
 }

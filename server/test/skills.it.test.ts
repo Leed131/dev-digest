@@ -132,6 +132,30 @@ d('L02 skills (Testcontainers pg)', () => {
     await a.close();
   });
 
+  it('versions: every body save is a snapshot; restore saves the old body as a NEW version', async () => {
+    const a = await app();
+    const sk = (await a.inject({ method: 'POST', url: '/skills', payload: { name: 'versioned', type: 'custom', body: 'BODY_V1' } })).json();
+    await a.inject({ method: 'PUT', url: `/skills/${sk.id}`, payload: { body: 'BODY_V2' } });
+    await a.inject({ method: 'PUT', url: `/skills/${sk.id}`, payload: { description: 'meta only, no new version' } });
+    await a.inject({ method: 'PUT', url: `/skills/${sk.id}`, payload: { body: 'BODY_V3' } });
+
+    const list = (await a.inject({ method: 'GET', url: `/skills/${sk.id}/versions` })).json();
+    expect(list.map((v: { version: number }) => v.version)).toEqual([3, 2, 1]);
+    expect(list.map((v: { current: boolean }) => v.current)).toEqual([true, false, false]);
+    expect(list[2].body).toBe('BODY_V1');
+
+    const restored = await a.inject({ method: 'POST', url: `/skills/${sk.id}/versions/1/restore` });
+    expect(restored.statusCode).toBe(200);
+    expect(restored.json()).toMatchObject({ version: 4, body: 'BODY_V1' });
+    const after = (await a.inject({ method: 'GET', url: `/skills/${sk.id}/versions` })).json();
+    expect(after.map((v: { version: number }) => v.version)).toEqual([4, 3, 2, 1]);
+    expect(after[1].body).toBe('BODY_V3'); // history is never rewritten
+
+    expect((await a.inject({ method: 'POST', url: `/skills/${sk.id}/versions/99/restore` })).statusCode).toBe(404);
+    expect((await a.inject({ method: 'GET', url: '/skills/00000000-0000-0000-0000-000000000000/versions' })).statusCode).toBe(404);
+    await a.close();
+  });
+
   it('import: preview does not save; confirmed import is stored disabled', async () => {
     const a = await app();
     const before = (await a.inject({ method: 'GET', url: '/skills' })).json().length;

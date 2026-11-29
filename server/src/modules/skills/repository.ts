@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import * as t from '../../db/schema.js';
 import type { SkillSource, SkillType } from '@devdigest/shared';
@@ -152,6 +152,19 @@ export class SkillsRepository {
       }
       return row;
     });
+  }
+
+  /** Body snapshots of one skill, newest first (workspace-scoped via the join). */
+  async listVersions(
+    workspaceId: string,
+    skillId: string,
+  ): Promise<{ version: number; body: string; createdAt: Date | null }[]> {
+    return this.db
+      .select({ version: t.skillVersions.version, body: t.skillVersions.body, createdAt: t.skillVersions.createdAt })
+      .from(t.skillVersions)
+      .innerJoin(t.skills, eq(t.skills.id, t.skillVersions.skillId))
+      .where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skillVersions.skillId, skillId)))
+      .orderBy(desc(t.skillVersions.version));
   }
 
   async delete(workspaceId: string, id: string): Promise<boolean> {

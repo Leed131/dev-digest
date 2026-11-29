@@ -9,6 +9,8 @@ const updateMutate = vi.fn();
 vi.mock("../../../../lib/hooks/skills", () => ({
   useUpdateSkill: () => ({ mutate: updateMutate, isPending: false }),
   useDeleteSkill: () => ({ mutate: vi.fn(), isPending: false }),
+  useSkillVersions: () => ({ data: [], isLoading: false, isError: false }),
+  useRestoreSkillVersion: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 import { SkillEditor } from "./SkillEditor";
