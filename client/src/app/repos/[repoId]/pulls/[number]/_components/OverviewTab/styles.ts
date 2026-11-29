@@ -24,14 +24,4 @@ export const s = {
   } satisfies CSSProperties,
   placeholderTitle: { fontSize: 13.5, fontWeight: 600, color: "var(--text-secondary)" } satisfies CSSProperties,
   placeholderBody: { fontSize: 12.5, color: "var(--text-muted)", lineHeight: 1.5 } satisfies CSSProperties,
-  descriptionBox: {
-    border: "1px solid var(--border)",
-    borderRadius: 8,
-    background: "var(--bg-elevated)",
-    padding: 18,
-    fontSize: 14,
-    color: "var(--text-secondary)",
-    whiteSpace: "pre-wrap",
-    lineHeight: 1.55,
-  } satisfies CSSProperties,
 } as const;

@@ -53,9 +53,9 @@ export function FileCard({
   findings?: DiffFindingApi;
 }) {
   const t = useTranslations("shell");
-  const [open, setOpen] = React.useState(
-    (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
-  );
+  // null = not toggled yet: follow the auto rule, which can change once the
+  // findings load; a click pins the choice.
+  const [manualOpen, setManualOpen] = React.useState<boolean | null>(null);
   const lines = React.useMemo(() => parsePatch(file.patch), [file.patch]);
 
   // Group this file's comments into threads, then split into ones we can anchor
@@ -82,6 +82,9 @@ export function FileCard({
     return { matchedFindings: r.matched, unanchored: r.unanchored };
   }, [fileFindings, lines]);
   const hasActiveFindings = fileFindings.some(isActiveFinding);
+  const smallDiff = (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES;
+  const autoOpen = findings?.expandOnlyWithFindings ? hasActiveFindings : smallDiff;
+  const open = manualOpen ?? autoOpen;
   const showFindings = !!findings && findings.show;
 
   const commentCount = commenting
@@ -90,7 +93,7 @@ export function FileCard({
 
   return (
     <div style={s.fileCard}>
-      <div onClick={() => setOpen((o) => !o)} style={s.fileHeader}>
+      <div onClick={() => setManualOpen(!open)} style={s.fileHeader}>
         <Icon.ChevronRight size={13} style={chevronFor(open)} />
         <Icon.FileText size={14} style={s.fileIcon} />
         <span className="mono" style={s.filePath}>

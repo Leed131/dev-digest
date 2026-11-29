@@ -30,6 +30,12 @@ export interface DiffFindingApi {
   show: boolean;
   /** Route-private card injected by the caller (the viewer never imports it). */
   renderFinding: (f: FindingRecord) => ReactNode;
+  /**
+   * File cards start collapsed and open by themselves only when the file has an
+   * active finding (the design's compact list). Off = the size rule
+   * (`AUTO_EXPAND_MAX_LINES`). A click always wins over either rule.
+   */
+  expandOnlyWithFindings?: boolean;
 }
 
 /** One review-comment thread anchored to a diff line (or outdated). */

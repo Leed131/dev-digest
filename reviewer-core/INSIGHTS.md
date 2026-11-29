@@ -17,3 +17,4 @@ Review and prune periodically; stale entries are harmful.
 ## Measured facts
 
 ## Surprises
+- **2026-11-29** · deepseek-v4-flash sometimes answers the intent classifier in Chinese (seen on "Re-detect" even with English inputs); `classifyIntent` now asks for English in the system prompt, retries once with an English reminder when under 80% of letters are Latin (`isMostlyLatin`), and otherwise caps confidence at 0.3 with a note — evidence: `reviewer-core/src/intent/classify.ts`, `reviewer-core/test/intent-language.test.ts`

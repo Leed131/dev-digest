@@ -231,9 +231,6 @@
     "reviewed": "{count, plural, =0 {Reviewed · no open findings} one {Reviewed · # open finding} other {Reviewed · # open findings}}",
     "refresh": "Refresh the brief (re-detect intent)"
   },
-  "overview": {
-    "description": "Description"
-  },
   "blast": {
     "title": "Blast radius",
     "emptyTitle": "Not available yet",

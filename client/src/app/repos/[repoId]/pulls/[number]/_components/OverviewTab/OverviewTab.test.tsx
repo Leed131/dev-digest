@@ -1,6 +1,7 @@
 /**
  * OverviewTab — PR brief (risk badge, headline, explanation, review status),
- * the Intent section with its empty state, and the description below.
+ * the Intent section with its empty state, the Blast radius placeholder;
+ * the raw PR description is not shown.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
@@ -66,7 +67,7 @@ describe("OverviewTab", () => {
     expect(screen.getByText("2 files changed (+11 −1): 1 Core logic, 1 Boilerplate.")).toBeInTheDocument();
     expect(screen.getByText("Review not run yet")).toBeInTheDocument();
     expect(screen.getByText("Run Review")).toBeInTheDocument();
-    expect(screen.getByText("PR body text")).toBeInTheDocument();
+    expect(screen.queryByText("PR body text")).not.toBeInTheDocument();
     // Four areas as in the design: brief, intent | blast radius, description.
     expect(screen.getByText("Blast radius")).toBeInTheDocument();
     expect(screen.getByTestId("blast-placeholder")).toBeInTheDocument();
