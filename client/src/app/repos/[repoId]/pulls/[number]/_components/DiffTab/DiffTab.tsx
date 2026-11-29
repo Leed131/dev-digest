@@ -64,6 +64,7 @@ export function DiffTab({ prId, files, reviews = NO_REVIEWS, canComment }: DiffT
   const findingApi: DiffFindingApi = {
     findings,
     show: showComments,
+    expandOnlyWithFindings: true,
     renderFinding: (f) => (
       <FindingCard
         f={f}

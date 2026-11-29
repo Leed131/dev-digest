@@ -56,6 +56,9 @@ const comment: PrReviewComment = {
   is_outdated: false,
 };
 
+/** File cards start collapsed unless they have an active finding: open one. */
+const expandFile = (path: string) => fireEvent.click(screen.getByText(path));
+
 function renderTab(canComment = true, tabFiles: PrFile[] = files, reviews?: ReviewRecord[]) {
   return render(
     <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
@@ -73,6 +76,7 @@ describe("DiffTab", () => {
   it("hides existing comments until the toggle is clicked", () => {
     comments.data = [comment];
     renderTab();
+    expandFile("src/config.ts");
 
     // One header, as in the design: no separate "Files changed · N files" label.
     expect(screen.getByText("Reviewer-ordered diff")).toBeInTheDocument();
@@ -95,6 +99,7 @@ describe("DiffTab", () => {
   it("posts an inline comment; a GitHub failure is toasted and the draft stays", async () => {
     mutateAsync.mockRejectedValueOnce(new Error("Validation Failed"));
     renderTab();
+    expandFile("src/config.ts");
 
     fireEvent.mouseEnter(screen.getByText("const b = 2;").closest("div")!.parentElement!);
     fireEvent.click(screen.getByRole("button", { name: "Add a comment on this line" }));
@@ -109,6 +114,7 @@ describe("DiffTab", () => {
 
   it("does not offer inline commenting when commenting is off (closed PR)", () => {
     renderTab(false);
+    expandFile("src/config.ts");
     fireEvent.mouseEnter(screen.getByText("const b = 2;").closest("div")!.parentElement!);
     expect(screen.queryByRole("button", { name: "Add a comment on this line" })).not.toBeInTheDocument();
   });
@@ -273,9 +279,17 @@ describe("DiffTab smart diff", () => {
 
   it("excludes dismissed findings from counters, dot and label but keeps the card", () => {
     renderTab(true, smartFiles, [reviewOf([finding({ dismissed_at: "2026-11-29T11:00:00Z" })])]);
+    // No active finding → the file does not open by itself.
+    expect(screen.queryByText("const b = 2;")).not.toBeInTheDocument();
     expect(screen.queryByTestId("group-finding-count")).not.toBeInTheDocument();
     expect(screen.queryByTestId("file-findings-dot")).not.toBeInTheDocument();
     expect(screen.queryByText("blocker")).not.toBeInTheDocument();
+  });
+
+  it("file cards start collapsed; a file with an active finding opens by itself", () => {
+    renderTab(true, smartFiles, [reviewOf([finding()])]);
+    // the core file with the finding is open: its added line is rendered
+    expect(screen.getAllByText("const b = 2;")).toHaveLength(1);
   });
 
   it("Original order restores the GitHub file order without groups", () => {

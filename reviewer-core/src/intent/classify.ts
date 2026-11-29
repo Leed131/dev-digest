@@ -47,7 +47,36 @@ const INTENT_SYSTEM_PROMPT = [
   '- confidence: 0..1 — how sure you are about the intent. Use a low value when the description is empty, vague or contradicts the file outline.',
   '- missing_context: things you could not determine, or sources that were referenced but are unavailable. Never invent the content of a source you were not given.',
   'Base every statement on the supplied text. If something is not stated, say it is unknown instead of guessing.',
+  'Write every field in English, whatever the language of the inputs. Code identifiers and file paths stay as they are.',
 ].join('\n');
+
+/** Extra turn sent once when the first answer was not in English. */
+export const ENGLISH_RETRY_MESSAGE =
+  'Your previous answer was not in English. Return the same JSON again, with every field written in English.';
+/** Confidence cap and note when the model still answered in another language. */
+export const NON_ENGLISH_CONFIDENCE_CAP = 0.3;
+export const NON_ENGLISH_NOTE = 'The classifier answered in a language other than English; treat this intent with care';
+
+/**
+ * True when most letters in the text are Latin (ASCII or Latin-1/Extended).
+ * Cheap guard against models drifting into another language (e.g. Chinese);
+ * digits, punctuation and spaces do not count. Empty text counts as Latin.
+ */
+export function isMostlyLatin(text: string, minShare = 0.8): boolean {
+  let letters = 0;
+  let latin = 0;
+  for (const ch of text) {
+    if (!/\p{L}/u.test(ch)) continue;
+    letters++;
+    if (/\p{Script=Latin}/u.test(ch)) latin++;
+  }
+  return letters === 0 || latin / letters >= minShare;
+}
+
+/** All human-readable text of a classification, for the language check. */
+export function classificationText(c: IntentClassification): string {
+  return [c.summary, ...c.in_scope, ...c.out_of_scope, ...c.missing_context].join(' ');
+}
 
 export interface IntentSourceInput {
   kind: IntentSourceKind;
@@ -263,18 +292,41 @@ export function finalizeIntent(
 
 export async function classifyIntent(input: ClassifyIntentInput): Promise<ClassifyIntentResult> {
   const prompt = buildIntentPrompt(input);
-  try {
-    const res = await input.llm.completeStructured<IntentClassification>({
+  const call = (messages: { role: 'system' | 'user' | 'assistant'; content: string }[]) =>
+    input.llm.completeStructured<IntentClassification>({
       model: input.model,
       schema: IntentClassificationSchema,
       schemaName: 'IntentClassification',
-      messages: prompt.messages,
+      messages,
       temperature: 0,
       maxRetries: input.maxRetries ?? 1,
       ...(input.sessionId ? { sessionId: input.sessionId } : {}),
     });
+  try {
+    let res = await call(prompt.messages);
+    let tokensIn = res.tokensIn;
+    let tokensOut = res.tokensOut;
+    let costUsd = res.costUsd;
+    // Language guard: one retry when the answer is not in English.
+    if (!isMostlyLatin(classificationText(res.data))) {
+      const retry = await call([
+        ...prompt.messages,
+        { role: 'assistant', content: JSON.stringify(res.data) },
+        { role: 'user', content: ENGLISH_RETRY_MESSAGE },
+      ]);
+      tokensIn += retry.tokensIn;
+      tokensOut += retry.tokensOut;
+      costUsd = costUsd == null || retry.costUsd == null ? (costUsd ?? retry.costUsd) : costUsd + retry.costUsd;
+      res = retry;
+    }
+    const intent = finalizeIntent(res.data, input, prompt.sources);
+    if (!isMostlyLatin(classificationText(res.data))) {
+      intent.confidence = Math.min(intent.confidence, NON_ENGLISH_CONFIDENCE_CAP);
+      intent.missing_context.push(NON_ENGLISH_NOTE);
+    }
+    res = { ...res, tokensIn, tokensOut, costUsd };
     return {
-      intent: finalizeIntent(res.data, input, prompt.sources),
+      intent,
       tokensIn: res.tokensIn,
       tokensOut: res.tokensOut,
       costUsd: res.costUsd,
