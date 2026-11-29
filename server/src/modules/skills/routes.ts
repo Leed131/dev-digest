@@ -16,6 +16,7 @@ import { IMPORT_BODY_LIMIT, MAX_SKILL_BODY_CHARS } from './constants.js';
  *   PUT    /skills/:id              → edit / toggle enabled (body change → new version)
  *   DELETE /skills/:id              → delete (links cascade)
  *   POST   /skills/import/preview   → parse an uploaded .md/.zip, return a preview (NOT saved)
+ *   POST   /skills/import/url       → fetch an https .md/.zip URL, same preview (NOT saved)
  */
 
 const Name = z.string().trim().min(1).max(80);
@@ -26,7 +27,7 @@ const CreateSkillBody = z.object({
   description: z.string().max(500).default(''),
   type: SkillType,
   body: Body,
-  source: z.enum(['manual', 'imported', 'extracted'] as const satisfies readonly SkillSource[]).optional(),
+  source: z.enum(['manual', 'imported', 'imported_url', 'extracted'] as const satisfies readonly SkillSource[]).optional(),
   enabled: z.boolean().optional(),
   /** Files the skill was extracted from (source `extracted`). */
   evidence_files: z.array(z.string().max(500)).max(100).optional(),
@@ -43,6 +44,10 @@ const UpdateSkillBody = z.object({
 const ImportPreviewBody = z.object({
   filename: z.string().min(1).max(255),
   content_base64: z.string().min(1),
+});
+
+const ImportUrlBody = z.object({
+  url: z.string().trim().min(1).max(2048),
 });
 
 export default async function skillsRoutes(appBase: FastifyInstance) {
@@ -90,4 +95,9 @@ export default async function skillsRoutes(appBase: FastifyInstance) {
       return service.previewImport(req.body.filename, req.body.content_base64);
     },
   );
+
+  app.post('/skills/import/url', { schema: { body: ImportUrlBody } }, async (req) => {
+    await getContext(app.container, req);
+    return service.previewImportFromUrl(req.body.url);
+  });
 }

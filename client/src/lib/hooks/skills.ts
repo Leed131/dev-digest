@@ -18,7 +18,7 @@ export interface CreateSkillInput {
   description: string;
   type: SkillType;
   body: string;
-  source?: "manual" | "imported" | "extracted";
+  source?: "manual" | "imported" | "imported_url" | "extracted";
   enabled?: boolean;
   /** Files an extracted skill was built from. */
   evidence_files?: string[];
@@ -66,6 +66,13 @@ export function useImportPreview() {
   return useMutation({
     mutationFn: (input: { filename: string; content_base64: string }) =>
       api.post<SkillImportPreview>("/skills/import/preview", input),
+  });
+}
+
+/** Fetch an https skill URL server-side into a preview. Nothing is saved. */
+export function useImportUrlPreview() {
+  return useMutation({
+    mutationFn: (input: { url: string }) => api.post<SkillImportPreview>("/skills/import/url", input),
   });
 }
 

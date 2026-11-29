@@ -6,13 +6,15 @@ import messages from "../../../../../messages/en/skills.json";
 import { ToastProvider } from "../../../../lib/toast";
 
 const previewMutate = vi.fn();
+const urlMutate = vi.fn();
 const createMutate = vi.fn();
 vi.mock("../../../../lib/hooks/skills", () => ({
   useImportPreview: () => ({ mutate: previewMutate, isPending: false }),
+  useImportUrlPreview: () => ({ mutate: urlMutate, isPending: false }),
   useCreateSkill: () => ({ mutate: createMutate, isPending: false }),
 }));
 
-import { ImportSkillModal } from "./ImportSkillModal";
+import { ImportSkillPanel } from "./ImportSkillPanel";
 import { toBase64 } from "./helpers";
 
 const PREVIEW: SkillImportPreview = {
@@ -26,11 +28,11 @@ const PREVIEW: SkillImportPreview = {
   tokens: 9,
 };
 
-function renderModal() {
+function renderModal(mode: "file" | "url" = "file") {
   return render(
     <NextIntlClientProvider locale="en" messages={{ skills: messages }}>
       <ToastProvider>
-        <ImportSkillModal onClose={() => {}} />
+        <ImportSkillPanel mode={mode} onClose={() => {}} />
       </ToastProvider>
     </NextIntlClientProvider>,
   );
@@ -38,8 +40,10 @@ function renderModal() {
 
 beforeEach(() => {
   previewMutate.mockReset();
+  urlMutate.mockReset();
   createMutate.mockReset();
   previewMutate.mockImplementation((_input, opts) => opts.onSuccess(PREVIEW));
+  urlMutate.mockImplementation((_input, opts) => opts.onSuccess(PREVIEW));
 });
 afterEach(cleanup);
 
@@ -49,7 +53,7 @@ async function upload() {
   await waitFor(() => expect(previewMutate).toHaveBeenCalled());
 }
 
-describe("ImportSkillModal", () => {
+describe("ImportSkillPanel (from file)", () => {
   it("sends the file as base64 for a preview and saves nothing yet", async () => {
     renderModal();
     await upload();
@@ -89,6 +93,33 @@ describe("ImportSkillModal", () => {
     renderModal();
     await upload();
     expect(screen.getByRole("alert").textContent).toBe("Archive has no SKILL.md");
+  });
+});
+
+describe("ImportSkillPanel (from URL)", () => {
+  const fetchUrl = (url: string) => {
+    fireEvent.change(screen.getByLabelText("Skill URL"), { target: { value: url } });
+    fireEvent.click(screen.getByRole("button", { name: "Fetch preview" }));
+  };
+
+  it("fetches the URL server-side for a preview, then saves it disabled as imported_url", () => {
+    renderModal("url");
+    expect(screen.getByRole("button", { name: "Fetch preview" })).toBeDisabled();
+    fetchUrl("  https://github.com/acme/s/blob/main/SKILL.md ");
+    expect(urlMutate.mock.calls[0]![0]).toEqual({ url: "https://github.com/acme/s/blob/main/SKILL.md" });
+    expect(createMutate).not.toHaveBeenCalled();
+    expect(screen.getByText("Preview — nothing is saved yet")).toBeInTheDocument();
+    expect(screen.getByText(/saved DISABLED/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Confirm import"));
+    expect(createMutate.mock.calls[0]![0]).toMatchObject({ source: "imported_url", enabled: false, name: "flaky-tests" });
+  });
+
+  it("shows the server error when the URL is refused", async () => {
+    const { ApiError } = await import("../../../../lib/api");
+    urlMutate.mockImplementation((_i, opts) => opts.onError(new ApiError("Only https:// URLs can be imported", 422)));
+    renderModal("url");
+    fetchUrl("http://example.com/a.md");
+    expect(screen.getByRole("alert").textContent).toBe("Only https:// URLs can be imported");
   });
 });
 

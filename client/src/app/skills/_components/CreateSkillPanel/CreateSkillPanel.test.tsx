@@ -10,7 +10,7 @@ vi.mock("../../../../lib/hooks/skills", () => ({
   useCreateSkill: () => ({ mutate: createMutate, isPending: false }),
 }));
 
-import { CreateSkillModal } from "./CreateSkillModal";
+import { CreateSkillPanel } from "./CreateSkillPanel";
 
 const onClose = vi.fn();
 const onCreated = vi.fn();
@@ -19,7 +19,7 @@ function renderModal() {
   return render(
     <NextIntlClientProvider locale="en" messages={{ skills: messages }}>
       <ToastProvider>
-        <CreateSkillModal onClose={onClose} onCreated={onCreated} />
+        <CreateSkillPanel onClose={onClose} onCreated={onCreated} />
       </ToastProvider>
     </NextIntlClientProvider>,
   );
@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("CreateSkillModal", () => {
+describe("CreateSkillPanel", () => {
   it("needs a name before it can be created", () => {
     renderModal();
     expect(createButton()).toBeDisabled();

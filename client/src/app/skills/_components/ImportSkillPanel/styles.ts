@@ -1,8 +1,10 @@
 import type { CSSProperties } from "react";
 
 export const s = {
-  body: { padding: 24 } satisfies CSSProperties,
-  footer: { display: "flex", gap: 10, justifyContent: "flex-end" } satisfies CSSProperties,
+  footer: { display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 20 } satisfies CSSProperties,
+  subtitle: { fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.45, marginBottom: 14 } satisfies CSSProperties,
+  urlForm: { display: "flex", flexDirection: "column", gap: 10 } satisfies CSSProperties,
+  hint: { fontSize: 12, color: "var(--text-muted)", lineHeight: 1.45 } satisfies CSSProperties,
   drop: {
     display: "flex",
     flexDirection: "column",

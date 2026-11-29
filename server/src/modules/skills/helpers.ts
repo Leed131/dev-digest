@@ -35,3 +35,13 @@ export function bodyChanged(row: SkillRow, body: string | undefined): boolean {
 export function ratio(part: number, whole: number): number {
   return whole > 0 ? part / whole : 0;
 }
+
+/**
+ * File name for an imported URL's preview: the last path segment; a URL with
+ * no .md/.zip/.txt name is read as markdown (raw gists often have none).
+ */
+export function fileNameFromUrl(url: string): string {
+  const last = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() ?? '');
+  if (/\.(md|markdown|txt|zip)$/i.test(last)) return last;
+  return `${last || 'skill'}.md`;
+}
