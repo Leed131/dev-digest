@@ -138,6 +138,16 @@ export const Skill = z.object({
 });
 export type Skill = z.infer<typeof Skill>;
 
+/** One immutable snapshot of a skill body (`GET /skills/:id/versions`, newest first). */
+export const SkillVersion = z.object({
+  version: z.number().int(),
+  body: z.string(),
+  created_at: z.string().nullable(),
+  /** True for the version the skill currently uses. */
+  current: z.boolean(),
+});
+export type SkillVersion = z.infer<typeof SkillVersion>;
+
 /**
  * Result of `POST /skills/import/preview`: the markdown core extracted from an
  * uploaded `.md` / `.zip`, NOT saved yet. Saving is a separate `POST /skills`

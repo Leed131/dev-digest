@@ -1,0 +1,45 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  wrap: { maxWidth: 820 } satisfies CSSProperties,
+  titleRow: { display: "flex", alignItems: "center", gap: 10 } satisfies CSSProperties,
+  h2: { fontSize: 18, fontWeight: 700 } satisfies CSSProperties,
+  hint: { fontSize: 13, color: "var(--text-muted)", margin: "10px 0 18px", lineHeight: 1.45 } satisfies CSSProperties,
+  list: { display: "flex", flexDirection: "column", gap: 10 } satisfies CSSProperties,
+  row: {
+    borderRadius: 8,
+    border: "1px solid var(--border)",
+    background: "var(--bg-elevated)",
+    overflow: "hidden",
+  } satisfies CSSProperties,
+  rowHead: { display: "flex", alignItems: "center", gap: 12, padding: "12px 16px" } satisfies CSSProperties,
+  version: { fontSize: 13, fontWeight: 700 } satisfies CSSProperties,
+  current: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 6,
+    fontSize: 12,
+    fontWeight: 600,
+    color: "var(--ok)",
+  } satisfies CSSProperties,
+  dot: { width: 7, height: 7, borderRadius: 999, background: "var(--ok)" } satisfies CSSProperties,
+  date: { fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
+  actions: { marginLeft: "auto", display: "flex", gap: 8 } satisfies CSSProperties,
+  diff: {
+    borderTop: "1px solid var(--border)",
+    padding: "10px 0",
+    fontSize: 12,
+    lineHeight: 1.6,
+    maxHeight: 420,
+    overflow: "auto",
+  } satisfies CSSProperties,
+  diffMeta: { padding: "0 16px 8px", fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
+  fold: { padding: "2px 16px", fontSize: 11, color: "var(--text-muted)", fontStyle: "italic" } satisfies CSSProperties,
+  line: (kind: "same" | "add" | "del"): CSSProperties => ({
+    padding: "0 16px",
+    whiteSpace: "pre-wrap",
+    wordBreak: "break-word",
+    color: kind === "add" ? "var(--ok)" : kind === "del" ? "var(--crit)" : "var(--text-secondary)",
+    background: kind === "add" ? "var(--ok-bg)" : kind === "del" ? "var(--crit-bg)" : "transparent",
+  }),
+} as const;

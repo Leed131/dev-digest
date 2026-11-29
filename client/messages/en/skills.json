@@ -49,7 +49,8 @@
   "editor": {
     "tabs": {
       "config": "Config",
-      "preview": "Preview"
+      "preview": "Preview",
+      "versions": "Versions"
     },
     "configuration": "Configuration",
     "enabled": "Enabled",
@@ -122,5 +123,23 @@
     "importUrl": "Import from URL",
     "importedToast": "Imported \"{name}\" (disabled until you enable it)",
     "failed": "Import failed"
+  },
+  "versions": {
+    "title": "Version history",
+    "count": "{count, plural, one {# version} other {# versions}}",
+    "hint": "Every save snapshots the body so eval runs stay reproducible against the exact text they scored.",
+    "current": "Current",
+    "diff": "Diff",
+    "diffLabel": "Diff v{version}",
+    "diffVsCurrent": "v{version} → v{current} (current)",
+    "diffVsPrev": "v{prev} → v{version}",
+    "stats": "+{added} −{removed} lines",
+    "same": "Same text as the current version.",
+    "folded": "⋯ {count, plural, one {# unchanged line} other {# unchanged lines}}",
+    "restore": "Restore",
+    "restoreLabel": "Restore v{version}",
+    "restoreConfirm": "Restore v{version}? Its text is saved as a new version v{next}; history is kept.",
+    "restoredToast": "Restored v{version} as v{next}",
+    "loadError": "Could not load versions"
   }
 }

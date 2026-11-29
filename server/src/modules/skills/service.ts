@@ -1,7 +1,7 @@
 import type { Container } from '../../platform/container.js';
-import type { Skill, SkillImportPreview, SkillSource, SkillType } from '@devdigest/shared';
+import type { Skill, SkillImportPreview, SkillSource, SkillType, SkillVersion } from '@devdigest/shared';
 import { SkillsRepository } from './repository.js';
-import { bodyChanged, fileNameFromUrl, toSkillDto } from './helpers.js';
+import { bodyChanged, fileNameFromUrl, toSkillDto, toVersionList } from './helpers.js';
 import { MAX_IMPORT_BYTES } from './constants.js';
 import { buildImportPreview } from './import.js';
 
@@ -85,6 +85,30 @@ export class SkillsService {
 
   async delete(workspaceId: string, id: string): Promise<boolean> {
     return this.repo.delete(workspaceId, id);
+  }
+
+  /** Every saved body of the skill, newest first; undefined = no such skill. */
+  async listVersions(workspaceId: string, id: string): Promise<SkillVersion[] | undefined> {
+    const row = await this.repo.getById(workspaceId, id);
+    if (!row) return undefined;
+    return toVersionList(row, await this.repo.listVersions(workspaceId, id));
+  }
+
+  /**
+   * Restore an old body. History stays immutable: the old text is saved as a
+   * NEW version (v{n+1}), so runs scored against any version stay
+   * reproducible. Restoring the text the skill already has is a no-op.
+   */
+  async restoreVersion(
+    workspaceId: string,
+    id: string,
+    version: number,
+  ): Promise<Skill | undefined | 'no-version'> {
+    const versions = await this.listVersions(workspaceId, id);
+    if (!versions) return undefined;
+    const target = versions.find((v) => v.version === version);
+    if (!target) return 'no-version';
+    return this.update(workspaceId, id, { body: target.body });
   }
 
   /** Parse an uploaded `.md` / `.zip` into a preview. Nothing is stored. */
