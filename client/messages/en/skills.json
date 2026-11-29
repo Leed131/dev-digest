@@ -8,7 +8,8 @@
     "loadError": "Could not load skills.",
     "menu": {
       "create": "Create skill",
-      "import": "Import from file (.md / .zip)"
+      "import": "Import from file (.md / .zip)",
+      "importUrl": "Import from URL"
     },
     "empty": {
       "title": "No skills yet",
@@ -83,6 +84,14 @@
     "createdToast": "Skill \"{name}\" created",
     "defaultBody": "# Rule\n\nDescribe what the reviewer must flag, with examples."
   },
+  "add": {
+    "title": "Add skill",
+    "tabs": {
+      "create": "Create",
+      "file": "From file",
+      "url": "Import from URL"
+    }
+  },
   "import": {
     "title": "Import skill",
     "subtitle": "Upload a .md file or a .zip with a SKILL.md. Only the markdown is read — scripts are never run.",
@@ -98,6 +107,13 @@
     "confirm": "Confirm import",
     "confirming": "Saving…",
     "back": "Choose another file",
+    "backUrl": "Use another URL",
+    "urlSubtitle": "Paste an https link to a SKILL.md (a GitHub file, a raw gist) or a .zip. The server fetches it; nothing is saved until you confirm.",
+    "urlLabel": "Skill URL",
+    "urlPlaceholder": "https://github.com/owner/repo/blob/main/skills/x/SKILL.md",
+    "urlHint": "https only, up to 2 MB. Internal and private addresses are refused. GitHub file pages are read from raw.githubusercontent.com.",
+    "fetch": "Fetch preview",
+    "fetching": "Fetching…",
     "importedToast": "Imported \"{name}\" (disabled until you enable it)",
     "failed": "Import failed"
   }

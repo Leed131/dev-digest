@@ -13,8 +13,7 @@ import { useToast } from "@/lib/toast";
 import { useDeleteSkill, useSkills, useUpdateSkill } from "@/lib/hooks/skills";
 import { SkillCard } from "../SkillCard";
 import { SkillEditor } from "../SkillEditor";
-import { CreateSkillModal } from "../CreateSkillModal";
-import { ImportSkillModal } from "../ImportSkillModal";
+import { AddSkillModal, type AddSkillTab } from "../AddSkillModal";
 import { filterSkills } from "./helpers";
 import { s } from "./styles";
 
@@ -27,7 +26,7 @@ export function SkillsView() {
   const del = useDeleteSkill();
   const toast = useToast();
   const [q, setQ] = React.useState("");
-  const [modal, setModal] = React.useState<"create" | "import" | null>(null);
+  const [modal, setModal] = React.useState<AddSkillTab | null>(null);
 
   const selectedId = search.get("id");
   const select = (id: string | null) => router.replace(id ? `/skills?id=${id}` : "/skills");
@@ -56,8 +55,7 @@ export function SkillsView() {
 
   return (
     <AppShell crumb={crumb}>
-      {modal === "create" && <CreateSkillModal onClose={() => setModal(null)} onCreated={(sk) => select(sk.id)} />}
-      {modal === "import" && <ImportSkillModal onClose={() => setModal(null)} onImported={(sk) => select(sk.id)} />}
+      {modal && <AddSkillModal initialTab={modal} onClose={() => setModal(null)} onAdded={(sk) => select(sk.id)} />}
       <div style={s.layout}>
         <div style={s.left}>
           <div style={s.leftHead}>
@@ -73,7 +71,8 @@ export function SkillsView() {
                 }
                 items={[
                   { label: t("page.menu.create"), icon: "Edit", onClick: () => setModal("create") },
-                  { label: t("page.menu.import"), icon: "Upload", onClick: () => setModal("import") },
+                  { label: t("page.menu.import"), icon: "Upload", onClick: () => setModal("file") },
+                  { label: t("page.menu.importUrl"), icon: "Link", onClick: () => setModal("url") },
                 ]}
               />
             </div>

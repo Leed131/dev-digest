@@ -1,7 +1,8 @@
 import type { Container } from '../../platform/container.js';
 import type { Skill, SkillImportPreview, SkillSource, SkillType } from '@devdigest/shared';
 import { SkillsRepository } from './repository.js';
-import { bodyChanged, toSkillDto } from './helpers.js';
+import { bodyChanged, fileNameFromUrl, toSkillDto } from './helpers.js';
+import { MAX_IMPORT_BYTES } from './constants.js';
 import { buildImportPreview } from './import.js';
 
 export interface CreateSkillInput {
@@ -90,5 +91,16 @@ export class SkillsService {
   previewImport(filename: string, contentBase64: string): SkillImportPreview {
     const bytes = Buffer.from(contentBase64, 'base64');
     return buildImportPreview(filename, bytes, (s) => this.container.tokenizer.count(s));
+  }
+
+  /**
+   * Fetch a skill file from an https URL (SSRF-guarded adapter) and return the
+   * same untrusted preview as a file upload. Nothing is saved.
+   */
+  async previewImportFromUrl(url: string): Promise<SkillImportPreview> {
+    const fetched = await this.container.urlFetcher.fetch(url, { maxBytes: MAX_IMPORT_BYTES });
+    return buildImportPreview(fileNameFromUrl(fetched.url), fetched.bytes, (s) =>
+      this.container.tokenizer.count(s),
+    );
   }
 }
