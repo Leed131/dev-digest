@@ -135,8 +135,16 @@ export class IntentService {
     );
     log(`Intent sources: ${describeSources(result.intent.sources)}`);
     if (result.failed) {
-      log(`Intent classifier failed (${result.errorName ?? 'Error'})`);
-      throw new ExternalServiceError('Intent classifier failed');
+      const reason = result.errorReason ?? 'unknown';
+      log(`Intent classifier failed (${result.errorName ?? 'Error'}, reason: ${reason}) — model ${choice.provider}/${choice.model}`, {
+        reason,
+        provider: choice.provider,
+        model: choice.model,
+      });
+      throw new ExternalServiceError(`Intent classifier failed (${reason})`, {
+        reason,
+        model: `${choice.provider}/${choice.model}`,
+      });
     }
 
     const { intent } = result;

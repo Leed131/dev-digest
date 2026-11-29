@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { Badge, Button } from "@devdigest/ui";
 import { usePrIntent, useDetectIntent } from "@/lib/hooks/intent";
 import { formatUsd } from "@/lib/format-usd";
-import { CONFIDENCE_COLORS, confidenceLevel, sourceColors } from "./helpers";
+import { CONFIDENCE_COLORS, confidenceLevel, intentFailure, sourceColors } from "./helpers";
 import { s } from "./styles";
 
 function ScopeList({ label, items, none }: { label: string; items: string[]; none: string }) {
@@ -36,6 +36,9 @@ export function IntentCard({ prId }: { prId: string | null }) {
 
   if (!prId || isLoading) return null;
 
+  const failure = detect.isError ? intentFailure(detect.error) : null;
+  const errorText = failure ? t(`intent.reason.${failure.reason}`, { model: failure.model }) : null;
+
   const action = (
     <Button
       kind="secondary"
@@ -58,7 +61,7 @@ export function IntentCard({ prId }: { prId: string | null }) {
             {t("intent.detect")}
           </Button>
         </div>
-        {detect.isError && <span style={s.error}>{t("intent.error")}</span>}
+        {errorText && <span style={s.error}>{errorText}</span>}
       </div>
     );
   }
@@ -116,7 +119,7 @@ export function IntentCard({ prId }: { prId: string | null }) {
         </div>
       )}
 
-      {detect.isError && <span style={s.error}>{t("intent.error")}</span>}
+      {errorText && <span style={s.error}>{errorText}</span>}
 
       <div style={s.foot}>
         {intent.provider && intent.model

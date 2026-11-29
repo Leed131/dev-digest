@@ -20,3 +20,25 @@ export function sourceColors(status: IntentSourceStatus): { color: string; bg: s
   if (status === "truncated") return { color: "var(--warn)", bg: "var(--warn-bg)" };
   return { color: "var(--crit)", bg: "var(--crit-bg)" };
 }
+
+export const INTENT_FAILURE_REASONS = [
+  "structured_output",
+  "rate_limited",
+  "auth",
+  "credits",
+  "model_unavailable",
+  "timeout",
+  "unknown",
+] as const;
+export type IntentFailureReason = (typeof INTENT_FAILURE_REASONS)[number];
+
+/**
+ * Reason and model from a failed "detect intent" call (the server sends them
+ * in `error.details`); anything unexpected becomes "unknown".
+ */
+export function intentFailure(err: unknown): { reason: IntentFailureReason; model: string } {
+  const details = (err as { details?: { reason?: unknown; model?: unknown } } | null)?.details;
+  const reason = INTENT_FAILURE_REASONS.find((r) => r === details?.reason) ?? "unknown";
+  const model = typeof details?.model === "string" ? details.model : "?";
+  return { reason, model };
+}

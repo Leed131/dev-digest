@@ -96,6 +96,36 @@ export interface ClassifyIntentResult {
   failed: boolean;
   /** Error class name on failure (never the message). */
   errorName?: string;
+  /** Coarse, safe category of the failure (the raw message is never kept). */
+  errorReason?: IntentFailureReason;
+}
+
+/**
+ * Why the classifier call failed, derived from the HTTP status and a few
+ * well-known phrases. Only this enum leaves the engine: provider messages can
+ * echo prompt text or account details, so they are never logged or returned.
+ */
+export type IntentFailureReason =
+  | 'structured_output'
+  | 'rate_limited'
+  | 'auth'
+  | 'credits'
+  | 'model_unavailable'
+  | 'timeout'
+  | 'unknown';
+
+export function intentFailureReason(e: unknown): IntentFailureReason {
+  const status = typeof (e as { status?: unknown })?.status === 'number' ? (e as { status: number }).status : null;
+  const msg = e instanceof Error ? e.message : String(e ?? '');
+  if (status === 429 || /rate.?limit|too many requests/i.test(msg)) return 'rate_limited';
+  if (status === 401 || status === 403 || /unauthori[sz]ed|invalid api key|no auth/i.test(msg)) return 'auth';
+  if (status === 402 || /insufficient credits|payment required/i.test(msg)) return 'credits';
+  if (status === 404 || /no endpoints|model not found|not a valid model/i.test(msg)) return 'model_unavailable';
+  if (/timed? ?out|etimedout|aborted/i.test(msg)) return 'timeout';
+  if (status === 400 || /json_schema|structured|response_format|schema validation|no choices/i.test(msg)) {
+    return 'structured_output';
+  }
+  return 'unknown';
 }
 
 /** Rough token estimate (chars / 4) — reviewer-core has no tokenizer. */
@@ -339,6 +369,7 @@ export async function classifyIntent(input: ClassifyIntentInput): Promise<Classi
       sections: prompt.sections,
       failed: true,
       errorName: e instanceof Error ? e.name : 'Error',
+      errorReason: intentFailureReason(e),
     };
   }
 }

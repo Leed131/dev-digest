@@ -98,3 +98,31 @@ describe('classifyIntent language guard', () => {
     expect(res.intent.missing_context).toContain(NON_ENGLISH_NOTE);
   });
 });
+
+describe('intentFailureReason', () => {
+  const err = (message: string, status?: number) => Object.assign(new Error(message), status ? { status } : {});
+  it('maps HTTP status and well-known phrases to a safe category', async () => {
+    const { intentFailureReason } = await import('../src/intent/classify.js');
+    expect(intentFailureReason(err('Too Many Requests', 429))).toBe('rate_limited');
+    expect(intentFailureReason(err('nope', 401))).toBe('auth');
+    expect(intentFailureReason(err('nope', 402))).toBe('credits');
+    expect(intentFailureReason(err('No endpoints found for google/x:free', 404))).toBe('model_unavailable');
+    expect(intentFailureReason(err('json_schema is not supported', 400))).toBe('structured_output');
+    expect(intentFailureReason(err('OpenRouter returned no choices for IntentClassification'))).toBe('structured_output');
+    expect(intentFailureReason(err('Request timed out'))).toBe('timeout');
+    expect(intentFailureReason(err('boom'))).toBe('unknown');
+  });
+
+  it('a failed call returns the reason, never the raw message', async () => {
+    const llm = {
+      id: 'openrouter',
+      async completeStructured() {
+        throw Object.assign(new Error('Provider returned error: secret-ish detail'), { status: 400 });
+      },
+    } as unknown as LLMProvider;
+    const res = await classifyIntent(input(llm));
+    expect(res.failed).toBe(true);
+    expect(res.errorReason).toBe('structured_output');
+    expect(JSON.stringify(res)).not.toContain('secret-ish');
+  });
+});
