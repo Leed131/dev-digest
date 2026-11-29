@@ -178,7 +178,7 @@ describe("DiffTab smart diff", () => {
     renderTab(true, smartFiles);
     expect(groupOrder()).toEqual(["group-core", "group-tests", "group-wiring", "group-docs", "group-boilerplate"]);
     expect(screen.getByText("Core logic")).toBeInTheDocument();
-    expect(screen.getAllByText("1 files")).toHaveLength(5);
+    expect(screen.getAllByText("1 file")).toHaveLength(5);
     expect(screen.getByText("src/engine.ts")).toBeInTheDocument();
     expect(screen.queryByText("README.md")).not.toBeInTheDocument();
     expect(screen.queryByText("pnpm-lock.yaml")).not.toBeInTheDocument();
