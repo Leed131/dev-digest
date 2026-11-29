@@ -41,6 +41,14 @@
     "viewOnGitHub": "View on GitHub",
     "postedToGitHub": "Posts to GitHub immediately",
     "outdatedTitle": "{count} comment(s) on older revisions",
-    "addComment": "Add a comment on this line"
+    "addComment": "Add a comment on this line",
+    "severityLabel": {
+      "CRITICAL": "blocker",
+      "WARNING": "warning",
+      "SUGGESTION": "suggestion",
+      "INFO": "info"
+    },
+    "findingsOutsideDiff": "{count, plural, one {# finding} other {# findings}} outside the diff",
+    "hasFindings": "Has findings"
   }
 }

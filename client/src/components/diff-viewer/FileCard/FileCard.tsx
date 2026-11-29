@@ -5,6 +5,7 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
+import type { FindingRecord } from "@devdigest/shared";
 import type { PrFile } from "@/lib/types";
 import { AUTO_EXPAND_MAX_LINES } from "../constants";
 import { parsePatch, type Line } from "../helpers";
@@ -12,8 +13,12 @@ import {
   buildThreads,
   keysForLine,
   partitionThreads,
+  partitionFindings,
+  isActiveFinding,
+  cs,
   type CommentThread,
   type DiffCommentApi,
+  type DiffFindingApi,
 } from "../comments";
 import { s, chevronFor } from "../styles";
 import { CodeLine } from "../CodeLine";
@@ -30,7 +35,23 @@ function threadsForLine(ln: Line, matched: Map<string, CommentThread[]>): Commen
   return out;
 }
 
-export function FileCard({ file, commenting }: { file: PrFile; commenting?: DiffCommentApi }) {
+const NO_FINDINGS: FindingRecord[] = [];
+
+/** Findings anchored to a parsed line (only RIGHT-side lines host findings). */
+function findingsForLine(ln: Line, matched: Map<string, FindingRecord[]>): FindingRecord[] {
+  if (matched.size === 0 || ln.newNo == null || ln.kind === "del") return NO_FINDINGS;
+  return matched.get(`RIGHT:${ln.newNo}`) ?? NO_FINDINGS;
+}
+
+export function FileCard({
+  file,
+  commenting,
+  findings,
+}: {
+  file: PrFile;
+  commenting?: DiffCommentApi;
+  findings?: DiffFindingApi;
+}) {
   const t = useTranslations("shell");
   const [open, setOpen] = React.useState(
     (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
@@ -48,6 +69,21 @@ export function FileCard({ file, commenting }: { file: PrFile; commenting?: Diff
     return partitionThreads(fileThreads, renderedKeys);
   }, [comments, file.path, lines]);
 
+  // Agent findings for this file, anchored on `RIGHT:<start_line>`.
+  const allFindings = findings?.findings;
+  const fileFindings = React.useMemo(
+    () => (allFindings ? allFindings.filter((f) => f.file === file.path) : NO_FINDINGS),
+    [allFindings, file.path],
+  );
+  const { matchedFindings, unanchored } = React.useMemo(() => {
+    const renderedKeys = new Set<string>();
+    for (const ln of lines) for (const k of keysForLine(ln)) renderedKeys.add(k);
+    const r = partitionFindings(fileFindings, renderedKeys);
+    return { matchedFindings: r.matched, unanchored: r.unanchored };
+  }, [fileFindings, lines]);
+  const hasActiveFindings = fileFindings.some(isActiveFinding);
+  const showFindings = !!findings && findings.show;
+
   const commentCount = commenting
     ? commenting.comments.filter((c) => c.path === file.path).length
     : 0;
@@ -60,6 +96,15 @@ export function FileCard({ file, commenting }: { file: PrFile; commenting?: Diff
         <span className="mono" style={s.filePath}>
           {file.path}
         </span>
+        {hasActiveFindings && (
+          <span
+            role="img"
+            data-testid="file-findings-dot"
+            title={t("diffViewer.hasFindings")}
+            aria-label={t("diffViewer.hasFindings")}
+            style={cs.dot}
+          />
+        )}
         <span className="mono tnum" style={s.fileStat}>
           <span style={s.addText}>+{file.additions}</span>{" "}
           <span style={s.delText}>−{file.deletions}</span>
@@ -85,10 +130,23 @@ export function FileCard({ file, commenting }: { file: PrFile; commenting?: Diff
                 path={file.path}
                 threads={threadsForLine(ln, matched)}
                 commenting={commenting}
+                findings={showFindings ? findings : undefined}
+                lineFindings={showFindings ? findingsForLine(ln, matchedFindings) : NO_FINDINGS}
+                allFindings={showFindings ? fileFindings : NO_FINDINGS}
               />
             ))
           )}
           {commenting && commenting.showComments && <OutdatedComments threads={outdated} />}
+          {showFindings && findings && unanchored.length > 0 && (
+            <div style={cs.outdatedWrap} data-testid="findings-outside-diff">
+              <span style={cs.outdatedTitle}>
+                {t("diffViewer.findingsOutsideDiff", { count: unanchored.length })}
+              </span>
+              {unanchored.map((f) => (
+                <React.Fragment key={f.id}>{findings.renderFinding(f)}</React.Fragment>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

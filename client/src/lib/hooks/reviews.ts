@@ -14,6 +14,7 @@ import type {
   ReviewRunResponse,
   RunEvent,
   RunSummary,
+  SmartDiff,
 } from "@devdigest/shared";
 
 // ---- Active (in-flight) runs — server-side source of truth ----
@@ -57,6 +58,15 @@ export function usePrReviews(prId: string | null | undefined) {
   });
 }
 
+/** Server-side Smart Diff grouping (pure path classifier, no model call). */
+export function useSmartDiff(prId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["smart-diff", prId],
+    queryFn: () => api.get<SmartDiff>(`/pulls/${prId}/smart-diff`),
+    enabled: !!prId,
+  });
+}
+
 /** Callback that refreshes everything a settled run (done OR failed) changes:
    the in-flight list, the full run history (so a just-failed run shows up in
    the Timeline without a reload) and the persisted reviews. */
@@ -67,6 +77,7 @@ export function useRefreshPrRuns(prId: string | null | undefined) {
     qc.invalidateQueries({ queryKey: ["pr-active-runs", prId] });
     qc.invalidateQueries({ queryKey: ["pr-runs", prId] });
     qc.invalidateQueries({ queryKey: ["reviews", prId] });
+    qc.invalidateQueries({ queryKey: ["smart-diff", prId] });
     // A review may have re-detected a stale intent.
     qc.invalidateQueries({ queryKey: ["pr-intent", prId] });
   }, [qc, prId]);
@@ -144,6 +155,7 @@ export function useRunReview() {
       qc.invalidateQueries({ queryKey: ["pr-active-runs", prId] });
       qc.invalidateQueries({ queryKey: ["pr-runs", prId] });
       qc.invalidateQueries({ queryKey: ["pr-intent", prId] });
+      qc.invalidateQueries({ queryKey: ["smart-diff", prId] });
     },
   });
 }
@@ -168,7 +180,10 @@ export function useFindingAction() {
         reply ? { reply } : undefined,
       ),
     onSuccess: (_d, { prId }) => {
-      if (prId) qc.invalidateQueries({ queryKey: ["reviews", prId] });
+      if (prId) {
+        qc.invalidateQueries({ queryKey: ["reviews", prId] });
+        qc.invalidateQueries({ queryKey: ["smart-diff", prId] });
+      }
     },
   });
 }

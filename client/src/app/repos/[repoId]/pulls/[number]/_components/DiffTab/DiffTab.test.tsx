@@ -4,18 +4,22 @@
  * keeps the draft; a successful post reveals the comments).
  */
 import { describe, it, expect, afterEach, vi, beforeEach } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import type { PrFile, PrReviewComment } from "@devdigest/shared";
+import type { FindingRecord, PrFile, PrReviewComment, ReviewRecord, SmartDiff } from "@devdigest/shared";
 import prReview from "../../../../../../../../messages/en/prReview.json";
 import shell from "../../../../../../../../messages/en/shell.json";
 import { DiffTab } from "./DiffTab";
 
 const comments: { data: PrReviewComment[] | undefined } = { data: undefined };
 const mutateAsync = vi.fn();
+const smart: { data: SmartDiff | undefined } = { data: undefined };
+const mutate = vi.fn();
 vi.mock("@/lib/hooks/reviews", () => ({
   usePrComments: () => comments,
   useCreatePrComment: () => ({ mutateAsync, isPending: false }),
+  useSmartDiff: () => smart,
+  useFindingAction: () => ({ mutate, isPending: false }),
 }));
 const notifyError = vi.fn();
 vi.mock("@/lib/toast", () => ({ notify: { error: (msg: string) => notifyError(msg) } }));
@@ -23,6 +27,8 @@ vi.mock("@/lib/toast", () => ({ notify: { error: (msg: string) => notifyError(ms
 afterEach(cleanup);
 beforeEach(() => {
   comments.data = undefined;
+  smart.data = undefined;
+  mutate.mockReset();
   mutateAsync.mockReset();
   notifyError.mockReset();
 });
@@ -50,10 +56,16 @@ const comment: PrReviewComment = {
   is_outdated: false,
 };
 
-function renderTab(canComment = true) {
+function renderTab(canComment = true, tabFiles: PrFile[] = files, reviews?: ReviewRecord[]) {
   return render(
     <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
-      <DiffTab prId="pr-1" filesCount={files.length} files={files} canComment={canComment} />
+      <DiffTab
+        prId="pr-1"
+        filesCount={tabFiles.length}
+        files={tabFiles}
+        reviews={reviews}
+        canComment={canComment}
+      />
     </NextIntlClientProvider>,
   );
 }
@@ -98,5 +110,178 @@ describe("DiffTab", () => {
     renderTab(false);
     fireEvent.mouseEnter(screen.getByText("const b = 2;").closest("div")!.parentElement!);
     expect(screen.queryByRole("button", { name: "Add a comment on this line" })).not.toBeInTheDocument();
+  });
+});
+
+// ---- Smart Diff: role groups + inline findings ----
+const patch = "@@ -1,1 +1,3 @@\n const a = 1;\n+const b = 2;\n+const c = 3;";
+const mk = (path: string, additions = 2): PrFile => ({ path, additions, deletions: 0, patch });
+const smartFiles: PrFile[] = [
+  mk("pnpm-lock.yaml"),
+  mk("README.md"),
+  mk("src/index.ts"),
+  mk("src/engine.test.ts"),
+  mk("src/engine.ts"),
+];
+const entry = (path: string) => ({ path, additions: 2, deletions: 0, finding_lines: [] as number[] });
+const smartResponse: SmartDiff = {
+  groups: [
+    { role: "core", files: [entry("src/engine.ts")] },
+    { role: "tests", files: [entry("src/engine.test.ts")] },
+    { role: "wiring", files: [entry("src/index.ts")] },
+    { role: "docs", files: [entry("README.md")] },
+    { role: "boilerplate", files: [entry("pnpm-lock.yaml")] },
+  ],
+  split_suggestion: { too_big: false, total_lines: 10, proposed_splits: [] },
+};
+const finding = (over: Partial<FindingRecord> = {}): FindingRecord => ({
+  id: "f1",
+  severity: "CRITICAL",
+  category: "bug",
+  title: "Hardcoded secret",
+  file: "src/engine.ts",
+  start_line: 2,
+  end_line: 2,
+  rationale: "The key must not be committed.",
+  suggestion: "Read it from the environment.",
+  confidence: 0.9,
+  review_id: "r1",
+  accepted_at: null,
+  dismissed_at: null,
+  ...over,
+});
+const reviewOf = (findings: FindingRecord[]): ReviewRecord => ({
+  id: "r1",
+  pr_id: "pr-1",
+  agent_id: "a1",
+  run_id: "run-1",
+  kind: "review",
+  verdict: null,
+  summary: null,
+  score: null,
+  model: null,
+  created_at: "2026-11-29T10:00:00Z",
+  findings,
+});
+const groupOrder = () =>
+  Array.from(document.querySelectorAll('[data-testid^="group-"]'))
+    .map((el) => el.getAttribute("data-testid"))
+    .filter((id) => id !== "group-finding-count");
+
+describe("DiffTab smart diff", () => {
+  beforeEach(() => {
+    smart.data = smartResponse;
+  });
+
+  it("renders the five groups in role order with file counts; docs and boilerplate start collapsed", () => {
+    renderTab(true, smartFiles);
+    expect(groupOrder()).toEqual(["group-core", "group-tests", "group-wiring", "group-docs", "group-boilerplate"]);
+    expect(screen.getByText("Core logic")).toBeInTheDocument();
+    expect(screen.getAllByText("1 files")).toHaveLength(5);
+    expect(screen.getByText("src/engine.ts")).toBeInTheDocument();
+    expect(screen.queryByText("README.md")).not.toBeInTheDocument();
+    expect(screen.queryByText("pnpm-lock.yaml")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Boilerplate/ }));
+    expect(screen.getByText("pnpm-lock.yaml")).toBeInTheDocument();
+  });
+
+  it("shows the totals header and the 'review not run yet' empty state without counters", () => {
+    renderTab(true, smartFiles, []);
+    expect(screen.getByText(/5 files ·/)).toBeInTheDocument();
+    expect(screen.getByText(/Review not run yet/)).toBeInTheDocument();
+    expect(screen.queryByTestId("group-finding-count")).not.toBeInTheDocument();
+  });
+
+  it("shows the group counter, the file dot and the card under the right line with a blocker label", () => {
+    renderTab(true, smartFiles, [reviewOf([finding()])]);
+    expect(screen.queryByText(/Review not run yet/)).not.toBeInTheDocument();
+    expect(screen.getByTestId("group-finding-count")).toHaveTextContent("● 1");
+    expect(screen.getAllByTestId("file-findings-dot")).toHaveLength(1);
+    expect(screen.getByText("Hardcoded secret")).toBeInTheDocument();
+    expect(screen.getByText("The key must not be committed.")).toBeInTheDocument();
+    expect(screen.getByText("blocker")).toBeInTheDocument();
+    const row = within(screen.getByTestId("group-core")).getByText("const b = 2;").closest("[data-severity]");
+    expect(row).toHaveAttribute("data-severity", "CRITICAL");
+    // card sits right after the finding's line, before the next line
+    const next = row!.nextElementSibling as HTMLElement;
+    expect(next).toHaveTextContent("Hardcoded secret");
+  });
+
+  it("puts a finding whose line is not in the patch into an 'outside the diff' block", () => {
+    renderTab(true, smartFiles, [reviewOf([finding({ start_line: 99, end_line: 99 })])]);
+    const block = screen.getByTestId("findings-outside-diff");
+    expect(block).toHaveTextContent("1 finding outside the diff");
+    expect(block).toHaveTextContent("Hardcoded secret");
+    expect(screen.queryByText("blocker")).not.toBeInTheDocument();
+  });
+
+  it("hides findings with the shared toggle", () => {
+    renderTab(true, smartFiles, [reviewOf([finding()])]);
+    fireEvent.click(screen.getByRole("button", { name: "Hide comments & findings (1)" }));
+    expect(screen.queryByText("Hardcoded secret")).not.toBeInTheDocument();
+    expect(screen.queryByText("blocker")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show comments & findings (1)" }));
+    expect(screen.getByText("Hardcoded secret")).toBeInTheDocument();
+  });
+
+  it("Accept calls the finding action with the finding id and PR id", () => {
+    renderTab(true, smartFiles, [reviewOf([finding()])]);
+    fireEvent.click(screen.getByRole("button", { name: /Accept/ }));
+    expect(mutate).toHaveBeenCalledWith({ findingId: "f1", action: "accept", prId: "pr-1" });
+  });
+
+  it("Dismiss calls the finding action with action 'dismiss'", () => {
+    renderTab(true, smartFiles, [reviewOf([finding()])]);
+    fireEvent.click(screen.getByRole("button", { name: /Dismiss/ }));
+    expect(mutate).toHaveBeenCalledWith({ findingId: "f1", action: "dismiss", prId: "pr-1" });
+  });
+
+  it("clicking the finding card header collapses it", () => {
+    renderTab(true, smartFiles, [reviewOf([finding()])]);
+    expect(screen.getByText("The key must not be committed.")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Hardcoded secret"));
+    expect(screen.queryByText("The key must not be committed.")).not.toBeInTheDocument();
+  });
+
+  it("group headers are sticky", () => {
+    renderTab(true, smartFiles);
+    const header = within(screen.getByTestId("group-core")).getByRole("button", { name: /Core logic/ });
+    expect(header.style.position).toBe("sticky");
+  });
+
+  it("renders the reviewer-ordered label and coloured totals", () => {
+    renderTab(true, smartFiles);
+    expect(screen.getByText("Reviewer-ordered diff")).toBeInTheDocument();
+    expect(screen.getByText("+10").style.color).toBe("var(--code-add-text)");
+    expect(screen.getAllByText("−0")[0]!.style.color).toBe("var(--code-del-text)");
+  });
+
+  it("uses only the newest review per agent and keeps null-agent reviews separate", () => {
+    const old = { ...reviewOf([finding({ id: "old", title: "Old finding" })]), id: "r-old", created_at: "2026-11-29T09:00:00Z" };
+    const fresh = { ...reviewOf([]), id: "r-new", created_at: "2026-11-29T10:00:00Z" };
+    const anon = {
+      ...reviewOf([finding({ id: "anon", title: "Anon finding", start_line: 3, end_line: 3 })]),
+      id: "r-anon",
+      agent_id: null,
+      created_at: "2026-11-29T08:00:00Z",
+    };
+    renderTab(true, smartFiles, [old, fresh, anon]);
+    expect(screen.queryByText("Old finding")).not.toBeInTheDocument();
+    expect(screen.getByText("Anon finding")).toBeInTheDocument();
+  });
+
+  it("excludes dismissed findings from counters, dot and label but keeps the card", () => {
+    renderTab(true, smartFiles, [reviewOf([finding({ dismissed_at: "2026-11-29T11:00:00Z" })])]);
+    expect(screen.queryByTestId("group-finding-count")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("file-findings-dot")).not.toBeInTheDocument();
+    expect(screen.queryByText("blocker")).not.toBeInTheDocument();
+  });
+
+  it("Original order restores the GitHub file order without groups", () => {
+    renderTab(true, smartFiles);
+    fireEvent.click(screen.getByRole("button", { name: "Original order" }));
+    expect(groupOrder()).toEqual([]);
+    const paths = screen.getAllByText(/\.(ts|md|yaml)$/).map((el) => el.textContent);
+    expect(paths).toEqual(smartFiles.map((f) => f.path));
   });
 });

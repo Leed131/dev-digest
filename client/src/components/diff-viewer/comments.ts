@@ -1,7 +1,8 @@
 /* Inline-comment support for the DiffViewer (Files changed tab).
    Pure helpers + the API shape the viewer needs; React bits live in
    DiffComments.tsx. Comments are GitHub PR review comments, proxied live. */
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import type { FindingRecord } from "@devdigest/shared";
 import type { PrReviewComment } from "../../lib/types";
 import type { Line } from "./helpers";
 
@@ -19,6 +20,16 @@ export interface DiffCommentApi {
     body: string;
     in_reply_to?: number;
   }) => Promise<unknown>;
+}
+
+/** What the viewer needs to render agent findings inline (Smart Diff). */
+export interface DiffFindingApi {
+  /** Findings of the whole PR (the viewer filters by file). */
+  findings: FindingRecord[];
+  /** Hidden together with GitHub comments by the same toggle. */
+  show: boolean;
+  /** Route-private card injected by the caller (the viewer never imports it). */
+  renderFinding: (f: FindingRecord) => ReactNode;
 }
 
 /** One review-comment thread anchored to a diff line (or outdated). */
@@ -105,6 +116,46 @@ export function partitionThreads(
   return { matched, outdated };
 }
 
+/** Severity order, highest first. */
+const SEVERITY_RANK: Record<string, number> = { CRITICAL: 3, WARNING: 2, SUGGESTION: 1, INFO: 0 };
+
+/** A finding that still counts (not dismissed). */
+export const isActiveFinding = (f: FindingRecord): boolean => !f.dismissed_at;
+
+/**
+ * Split findings into those anchored to a rendered line (`RIGHT:<start_line>`)
+ * and "outside the diff" ones, so nothing is silently dropped.
+ */
+export function partitionFindings(
+  findings: FindingRecord[],
+  renderedKeys: Set<string>,
+): { matched: Map<string, FindingRecord[]>; unanchored: FindingRecord[] } {
+  const matched = new Map<string, FindingRecord[]>();
+  const unanchored: FindingRecord[] = [];
+  for (const f of findings) {
+    const key = `RIGHT:${f.start_line}`;
+    if (renderedKeys.has(key)) {
+      const list = matched.get(key) ?? [];
+      list.push(f);
+      matched.set(key, list);
+    } else {
+      unanchored.push(f);
+    }
+  }
+  return { matched, unanchored };
+}
+
+/** Highest severity of the ACTIVE findings covering new-file line `lineNo`, or null. */
+export function severityForLine(findings: FindingRecord[], lineNo: number | null | undefined): string | null {
+  if (lineNo == null) return null;
+  let best: string | null = null;
+  for (const f of findings) {
+    if (!isActiveFinding(f) || lineNo < f.start_line || lineNo > Math.max(f.start_line, f.end_line)) continue;
+    if (best === null || (SEVERITY_RANK[f.severity] ?? -1) > (SEVERITY_RANK[best] ?? -1)) best = f.severity;
+  }
+  return best;
+}
+
 // ---- styles (layout only; cards/inputs/buttons reuse @devdigest/ui) ----
 export const cs = {
   rowWrap: { position: "relative" } satisfies CSSProperties,
@@ -162,6 +213,31 @@ export const cs = {
     display: "flex",
     flexDirection: "column",
     gap: 8,
+  } satisfies CSSProperties,
+  findingRail: {
+    margin: "6px 14px 8px 58px",
+    display: "flex",
+    flexDirection: "column",
+    gap: 8,
+  } satisfies CSSProperties,
+  sevLabel: {
+    flexShrink: 0,
+    alignSelf: "center",
+    fontSize: 11,
+    fontWeight: 600,
+    padding: "0 7px",
+    marginRight: 10,
+    borderRadius: 999,
+    lineHeight: "16px",
+    border: "1px solid currentColor",
+  } satisfies CSSProperties,
+  dot: {
+    display: "inline-block",
+    width: 7,
+    height: 7,
+    borderRadius: "50%",
+    background: "var(--crit)",
+    flexShrink: 0,
   } satisfies CSSProperties,
   outdatedTitle: {
     fontSize: 11,
