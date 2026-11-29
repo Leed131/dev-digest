@@ -26,6 +26,12 @@ export const MAX_HEADERS_PER_FILE = 20;
 export const MAX_HEADERS_TOTAL = 300;
 /** Hard cap per source text, a second line of defence behind the caller's cap. */
 const MAX_SOURCE_CHARS = 4000;
+const MAX_REF_CHARS = 120;
+
+/** Author-derived refs reach headings and labels outside `<untrusted>`: keep plain characters only. */
+export function safeRef(ref: string): string {
+  return ref.replace(/[^A-Za-z0-9._/#:-]/g, '_').slice(0, MAX_REF_CHARS);
+}
 /** Without any real context (body or a readable source) the model cannot be sure. */
 export const NO_CONTEXT_CONFIDENCE_CAP = 0.4;
 export const FALLBACK_CONFIDENCE = 0.1;
@@ -141,7 +147,7 @@ function sourceBlock(s: IntentSourceInput): string {
   const usable = (s.status === 'ok' || s.status === 'truncated') && s.text && s.text.trim().length > 0;
   const text = usable ? s.text!.slice(0, MAX_SOURCE_CHARS) : '';
   return wrapUntrusted(
-    `source:${s.kind}:${s.ref}`,
+    `source:${s.kind}:${safeRef(s.ref)}`,
     usable ? text : `(${s.status === 'ok' ? 'unavailable' : s.status}: content not available)`,
   );
 }
@@ -162,7 +168,7 @@ export function buildIntentPrompt(
   const titleSection = `## Pull request title\n${wrapUntrusted('pr-title', title || '(empty)')}`;
   const bodySection = `## Pull request description\n${wrapUntrusted('pr-description', body || '(empty)')}`;
   const sourceSections = input.sources.map(
-    (s) => `## Linked source (${s.kind} ${s.ref}, ${s.status})\n${sourceBlock(s)}`,
+    (s) => `## Linked source (${s.kind} ${safeRef(s.ref)}, ${s.status})\n${sourceBlock(s)}`,
   );
   const filesSection = `## Changed files and hunk ranges (no code)\n${wrapUntrusted(
     'file-outline',
@@ -222,8 +228,8 @@ export function finalizeIntent(
     if (s.status === 'ok') continue;
     const note =
       s.status === 'truncated'
-        ? `Source ${s.ref} was truncated`
-        : `Source ${s.ref} could not be read (${s.status})`;
+        ? `Source ${safeRef(s.ref)} was truncated`
+        : `Source ${safeRef(s.ref)} could not be read (${s.status})`;
     if (!missing.includes(note)) missing.push(note);
   }
   const hasContext =
@@ -264,7 +270,7 @@ export async function classifyIntent(input: ClassifyIntentInput): Promise<Classi
   } catch (e) {
     const missing = ['Intent classifier failed; scope is unknown'];
     for (const s of prompt.sources) {
-      if (s.status !== 'ok') missing.push(`Source ${s.ref} could not be read (${s.status})`);
+      if (s.status !== 'ok') missing.push(`Source ${safeRef(s.ref)} could not be read (${s.status})`);
     }
     return {
       intent: {

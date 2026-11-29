@@ -7,8 +7,8 @@ import type { AgentRow } from '../../db/rows.js';
 import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './repository.js';
 import { REVIEW_STRATEGY } from './constants.js';
 import { formatSkillBlock, formatUsd, prMeta, taskLine } from './helpers.js';
-import { loadDiff } from './diff-loader.js';
-import type { IntentForReview } from '../intent/service.js';
+import { loadDiff } from '../_shared/diff-loader.js';
+import type { IntentForReview } from '../intent/types.js';
 
 /** Thrown by a run when the user cancels it mid-flight (between map files). */
 export class RunCancelledError extends Error {

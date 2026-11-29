@@ -75,3 +75,10 @@ Migration `0013`: add-only columns on `pr_intent` and `findings.scope`.
   and listed in `missing_context`. Specs that exist on the fetched default branch
   at the same sha are still readable. Fetching the PR head before intent detection
   is a possible follow-up.
+
+## Deviations
+
+- **Intent card placement:** the card is rendered from `PrDetailView` above `FindingsTab`, not inside it (the `FindingsTab` test has no QueryClient).
+- **Intent repository lookups:** `intent/repository.ts` keeps its own workspace-scoped pull/repo lookups to avoid another cross-module dependency.
+- **Failed classification is not persisted:** `POST` returns 502 and no row is stored.
+- **Hunk headers:** the file outline trims hunk headers to line ranges only.

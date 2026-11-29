@@ -1,12 +1,13 @@
 import type { Container } from '../../platform/container.js';
-import type { PrIntentRecord, ReviewIntent, TraceIntent } from '@devdigest/shared';
+import type { PrIntentRecord, TraceIntent } from '@devdigest/shared';
 import { classifyIntent } from '@devdigest/reviewer-core';
 import { ExternalServiceError, NotFoundError } from '../../platform/errors.js';
 import type { PullRow } from '../../db/rows.js';
 import type * as schema from '../../db/schema.js';
 import { resolveFeatureModel } from '../settings/feature-models.js';
 // The diff loader is the one shared way to get a PR's UnifiedDiff.
-import { loadDiff } from '../reviews/diff-loader.js';
+import { loadDiff } from '../_shared/diff-loader.js';
+import type { IntentForReview } from './types.js';
 import { IntentRepository, type IntentRow } from './repository.js';
 import {
   describeSources,
@@ -23,11 +24,6 @@ type Diff = Awaited<ReturnType<typeof loadDiff>>;
 
 /** Log sink: section names, lengths, token estimates, model, refs and statuses only. */
 export type IntentLog = (msg: string, data?: unknown) => void;
-
-export interface IntentForReview {
-  intent: ReviewIntent;
-  trace: TraceIntent;
-}
 
 const formatCost = (usd: number | null) => (usd == null ? 'unknown' : `$${usd.toFixed(4)}`);
 

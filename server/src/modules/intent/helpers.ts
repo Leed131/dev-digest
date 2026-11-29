@@ -26,7 +26,14 @@ const SPEC_PATH_RE = new RegExp(
 export function isSafeSpecPath(path: string): boolean {
   if (!path || path.length > 200 || path.startsWith('/') || path.startsWith('-')) return false;
   if (!new RegExp(`\\.(?:${EXT})$`, 'i').test(path)) return false;
+  // Only plain path characters: no whitespace, control chars, quotes, <, >, backslash.
+  if (!/^[A-Za-z0-9._/-]+$/.test(path)) return false;
   return path.split('/').every((seg) => seg !== '' && seg !== '.' && seg !== '..');
+}
+
+/** Same rule as reviewer-core `safeRef`: refs in logs keep plain characters only. */
+export function safeRef(ref: string): string {
+  return ref.replace(/[^A-Za-z0-9._/#:-]/g, '_').slice(0, 120);
 }
 
 /** `origin + pathname` only: query strings and fragments can carry tokens. */
@@ -114,7 +121,7 @@ export function shortSha(sha: string | null | undefined): string {
 /** One-line source summary for the run log: refs and statuses only. */
 export function describeSources(sources: Pick<IntentSource, 'kind' | 'ref' | 'status'>[]): string {
   const list = sources.filter((s) => s.kind !== 'pr');
-  return list.length ? list.map((s) => `${s.kind} ${s.ref} ${s.status}`).join(', ') : 'none';
+  return list.length ? list.map((s) => `${s.kind} ${safeRef(s.ref)} ${s.status}`).join(', ') : 'none';
 }
 
 export function toIntentDto(row: IntentRow, currentHeadSha: string): PrIntentRecord {
