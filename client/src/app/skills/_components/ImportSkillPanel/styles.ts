@@ -3,14 +3,13 @@ import type { CSSProperties } from "react";
 export const s = {
   footer: { display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 20 } satisfies CSSProperties,
   subtitle: { fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.45, marginBottom: 14 } satisfies CSSProperties,
-  urlForm: { display: "flex", flexDirection: "column", gap: 10 } satisfies CSSProperties,
-  hint: { fontSize: 12, color: "var(--text-muted)", lineHeight: 1.45 } satisfies CSSProperties,
+  fields: { display: "flex", flexDirection: "column", gap: 18 } satisfies CSSProperties,
   drop: {
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     gap: 12,
-    padding: "40px 20px",
+    padding: "22px 20px",
     borderRadius: 10,
     border: "1.5px dashed var(--border-strong)",
     color: "var(--text-secondary)",

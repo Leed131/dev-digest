@@ -1,4 +1,25 @@
-/** Pure helpers for the import modal. */
+import type { SkillImportPreview, SkillType } from "@devdigest/shared";
+import type { SkillDraft } from "@/components/skill-form";
+
+/** Pure helpers for the import panel. */
+
+/** Type select value meaning "keep the type the file declares / we guessed". */
+export const AUTO_TYPE = "auto";
+export type TypeChoice = SkillType | typeof AUTO_TYPE;
+
+/**
+ * Editable draft from a server preview plus the user's optional overrides:
+ * a non-blank name replaces the derived one, a chosen type replaces the
+ * file's type.
+ */
+export function draftFromPreview(p: SkillImportPreview, o: { name: string; type: TypeChoice }): SkillDraft {
+  return {
+    name: o.name.trim() || p.name,
+    description: p.description,
+    type: o.type === AUTO_TYPE ? p.type : o.type,
+    body: p.body,
+  };
+}
 
 /** ArrayBuffer → base64 (chunked so large files don't blow the call stack). */
 export function toBase64(buf: ArrayBuffer): string {
