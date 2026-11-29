@@ -47,13 +47,36 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-async function upload() {
+function pick() {
   const file = new File(["zip-bytes"], "flaky-tests.zip", { type: "application/zip" });
   fireEvent.change(screen.getByTestId("skill-import-input"), { target: { files: [file] } });
+}
+
+async function upload() {
+  pick();
+  fireEvent.click(screen.getByRole("button", { name: "Import skill" }));
   await waitFor(() => expect(previewMutate).toHaveBeenCalled());
 }
 
 describe("ImportSkillPanel (from file)", () => {
+  it("needs a file before Import skill; picking one shows its name and sends nothing yet", () => {
+    renderModal();
+    expect(screen.getByRole("button", { name: "Import skill" })).toBeDisabled();
+    pick();
+    expect(screen.getByTestId("skill-import-file").textContent).toBe("flaky-tests.zip");
+    expect(previewMutate).not.toHaveBeenCalled();
+  });
+
+  it("applies the optional name and type to the preview draft", async () => {
+    renderModal();
+    fireEvent.change(screen.getByLabelText("Skill name"), { target: { value: "my-flaky" } });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "security" } });
+    await upload();
+    expect(screen.getByDisplayValue("my-flaky")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Confirm import"));
+    expect(createMutate.mock.calls[0]![0]).toMatchObject({ name: "my-flaky", type: "security" });
+  });
+
   it("sends the file as base64 for a preview and saves nothing yet", async () => {
     renderModal();
     await upload();
@@ -98,13 +121,14 @@ describe("ImportSkillPanel (from file)", () => {
 
 describe("ImportSkillPanel (from URL)", () => {
   const fetchUrl = (url: string) => {
-    fireEvent.change(screen.getByLabelText("Skill URL"), { target: { value: url } });
-    fireEvent.click(screen.getByRole("button", { name: "Fetch preview" }));
+    fireEvent.change(screen.getByLabelText("URL (https:// only)"), { target: { value: url } });
+    fireEvent.click(screen.getByRole("button", { name: "Import from URL" }));
   };
 
   it("fetches the URL server-side for a preview, then saves it disabled as imported_url", () => {
     renderModal("url");
-    expect(screen.getByRole("button", { name: "Fetch preview" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Import from URL" })).toBeDisabled();
+    expect(screen.getByLabelText("Skill name")).toBeInTheDocument();
     fetchUrl("  https://github.com/acme/s/blob/main/SKILL.md ");
     expect(urlMutate.mock.calls[0]![0]).toEqual({ url: "https://github.com/acme/s/blob/main/SKILL.md" });
     expect(createMutate).not.toHaveBeenCalled();

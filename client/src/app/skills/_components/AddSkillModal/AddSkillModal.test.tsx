@@ -39,12 +39,12 @@ describe("AddSkillModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "From file" }));
     expect(screen.getByTestId("skill-import-input")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Import from URL" }));
-    expect(screen.getByLabelText("Skill URL")).toBeInTheDocument();
+    expect(screen.getByLabelText("URL (https:// only)")).toBeInTheDocument();
     expect(screen.queryByTestId("skill-import-input")).not.toBeInTheDocument();
   });
 
   it("opens on the tab the menu picked", () => {
     renderModal("url");
-    expect(screen.getByLabelText("Skill URL")).toBeInTheDocument();
+    expect(screen.getByLabelText("URL (https:// only)")).toBeInTheDocument();
   });
 });
