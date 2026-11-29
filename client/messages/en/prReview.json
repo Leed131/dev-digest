@@ -190,10 +190,11 @@
     "postError": "Couldn't post the comment to GitHub."
   },
   "intent": {
-    "title": "PR intent",
-    "detect": "Detect intent",
+    "title": "Intent",
+    "detect": "Run Intent",
     "redetect": "Re-detect",
-    "empty": "Intent has not been derived for this PR yet. It is derived automatically when a review runs.",
+    "emptyTitle": "Intent not yet analysed",
+    "empty": "Run review agents to analyse the intent and scope of this pull request, or run the intent step on its own.",
     "confidence": "{level} confidence · {pct}%",
     "level": {
       "high": "High",
@@ -215,5 +216,22 @@
     "model": "Model: {model}",
     "cost": "cost {cost}",
     "error": "Could not derive the intent. Check the classifier model and API key in Settings."
+  },
+  "brief": {
+    "title": "PR brief",
+    "risk": {
+      "high": "High Risk",
+      "medium": "Medium Risk",
+      "low": "Low Risk",
+      "unknown": "Risk not assessed"
+    },
+    "shape": "{files, plural, one {# file} other {# files}} changed (+{additions} −{deletions})",
+    "roleCount": "{count} {role}",
+    "notReviewed": "Review not run yet",
+    "reviewed": "{count, plural, =0 {Reviewed · no open findings} one {Reviewed · # open finding} other {Reviewed · # open findings}}",
+    "refresh": "Refresh the brief (re-detect intent)"
+  },
+  "overview": {
+    "description": "Description"
   }
 }

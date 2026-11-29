@@ -1,6 +1,7 @@
 /* IntentCard — what this PR is meant to do (derived before review by a
    separate cheap model call): summary, in/out of scope, confidence, the
-   sources that were read, and what could not be determined. */
+   sources that were read, and what could not be determined. Shown on the
+   Overview tab under the "Intent" section label, so it has no title of its own. */
 "use client";
 
 import React from "react";
@@ -50,12 +51,13 @@ export function IntentCard({ prId }: { prId: string | null }) {
   if (!intent) {
     return (
       <div style={s.card} data-testid="intent-card">
-        <div style={s.head}>
-          <span style={s.title}>{t("intent.title")}</span>
-          <span style={s.spacer} />
-          {action}
-        </div>
+        <span style={s.emptyTitle}>{t("intent.emptyTitle")}</span>
         <span style={s.none}>{t("intent.empty")}</span>
+        <div>
+          <Button kind="ghost" size="sm" icon="RefreshCw" loading={detect.isPending} onClick={() => detect.mutate()}>
+            {t("intent.detect")}
+          </Button>
+        </div>
         {detect.isError && <span style={s.error}>{t("intent.error")}</span>}
       </div>
     );
@@ -68,7 +70,6 @@ export function IntentCard({ prId }: { prId: string | null }) {
   return (
     <div style={s.card} data-testid="intent-card">
       <div style={s.head}>
-        <span style={s.title}>{t("intent.title")}</span>
         <Badge color={colors.color} bg={colors.bg}>
           {t("intent.confidence", { level: t(`intent.level.${level}`), pct: Math.round(intent.confidence * 100) })}
         </Badge>

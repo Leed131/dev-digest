@@ -2,7 +2,6 @@ import type { CSSProperties } from "react";
 
 export const s = {
   card: {
-    marginBottom: 18,
     padding: "14px 16px",
     borderRadius: 8,
     border: "1px solid var(--border-strong)",
@@ -12,7 +11,7 @@ export const s = {
     gap: 10,
   } satisfies CSSProperties,
   head: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" } satisfies CSSProperties,
-  title: { fontSize: 14, fontWeight: 700, color: "var(--text-primary)" } satisfies CSSProperties,
+  emptyTitle: { fontSize: 14, fontWeight: 600, color: "var(--text-secondary)" } satisfies CSSProperties,
   spacer: { flex: 1 } satisfies CSSProperties,
   summary: { fontSize: 13.5, color: "var(--text-primary)", lineHeight: 1.5, margin: 0 } satisfies CSSProperties,
   cols: { display: "flex", gap: 24, flexWrap: "wrap" } satisfies CSSProperties,
