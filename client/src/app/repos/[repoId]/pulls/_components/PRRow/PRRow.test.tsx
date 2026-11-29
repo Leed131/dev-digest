@@ -136,7 +136,8 @@ describe("PRRow FINDINGS column", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     fireEvent.click(screen.getAllByTestId("timeline-finding")[1]!);
     expect(push).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith("/repos/repo-1/pulls/42?tab=findings");
+    // deep link: the clicked finding (f1, the WARNING) opens on the PR page
+    expect(push).toHaveBeenCalledWith("/repos/repo-1/pulls/42?tab=findings&finding=f1");
   });
 
   it("scrolling inside the list keeps it open; scrolling the page closes it", () => {

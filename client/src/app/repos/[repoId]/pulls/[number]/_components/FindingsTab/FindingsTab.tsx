@@ -25,6 +25,8 @@ interface FindingsTabProps {
   onOpenTrace: (id: string) => void;
   onDelete: (id: string) => void;
   onRunDone: () => void;
+  /** Finding to open on arrival (`?finding=<id>` deep link from the PR list). */
+  focusFindingId?: string | null;
 }
 
 export function FindingsTab({
@@ -41,6 +43,7 @@ export function FindingsTab({
   onOpenTrace,
   onDelete,
   onRunDone,
+  focusFindingId = null,
 }: FindingsTabProps) {
   const t = useTranslations("prReview");
   // Timeline rows show per-severity icons + a hover list, from the reviews already loaded.
@@ -77,10 +80,21 @@ export function FindingsTab({
   // Timeline → Review-runs navigation: clicking an agent name in the timeline
   // opens + scrolls to that run's accordion below. The nonce re-triggers the
   // scroll even when the same run is clicked twice.
-  const [target, setTarget] = React.useState<{ runId: string; n: number } | null>(null);
-  const handleGoToReview = useCallback((runId: string) => {
-    setTarget((p) => ({ runId, n: (p?.n ?? 0) + 1 }));
+  const [target, setTarget] = React.useState<{ runId: string; findingId?: string; n: number } | null>(null);
+  const handleGoToReview = useCallback((runId: string, findingId?: string) => {
+    setTarget((p) => ({ runId, findingId, n: (p?.n ?? 0) + 1 }));
   }, []);
+
+  // Deep link: once the reviews are loaded, open the run that holds the
+  // requested finding (once per id, so later clicks are not overridden).
+  const appliedFinding = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!focusFindingId || appliedFinding.current === focusFindingId) return;
+    const run = runs.find((r) => r.findings.some((f) => f.id === focusFindingId));
+    if (!run?.run_id) return;
+    appliedFinding.current = focusFindingId;
+    handleGoToReview(run.run_id, focusFindingId);
+  }, [focusFindingId, runs, handleGoToReview]);
 
   return (
     <section>
@@ -173,6 +187,7 @@ export function FindingsTab({
             repoFullName={repoFullName}
             headSha={headSha}
             targetRunId={target?.runId ?? null}
+            targetFindingId={target?.findingId ?? null}
             targetNonce={target?.n ?? 0}
           />
         ))

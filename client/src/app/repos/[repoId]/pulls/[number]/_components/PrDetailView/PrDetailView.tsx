@@ -145,6 +145,7 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: strin
             onOpenTrace={(id) => setParam("trace", id)}
             onDelete={handleDelete}
             onRunDone={refreshRuns}
+            focusFindingId={search.get("finding")}
           />
         )}
 

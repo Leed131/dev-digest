@@ -102,7 +102,8 @@ export function RunHistory({
   /** Open the trace + log drawer for a run (the logs icon). */
   onOpenTrace: (runId: string) => void;
   /** Jump to this run's inline review accordion below (clicking the agent name). */
-  onGoToReview?: (runId: string) => void;
+  /** Open + scroll to a run's review; with a finding id, also open that finding. */
+  onGoToReview?: (runId: string, findingId?: string) => void;
   onDelete?: (runId: string) => void;
 }) {
   const t = useTranslations("prReview");
@@ -197,7 +198,7 @@ export function RunHistory({
               {settled && (findingsByRun?.[r.run_id]?.length ?? 0) > 0 ? (
                 <RunFindingsSummary
                   findings={findingsByRun![r.run_id]!}
-                  onOpen={onGoToReview ? () => onGoToReview(r.run_id) : undefined}
+                  onOpen={onGoToReview ? (findingId) => onGoToReview(r.run_id, findingId) : undefined}
                 />
               ) : settled && (
                 <div style={{ fontSize: 12, color: "var(--text-muted)" }}>

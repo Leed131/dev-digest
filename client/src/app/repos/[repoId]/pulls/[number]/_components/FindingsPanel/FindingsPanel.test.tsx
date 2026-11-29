@@ -149,3 +149,28 @@ describe("FindingsPanel severity counters", () => {
     expect(cardTitles()).toHaveLength(3);
   });
 });
+
+describe("FindingsPanel deep link (?finding=<id>)", () => {
+  it("focuses, expands and scrolls to the target finding, clearing filters that hide it", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const list = [
+      finding("a", "CRITICAL", 0.95, { rationale: "Rationale A" }),
+      finding("b", "SUGGESTION", 0.3, { rationale: "Rationale B" }),
+    ];
+    const { rerender } = renderWithIntl(<FindingsPanel findings={list} prId="pr1" />);
+    // hide the target first: low-confidence filter on
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.queryByText("SUGGESTION b")).toBeNull();
+
+    rerender(
+      <NextIntlClientProvider locale="en" messages={{ prReview: messages }}>
+        <FindingsPanel findings={list} prId="pr1" focusFindingId="b" focusNonce={1} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText("SUGGESTION b")).toBeInTheDocument(); // filter cleared
+    expect(screen.getByText("Rationale B")).toBeInTheDocument(); // card expanded
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    expect(scroll).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+  });
+});

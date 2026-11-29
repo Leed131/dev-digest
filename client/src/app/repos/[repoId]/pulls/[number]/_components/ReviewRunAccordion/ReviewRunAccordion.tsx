@@ -32,6 +32,7 @@ export function ReviewRunAccordion({
   repoFullName,
   headSha,
   targetRunId = null,
+  targetFindingId = null,
   targetNonce = 0,
 }: {
   review: ReviewRecord;
@@ -42,16 +43,19 @@ export function ReviewRunAccordion({
   /** When this matches review.run_id, the accordion opens and scrolls into view
    *  (driven from the Timeline: clicking an agent name navigates here). */
   targetRunId?: string | null;
+  /** With targetRunId: the finding to open and scroll to inside this run. */
+  targetFindingId?: string | null;
   targetNonce?: number;
 }) {
   const t = useTranslations("prReview");
   const [open, setOpen] = React.useState(defaultOpen);
   const rootRef = React.useRef<HTMLDivElement | null>(null);
+  const isTarget = !!review.run_id && review.run_id === targetRunId;
   React.useEffect(() => {
-    if (review.run_id && review.run_id === targetRunId) {
-      setOpen(true);
-      rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    if (!isTarget) return;
+    setOpen(true);
+    // A finding target is scrolled to by FindingsPanel (it mounts after this).
+    if (!targetFindingId) rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetRunId, targetNonce, review.run_id]);
   const del = useDeleteReview(prId);
@@ -163,6 +167,8 @@ export function ReviewRunAccordion({
           <FindingsPanel
             findings={findings}
             prId={prId}
+            focusFindingId={isTarget ? targetFindingId : null}
+            focusNonce={targetNonce}
             repoFullName={repoFullName}
             headSha={headSha}
           />
