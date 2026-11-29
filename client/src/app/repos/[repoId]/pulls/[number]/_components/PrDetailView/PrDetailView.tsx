@@ -161,7 +161,6 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: strin
         {tab === "diff" && (
           <DiffTab
             prId={prId}
-            filesCount={pr.files_count}
             files={pr.files}
             reviews={runs}
             canComment={pr.status === "open"}

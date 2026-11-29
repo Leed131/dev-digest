@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
 
 export const s = {
-  wrap: { display: "flex", alignItems: "center", gap: 12, margin: "4px 0 12px" } satisfies CSSProperties,
+  wrap: { display: "flex", flexDirection: "column", gap: 10, margin: "4px 0 14px" } satisfies CSSProperties,
+  row: { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" } satisfies CSSProperties,
   label: {
     display: "inline-flex",
     alignItems: "center",
@@ -15,7 +16,7 @@ export const s = {
   totals: { fontSize: 13, color: "var(--text-secondary)" } satisfies CSSProperties,
   add: { color: "var(--code-add-text)" } satisfies CSSProperties,
   del: { color: "var(--code-del-text)" } satisfies CSSProperties,
-  empty: { fontSize: 12.5, color: "var(--text-muted)" } satisfies CSSProperties,
+  empty: { fontSize: 12, color: "var(--text-muted)", opacity: 0.8 } satisfies CSSProperties,
   spacer: { flex: 1 } satisfies CSSProperties,
   toggle: {
     display: "inline-flex",

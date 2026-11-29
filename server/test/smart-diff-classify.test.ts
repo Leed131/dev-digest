@@ -12,6 +12,10 @@ describe('classifyFile', () => {
     // boilerplate
     ['pnpm-lock.yaml', 'boilerplate'],
     ['client/package-lock.json', 'boilerplate'],
+    // manifests: pinned decision, package.json is boilerplate (design)
+    ['package.json', 'boilerplate'],
+    ['server/package.json', 'boilerplate'],
+    ['src/package.json.ts', 'core'],
     ['yarn.lock', 'boilerplate'],
     ['Cargo.lock', 'boilerplate'],
     ['client/dist/a.js', 'boilerplate'],
@@ -47,7 +51,6 @@ describe('classifyFile', () => {
     ['src/config.ts', 'core'],
     ['server/src/modules/pulls/service.ts', 'core'],
     ['src/reindex.ts', 'core'],
-    ['package.json', 'core'],
     // normalisation
     ['./src/config.ts', 'core'],
     ['client\\dist\\a.js', 'boilerplate'],
