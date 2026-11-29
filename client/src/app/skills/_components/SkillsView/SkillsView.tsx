@@ -7,8 +7,10 @@ import React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button, Dropdown, EmptyState, ErrorState, Icon, Skeleton } from "@devdigest/ui";
+import type { Skill } from "@devdigest/shared";
 import { AppShell } from "@/components/app-shell";
-import { useSkills, useUpdateSkill } from "@/lib/hooks/skills";
+import { useToast } from "@/lib/toast";
+import { useDeleteSkill, useSkills, useUpdateSkill } from "@/lib/hooks/skills";
 import { SkillCard } from "../SkillCard";
 import { SkillEditor } from "../SkillEditor";
 import { CreateSkillModal } from "../CreateSkillModal";
@@ -22,6 +24,8 @@ export function SkillsView() {
   const search = useSearchParams();
   const { data: skills, isLoading, isError, refetch } = useSkills();
   const update = useUpdateSkill();
+  const del = useDeleteSkill();
+  const toast = useToast();
   const [q, setQ] = React.useState("");
   const [modal, setModal] = React.useState<"create" | "import" | null>(null);
 
@@ -29,6 +33,16 @@ export function SkillsView() {
   const select = (id: string | null) => router.replace(id ? `/skills?id=${id}` : "/skills");
   const list = filterSkills(skills ?? [], q);
   const selected = (skills ?? []).find((sk) => sk.id === selectedId) ?? null;
+
+  const remove = (sk: Skill) => {
+    if (!window.confirm(t("editor.deleteConfirm", { name: sk.name }))) return;
+    del.mutate(sk.id, {
+      onSuccess: () => {
+        toast.success(t("editor.deleted"));
+        if (sk.id === selectedId) select(null);
+      },
+    });
+  };
 
   const crumb = [{ label: t("page.crumbLab") }, { label: t("page.crumbSkills"), href: "/skills" }];
 
@@ -83,6 +97,7 @@ export function SkillsView() {
                     active={sk.id === selectedId}
                     onClick={() => select(sk.id)}
                     onToggle={(enabled) => update.mutate({ id: sk.id, patch: { enabled } })}
+                    onDelete={() => remove(sk)}
                   />
                 ))}
           </div>

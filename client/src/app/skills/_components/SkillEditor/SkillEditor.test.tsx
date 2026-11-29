@@ -42,7 +42,8 @@ describe("SkillEditor", () => {
     renderEditor();
     expect(screen.getByDisplayValue("test-coverage-gaps")).toBeInTheDocument();
     expect(screen.getByText(/The description is the skill's interface/)).toBeInTheDocument();
-    expect(screen.getByText("Save skill")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByText("Saving a changed body creates a new immutable version.")).toBeInTheDocument();
   });
 
   it("saving sends only the changed fields and announces the next version", () => {
@@ -50,7 +51,7 @@ describe("SkillEditor", () => {
     fireEvent.change(screen.getByDisplayValue(/Flag untested branches/), { target: { value: "# Coverage v4" } });
     expect(screen.getByText("Saving a changed body creates v4")).toBeInTheDocument();
     expect(screen.getByText("unsaved")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Save skill"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(updateMutate.mock.calls[0]![0]).toEqual({ id: "s1", patch: { body: "# Coverage v4" } });
   });
 

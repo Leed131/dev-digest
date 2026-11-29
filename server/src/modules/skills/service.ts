@@ -35,11 +35,12 @@ export class SkillsService {
   }
 
   async list(workspaceId: string): Promise<Skill[]> {
-    const [rows, counts] = await Promise.all([
+    const [rows, counts, usage] = await Promise.all([
       this.repo.list(workspaceId),
       this.repo.agentCounts(workspaceId),
+      this.repo.usage(workspaceId),
     ]);
-    return rows.map((r) => toSkillDto(r, counts.get(r.id) ?? 0));
+    return rows.map((r) => toSkillDto(r, counts.get(r.id) ?? 0, usage.get(r.id)));
   }
 
   async get(workspaceId: string, id: string): Promise<Skill | undefined> {

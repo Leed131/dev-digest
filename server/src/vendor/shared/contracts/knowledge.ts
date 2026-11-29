@@ -131,6 +131,10 @@ export const Skill = z.object({
   evidence_files: z.array(z.string()).nullish(),
   /** How many agents have this skill attached AND enabled (list view). */
   agents_count: z.number().int().nullish(),
+  /** Share (0..1) of the workspace's completed review runs that loaded this skill. */
+  pull_freq: z.number().nullish(),
+  /** Share (0..1) of findings from those runs that were accepted. */
+  accept_rate: z.number().nullish(),
 });
 export type Skill = z.infer<typeof Skill>;
 

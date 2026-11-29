@@ -3,7 +3,13 @@ import type { SkillRow } from '../../db/rows.js';
 
 /** Pure helpers for the skills module (row → DTO, version rule). */
 
-export function toSkillDto(row: SkillRow, agentsCount?: number): Skill {
+/** Usage of one skill across the workspace's completed review runs. */
+export interface SkillUsage {
+  pullFreq: number;
+  acceptRate: number;
+}
+
+export function toSkillDto(row: SkillRow, agentsCount?: number, usage?: SkillUsage): Skill {
   return {
     id: row.id,
     name: row.name,
@@ -15,10 +21,17 @@ export function toSkillDto(row: SkillRow, agentsCount?: number): Skill {
     version: row.version,
     evidence_files: row.evidenceFiles ?? null,
     agents_count: agentsCount ?? 0,
+    pull_freq: usage?.pullFreq ?? 0,
+    accept_rate: usage?.acceptRate ?? 0,
   };
 }
 
 /** Whether a patch changes the body (→ new immutable version). */
 export function bodyChanged(row: SkillRow, body: string | undefined): boolean {
   return body !== undefined && body !== row.body;
+}
+
+/** Safe ratio: 0 when there is nothing to divide by. */
+export function ratio(part: number, whole: number): number {
+  return whole > 0 ? part / whole : 0;
 }
