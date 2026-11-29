@@ -98,6 +98,7 @@ flowchart TB
 | `REPO_INTEL_ENABLED` | `true` | repo skeleton + callers in the prompt; `false` → ripgrep-only |
 | `DEVDIGEST_CLONE_DIR` | `./clones` | imported-repo checkouts (git-ignored) |
 | `LOG_LEVEL` | `info` (`silent` in test) | pino level |
+| `DEVDIGEST_PROMPT_LOG` | `summary` | `prompt.assembled` log event per prompt build: `off` / `summary` (section names, sources, chars, token estimates, model, provider, correlation ids) / `verbose` (adds a redacted 200-char preview of system/skill sections; ignored when `NODE_ENV=production` or `API_HOST` is not loopback). pino only — never in the Live Log, SSE or run trace; never PR text, linked sources, specs, diff or keys |
 | `NODE_ENV` | `development` | `test` → silent logs + global rate-limit disabled |
 
 Secrets (API keys, `GITHUB_TOKEN`) are **not** part of `AppConfig` — they go

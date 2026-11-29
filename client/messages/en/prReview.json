@@ -9,7 +9,9 @@
     "replyToAuthor": "Reply to author",
     "replyPlaceholder": "Reply to the author about this finding…",
     "sendReply": "Send reply",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "outOfScope": "Out of scope",
+    "outOfScopeHint": "Outside what this PR is meant to change (per the PR intent)"
   },
   "trifecta": {
     "lethal": "LETHAL TRIFECTA — ALL 3 PRESENT",
@@ -172,5 +174,32 @@
     "showComments": "Show comments ({count})",
     "hideComments": "Hide comments ({count})",
     "postError": "Couldn't post the comment to GitHub."
+  },
+  "intent": {
+    "title": "PR intent",
+    "detect": "Detect intent",
+    "redetect": "Re-detect",
+    "empty": "Intent has not been derived for this PR yet. It is derived automatically when a review runs.",
+    "confidence": "{level} confidence · {pct}%",
+    "level": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "stale": "Stale: PR updated",
+    "inScope": "In scope",
+    "outOfScope": "Out of scope",
+    "noneStated": "None stated",
+    "sources": "Sources",
+    "status": {
+      "ok": "read",
+      "unavailable": "unavailable",
+      "not_allowed": "not allowed",
+      "truncated": "truncated"
+    },
+    "missingContext": "Missing context",
+    "model": "Model: {model}",
+    "cost": "cost {cost}",
+    "error": "Could not derive the intent. Check the classifier model and API key in Settings."
   }
 }

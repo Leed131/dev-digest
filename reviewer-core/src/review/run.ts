@@ -3,12 +3,15 @@ import type {
   LLMProvider,
   PromptAssembly,
   Review,
+  ReviewIntent,
   RunEventKind,
   UnifiedDiff,
 } from '@devdigest/shared';
 import { Review as ReviewSchema } from '@devdigest/shared';
 import { assemblePrompt } from '../prompt.js';
+import type { PromptSection } from '../prompt-sections.js';
 import { groundFindings, groundingSummary } from '../grounding.js';
+import { applyIntentScope } from './scope.js';
 import { reduceReviews, scoreFromFindings, sliceDiff, verdictFromFindings } from './reduce.js';
 
 /**
@@ -76,6 +79,11 @@ export interface ReviewInput {
   /** PR author login (untrusted — author-controlled; delimiter-wrapped in the prompt). */
   prAuthor?: string;
   /**
+   * Derived PR intent (separate classifier call, done by the caller). Injected
+   * into the prompt and used to filter out-of-scope findings after grounding.
+   */
+  intent?: ReviewIntent;
+  /**
    * TRUSTED task framing line, e.g. "Review pull request #482 …". Must not
    * contain author-controlled text — pass the title/author via `prTitle` /
    * `prAuthor` instead.
@@ -90,6 +98,14 @@ export interface ReviewInput {
    * review group into one session in the OpenRouter dashboard.
    */
   sessionId?: string;
+  /**
+   * Prompt-assembly observer, called once per chunk right before its LLM call.
+   * Receives section METADATA only (names, sources, sizes), never prompt text
+   * — except capped previews of trusted sections when `promptPreviewChars > 0`.
+   */
+  onPrompt?: (p: { chunk: string; sections: PromptSection[]; totalTokens: number }) => void;
+  /** Preview length for system / skill sections in `onPrompt` (default 0 = none). */
+  promptPreviewChars?: number;
   /** Progress sink. */
   onEvent?: (e: ReviewEvent) => void;
   /**
@@ -107,6 +123,8 @@ export interface ReviewOutcome {
   grounding: string;
   /** Findings dropped by grounding, with reasons (for logs / "never go silent"). */
   dropped: { finding: Finding; reason: string }[];
+  /** Findings removed by the intent scope filter (empty without a confident intent). */
+  scopeDropped: { finding: Finding; reason: string }[];
   /** Which path ran. */
   mode: ReviewMode;
   /** Prompt assembly (for the run trace). Single-pass: the one call; map-reduce: the whole-diff assembly. */
@@ -145,7 +163,9 @@ export async function reviewPullRequest(input: ReviewInput): Promise<ReviewOutco
     prDescription: input.prDescription,
     prTitle: input.prTitle,
     prAuthor: input.prAuthor,
+    intent: input.intent,
     task: input.task,
+    previewChars: input.promptPreviewChars ?? 0,
   };
 
   // Whole-diff assembly is the trace default; overwritten below for single-pass.
@@ -181,6 +201,11 @@ export async function reviewPullRequest(input: ReviewInput): Promise<ReviewOutco
     );
     const a = assemblePrompt({ ...promptParts, diff: chunk.diffText });
     if (mode === 'single-pass') assembly = a.assembly;
+    input.onPrompt?.({
+      chunk: chunk.label,
+      sections: a.sections,
+      totalTokens: a.sections.reduce((n, x) => n + x.tokens, 0),
+    });
     const res = await input.llm.completeStructured<Review>({
       model: input.model,
       schema: ReviewSchema,
@@ -208,18 +233,25 @@ export async function reviewPullRequest(input: ReviewInput): Promise<ReviewOutco
   for (const d of ground.dropped) {
     emit('info', `grounding dropped "${d.finding.title}": ${d.reason}`);
   }
+  // Intent scope filter (fail open without a confident intent), after grounding
+  // and before scoring so score/verdict reflect what the user will see.
+  const scoped = applyIntentScope(ground.kept, input.intent);
+  for (const d of scoped.dropped) {
+    emit('info', `scope dropped "${d.finding.title}": ${d.reason}`);
+  }
   // Score AND verdict are derived from the findings that SURVIVED grounding
   // (not the model's self-reported values, which were produced before the gate
   // dropped anything) so the score, the verdict, the findings list and the
   // deterministic review event always agree.
-  const score = scoreFromFindings(ground.kept);
-  const verdict = verdictFromFindings(ground.kept);
+  const score = scoreFromFindings(scoped.kept);
+  const verdict = verdictFromFindings(scoped.kept);
   emit('result', `Citation grounding: ${grounding}; verdict=${verdict}, score=${score}`);
 
   return {
-    review: { ...merged, findings: ground.kept, score, verdict },
+    review: { ...merged, findings: scoped.kept, score, verdict },
     grounding,
     dropped: ground.dropped,
+    scopeDropped: scoped.dropped,
     mode,
     assembly,
     chunks: chunks.map((c) => ({ label: c.label })),

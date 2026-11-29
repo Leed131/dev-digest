@@ -18,7 +18,11 @@ import { ValidationError } from '../../platform/errors.js';
  * The body is returned as bytes; parsing stays in the skills module.
  */
 export interface UrlFetcher {
-  fetch(url: string, opts: { maxBytes: number }): Promise<{ url: string; bytes: Buffer }>;
+  /**
+   * `maxRedirects` defaults to 3; pass 0 to refuse any redirect (a redirect then
+   * rejects with a ValidationError instead of being followed).
+   */
+  fetch(url: string, opts: { maxBytes: number; maxRedirects?: number }): Promise<{ url: string; bytes: Buffer }>;
 }
 
 const MAX_REDIRECTS = 3;
@@ -140,9 +144,13 @@ function getOnce(url: URL, maxBytes: number): Promise<{ redirect?: string; bytes
 }
 
 export class HttpsUrlFetcher implements UrlFetcher {
-  async fetch(raw: string, opts: { maxBytes: number }): Promise<{ url: string; bytes: Buffer }> {
+  async fetch(
+    raw: string,
+    opts: { maxBytes: number; maxRedirects?: number },
+  ): Promise<{ url: string; bytes: Buffer }> {
     let url = normalizeImportUrl(raw);
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const maxRedirects = Math.min(opts.maxRedirects ?? MAX_REDIRECTS, MAX_REDIRECTS);
+    for (let hop = 0; hop <= maxRedirects; hop++) {
       const r = await getOnce(url, opts.maxBytes);
       if (r.bytes) return { url: url.toString(), bytes: r.bytes };
       url = normalizeImportUrl(r.redirect!);

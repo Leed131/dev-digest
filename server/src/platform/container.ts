@@ -26,6 +26,7 @@ import { ConfigError } from './errors.js';
 import { AgentsRepository } from '../modules/agents/repository.js';
 import { ReviewRepository } from '../modules/reviews/repository.js';
 import { PullsService } from '../modules/pulls/service.js';
+import { IntentService } from '../modules/intent/service.js';
 import type { RepoIntel } from '../modules/repo-intel/types.js';
 import { RepoIntelService } from '../modules/repo-intel/service.js';
 import { type DepGraph, DepCruiseGraph } from '../adapters/depgraph/index.js';
@@ -77,6 +78,7 @@ export class Container {
   private _agentsRepo?: AgentsRepository;
   private _reviewRepo?: ReviewRepository;
   private _pulls?: PullsService;
+  private _intent?: IntentService;
   private _repoIntel?: RepoIntel;
   private _depgraph?: DepGraph;
   private _tokenizer?: Tokenizer;
@@ -115,6 +117,11 @@ export class Container {
    */
   get pulls(): PullsService {
     return (this._pulls ??= new PullsService(this));
+  }
+
+  /** Intent layer use cases for OTHER modules (the review executor reuses/derives intent). */
+  get intent(): IntentService {
+    return (this._intent ??= new IntentService(this));
   }
 
   get codeIndex(): CodeIndex {

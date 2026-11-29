@@ -18,6 +18,8 @@ import { parseUnifiedDiff } from './diff-parser.js';
  * when it isn't, the indexer falls back to a full reindex.
  */
 const RESYNC_FETCH_DEPTH = 50;
+/** Cap for `readFileAt` (spec files read at a PR head sha). */
+const READ_AT_MAX_BYTES = 256 * 1024;
 
 /** Only origin whose clones/fetches ever receive the GitHub token. */
 const GITHUB_ORIGIN = 'https://github.com/';
@@ -274,6 +276,29 @@ export class SimpleGitClient implements GitClient {
     }
     return readFile(target, 'utf8');
   }
+
+  async readFileAt(repo: RepoRef, ref: string, path: string): Promise<string> {
+    // The ref and path come from PR text, so both are validated before they
+    // reach git: a full sha only (no option/rev-syntax injection) and a plain
+    // repo-relative path. `git show` reads the object database, never the
+    // working tree, so symlinks in the checkout cannot redirect it.
+    if (!/^[0-9a-f]{40}$/i.test(ref)) throw new Error('readFileAt: ref must be a full commit sha');
+    if (!isSafeRepoPath(path)) throw new Error('readFileAt: unsafe path');
+    const g = this.git(repo);
+    const spec = `${ref}:${path}`;
+    const size = Number((await g.raw(['cat-file', '-s', spec])).trim());
+    if (!Number.isFinite(size) || size > READ_AT_MAX_BYTES) {
+      throw new Error(`readFileAt: file is larger than ${READ_AT_MAX_BYTES} bytes`);
+    }
+    return g.raw(['show', spec]);
+  }
+}
+
+/** Repo-relative path: no absolute path, no `..` segment, no NUL/newline/colon. */
+function isSafeRepoPath(path: string): boolean {
+  if (!path || path.startsWith('/') || path.startsWith('-')) return false;
+  if (/[\0\n\r:\\]/.test(path)) return false;
+  return path.split('/').every((seg) => seg !== '..' && seg !== '');
 }
 
 function parseBlamePorcelain(raw: string): BlameLine[] {

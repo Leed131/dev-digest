@@ -67,6 +67,8 @@ export function useRefreshPrRuns(prId: string | null | undefined) {
     qc.invalidateQueries({ queryKey: ["pr-active-runs", prId] });
     qc.invalidateQueries({ queryKey: ["pr-runs", prId] });
     qc.invalidateQueries({ queryKey: ["reviews", prId] });
+    // A review may have re-detected a stale intent.
+    qc.invalidateQueries({ queryKey: ["pr-intent", prId] });
   }, [qc, prId]);
 }
 
@@ -141,6 +143,7 @@ export function useRunReview() {
       qc.invalidateQueries({ queryKey: ["reviews", prId] });
       qc.invalidateQueries({ queryKey: ["pr-active-runs", prId] });
       qc.invalidateQueries({ queryKey: ["pr-runs", prId] });
+      qc.invalidateQueries({ queryKey: ["pr-intent", prId] });
     },
   });
 }

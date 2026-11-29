@@ -52,6 +52,14 @@ export class RunLogger {
     this.base?.[LEVEL[kind]]({ ...this.ctx, runIds: this.runIds, kind, ...(data !== undefined ? { data } : {}) }, msg);
   }
 
+  /**
+   * Operational-only event: goes to pino and NEVER to the SSE RunBus, the Live
+   * Log buffer or the persisted run trace. Use for data the UI must not see.
+   */
+  ops(msg: string, data: Record<string, unknown>): void {
+    this.base?.info({ ...this.ctx, runIds: this.runIds, ...data }, msg);
+  }
+
   info(msg: string, data?: unknown): void {
     this.event('info', msg, data);
   }

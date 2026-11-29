@@ -181,6 +181,12 @@ export interface GitClient {
   blame(repo: RepoRef, path: string): Promise<BlameLine[]>;
   log(repo: RepoRef, path?: string): Promise<GitCommit[]>;
   readFile(repo: RepoRef, path: string): Promise<string>;
+  /**
+   * Read a file as it is at commit `ref` (`git show <sha>:<path>`), never from the
+   * working tree. `ref` must be a full 40-hex commit sha; `path` must be repo-relative
+   * without `..`. Rejects when the commit or file is absent or larger than the cap.
+   */
+  readFileAt(repo: RepoRef, ref: string, path: string): Promise<string>;
   clonePathFor(repo: RepoRef): string;
 }
 

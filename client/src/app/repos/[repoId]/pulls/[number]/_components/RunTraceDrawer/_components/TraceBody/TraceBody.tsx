@@ -85,10 +85,74 @@ export function TraceBody({ trace, findings }: { trace: RunTrace; findings: Find
         </div>
       </TraceSection>
 
+      {trace.intent && (
+        <TraceSection
+          icon="Sparkles"
+          title={t("trace.intent.title")}
+          right={
+            <Badge color={trace.intent.reused ? "var(--text-muted)" : "var(--ok)"}>
+              {trace.intent.reused ? t("trace.intent.reused") : t("trace.intent.fresh")}
+            </Badge>
+          }
+        >
+          <div style={s.configList} data-testid="trace-intent">
+            <Row label={t("trace.config.model")}>
+              <span className="mono" style={s.configModel}>
+                {trace.intent.provider ?? "—"}/{trace.intent.model ?? "—"}
+              </span>
+            </Row>
+            <Row label={t("trace.intent.confidence")}>
+              <span>{trace.intent.confidence != null ? trace.intent.confidence.toFixed(2) : "—"}</span>
+            </Row>
+            <Row label={t("trace.intent.sources")}>
+              <div style={s.specsWrap}>
+                {trace.intent.sources.map((src, i) => (
+                  <span key={i} className="mono" style={s.spec}>
+                    {src.kind} {src.ref} · {src.status}
+                  </span>
+                ))}
+              </div>
+            </Row>
+            {trace.intent.missing_context.length > 0 && (
+              <Row label={t("trace.intent.missingContext")}>
+                <div style={s.specsWrap}>
+                  {trace.intent.missing_context.map((m, i) => (
+                    <span key={i} style={s.spec}>
+                      {m}
+                    </span>
+                  ))}
+                </div>
+              </Row>
+            )}
+          </div>
+          {!trace.intent.reused && (
+            <div style={s.statsRow}>
+              <Stat label={t("trace.stat.duration")} val={formatSeconds(trace.intent.duration_ms ?? 0)} />
+              <Stat
+                label={t("trace.stat.tokens")}
+                val={formatTokens(trace.intent.tokens_in ?? 0, trace.intent.tokens_out ?? 0)}
+              />
+              <Stat
+                label={t("trace.stat.cost")}
+                val={trace.intent.cost_usd != null ? formatUsd(trace.intent.cost_usd) : "—"}
+              />
+              <Stat label={t("trace.intent.promptTokens")} val={trace.intent.prompt_tokens?.total ?? "—"} />
+            </div>
+          )}
+        </TraceSection>
+      )}
+
       <FindingsSection findings={findings} />
 
       <TraceSection icon="FileText" title={t("trace.promptAssembly")} defaultOpen={false}>
         <PromptBlock label={t("trace.prompt.system")} text={trace.prompt_assembly.system} color={PROMPT_COLORS.system} />
+        {trace.prompt_assembly.intent != null && (
+          <PromptBlock
+            label={t("trace.prompt.intent")}
+            text={trace.prompt_assembly.intent}
+            color={PROMPT_COLORS.intent}
+          />
+        )}
         {trace.prompt_assembly.skills != null && (
           <PromptBlock
             label={t("trace.prompt.skills")}

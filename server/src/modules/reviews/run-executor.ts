@@ -2,12 +2,14 @@ import type { Container } from '../../platform/container.js';
 import type { Provider, Review, RunTrace, TraceSkill, UnifiedDiff } from '@devdigest/shared';
 import { reviewPullRequest, countBlockers } from '@devdigest/reviewer-core';
 import { RunLogger } from '../../platform/run-logger.js';
+import { logPromptAssembled, previewCharsFor } from '../../platform/prompt-log.js';
 import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
 import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './repository.js';
 import { REVIEW_STRATEGY } from './constants.js';
 import { formatSkillBlock, formatUsd, prMeta, taskLine } from './helpers.js';
-import { loadDiff } from './diff-loader.js';
+import { loadDiff } from '../_shared/diff-loader.js';
+import type { IntentForReview } from '../intent/types.js';
 
 /** Thrown by a run when the user cancels it mid-flight (between map files). */
 export class RunCancelledError extends Error {
@@ -104,6 +106,18 @@ export class ReviewRunExecutor {
     }
     runLog.info(`Diff ready — ${diff.files.length} changed file(s); starting ${jobs.length} agent run(s)`);
 
+    // Intent layer: a separate, cheap classifier call (or the stored intent for
+    // this head sha). Best-effort — never fails the runs; its cost stays out of
+    // the per-run totals and is shown on the intent card and in the trace.
+    const intent = await this.container.intent.ensureForReview(
+      workspaceId,
+      pull,
+      repo,
+      diff,
+      (msg, data) => runLog.info(msg, data),
+      { ops: (msg, data) => runLog.ops(msg, data), runIds: jobs.map((j) => j.runId) },
+    );
+
     for (const { agent, runId } of jobs) {
       const agentStart = Date.now();
       logger?.info(
@@ -111,7 +125,7 @@ export class ReviewRunExecutor {
         `review: agent "${agent.name}" started (${agent.provider}/${agent.model})`,
       );
       try {
-        const outcome = await this.runOneAgent(workspaceId, pull, repo, diff, agent, runId, runLog);
+        const outcome = await this.runOneAgent(workspaceId, pull, repo, diff, agent, runId, runLog, intent);
         logger?.info(
           {
             runId,
@@ -143,6 +157,7 @@ export class ReviewRunExecutor {
     agent: AgentRow,
     runId: string,
     parentLog: RunLogger,
+    intent?: IntentForReview,
   ): Promise<RunOutcome> {
     const start = Date.now();
     // Narrow the fanned-out pre-work logger to THIS run; the shared diff/intent
@@ -191,6 +206,7 @@ export class ReviewRunExecutor {
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
       // the CI runner). The service owns only I/O: repo-intel context resolution
       // above, and persistence + observability below.
+      let promptChunk = 0;
       const outcome = await reviewPullRequest({
         systemPrompt: agent.systemPrompt,
         model: agent.model,
@@ -211,14 +227,31 @@ export class ReviewRunExecutor {
         // PR title + author — author-controlled, so untrusted-wrapped by the
         // engine; the task line itself carries only our trusted instruction.
         ...prMeta(pull),
+        // Derived PR intent: injected into the prompt, drives the scope filter.
+        ...(intent ? { intent: intent.intent } : {}),
         task,
         sessionId: `${repo.owner}/${repo.name}#${pull.number}:${agent.name}`,
         onEvent: (e) => runLog.event(e.kind, e.msg, e.data),
+        // Ops-only prompt metadata (pino, never the SSE bus / run trace).
+        promptPreviewChars: previewCharsFor(this.container.config.promptLog),
+        onPrompt: (p) =>
+          logPromptAssembled((msg, data) => runLog.ops(msg, data), this.container.config.promptLog, {
+            call: 'review',
+            correlationId: runId,
+            model: agent.model,
+            provider: agent.provider,
+            sections: p.sections,
+            totalTokens: p.totalTokens,
+            chunkIndex: promptChunk++,
+          }),
         checkCancelled: () => {
           if (this.container.runBus.isCancelled(runId)) throw new RunCancelledError();
         },
       });
       const { tokensIn, tokensOut, costUsd, grounding } = outcome;
+      if (outcome.scopeDropped.length > 0) {
+        runLog.info(`Intent scope filter: ${outcome.scopeDropped.length} out-of-scope finding(s) suppressed`);
+      }
 
       const keptFindings = outcome.review.findings;
 
@@ -287,18 +320,35 @@ export class ReviewRunExecutor {
           cost_usd: costUsd,
         },
         prompt_assembly: outcome.assembly,
-        tool_calls: outcome.chunks.map((c) => ({
+        // The intent classifier call is listed before the review's own calls so
+        // the trace shows the two model calls separately.
+        tool_calls: [
+          ...(intent
+            ? [
+                {
+                  tool: 'intent_classifier',
+                  args: `${intent.trace.sources.length} source(s)`,
+                  meta: intent.trace.reused
+                    ? 'reused'
+                    : `${intent.trace.provider ?? ''}/${intent.trace.model ?? ''}`,
+                  ms: intent.trace.duration_ms ?? 0,
+                },
+              ]
+            : []),
+          ...outcome.chunks.map((c) => ({
           tool: 'review_file',
           args: c.label,
           meta: outcome.mode,
           ms: Math.round(durationMs / Math.max(outcome.chunks.length, 1)),
-        })),
+          })),
+        ],
         raw_output: outcome.raw,
         memory_pulled: [],
         specs_read: [],
         // Persisted log = the run's FULL event buffer (incl. shared pre-work:
         // diff load + intent), not just events recorded inside this method.
         log: runLog.logFor(runId),
+        ...(intent ? { intent: intent.trace } : {}),
       };
       runLog.info('Run complete; trace persisted');
       await this.repo.saveRunTrace(runId, trace);

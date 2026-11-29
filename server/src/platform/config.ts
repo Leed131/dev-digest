@@ -37,6 +37,14 @@ const EnvSchema = z.object({
   WEB_PORT: z.coerce.number().int().default(3000),
   DEVDIGEST_CLONE_DIR: z.string().optional(),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  // Prompt-assembly logging (event `prompt.assembled`): off | summary | verbose.
+  // summary = section names, sources, sizes, token estimates; verbose adds a
+  // redacted 200-char preview of system/skill sections and is honoured only
+  // outside production on a loopback API_HOST (see `promptLog` in AppConfig).
+  DEVDIGEST_PROMPT_LOG: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.enum(['off', 'summary', 'verbose']).default('summary'),
+  ),
   // `.env` (and .env.example) ship `LOG_LEVEL=` empty; an empty string is not a
   // valid enum member, so coerce '' → undefined to fall through to the default.
   LOG_LEVEL: z.preprocess(
@@ -75,13 +83,26 @@ export type AppConfig = {
    * EXACTLY like the ripgrep-only baseline.
    */
   repoIntelEnabled: boolean;
+  /**
+   * Prompt-assembly logging. `mode` is the EFFECTIVE level: a requested
+   * `verbose` is downgraded to `summary` (and `verboseRefused` is set) unless
+   * NODE_ENV is not production AND the API binds to loopback.
+   */
+  promptLog: {
+    mode: 'off' | 'summary' | 'verbose';
+    verboseRefused: boolean;
+  };
 };
+
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = EnvSchema.parse(env);
   const cloneDirRaw =
     parsed.DEVDIGEST_CLONE_DIR ?? join(homedir(), '.devdigest', 'workspace');
   const cloneDir = isAbsolute(cloneDirRaw) ? cloneDirRaw : resolve(process.cwd(), cloneDirRaw);
+  const verboseAllowed = parsed.NODE_ENV !== 'production' && LOOPBACK_HOSTS.has(parsed.API_HOST);
+  const verboseRefused = parsed.DEVDIGEST_PROMPT_LOG === 'verbose' && !verboseAllowed;
   return {
     databaseUrl: parsed.DATABASE_URL,
     apiPort: parsed.API_PORT,
@@ -104,5 +125,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     webOrigin: `http://localhost:${parsed.WEB_PORT}`,
     embeddingsEnabled: parsed.EMBEDDINGS_ENABLED === 'true',
     repoIntelEnabled: parsed.REPO_INTEL_ENABLED !== 'false',
+    promptLog: { mode: verboseRefused ? 'summary' : parsed.DEVDIGEST_PROMPT_LOG, verboseRefused },
   };
 }
