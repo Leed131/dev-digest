@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Finding, Verdict } from './findings.js';
-import { Intent, SmartDiff } from './brief.js';
+import { SmartDiff } from './brief.js';
+import { IntentSource } from './intent.js';
 
 /**
  * A2 — Review-Core API surface contracts. These extend the core
@@ -61,8 +62,26 @@ export const ReviewRunResponse = z.object({
 });
 export type ReviewRunResponse = z.infer<typeof ReviewRunResponse>;
 
-/** Intent persisted for a PR (the Intent plus the pr_id it scopes). */
-export const PrIntentRecord = Intent.extend({ pr_id: z.string() });
+/**
+ * Intent persisted for a PR: one row per PR for its latest classified head sha.
+ * `is_stale` is true when the PR head moved since the intent was derived.
+ */
+export const PrIntentRecord = z.object({
+  pr_id: z.string(),
+  head_sha: z.string().nullable(),
+  summary: z.string(),
+  in_scope: z.array(z.string()),
+  out_of_scope: z.array(z.string()),
+  confidence: z.number(),
+  sources: z.array(IntentSource),
+  missing_context: z.array(z.string()),
+  model: z.string().nullable(),
+  provider: z.string().nullable(),
+  /** Cost of the classifier call in USD (not part of run/PR cost totals); null when unknown. */
+  cost_usd: z.number().nullable(),
+  is_stale: z.boolean(),
+  created_at: z.string(),
+});
 export type PrIntentRecord = z.infer<typeof PrIntentRecord>;
 
 /** Smart-diff response for a PR (the SmartDiff). */

@@ -1,0 +1,286 @@
+import type {
+  IntentClassification,
+  IntentPromptTokens,
+  IntentSource,
+  IntentSourceKind,
+  IntentSourceStatus,
+  LLMProvider,
+  ReviewIntent,
+  UnifiedDiff,
+} from '@devdigest/shared';
+import { IntentClassification as IntentClassificationSchema } from '@devdigest/shared';
+import { INJECTION_GUARD, wrapUntrusted } from '../prompt.js';
+
+/**
+ * Intent classifier — a separate, cheap model call that works out what a PR is
+ * meant to do BEFORE the review runs.
+ *
+ * Inputs are PR text, already-fetched linked sources and a file + hunk-header
+ * OUTLINE of the diff. Diff body lines (context / added / removed code) are
+ * never sent: the outline keeps only paths, +/- counts and the `@@ -a,b +c,d @@`
+ * range of each hunk. Pure: no I/O besides the injected LLM provider.
+ */
+
+/** Hunk headers listed per file / in total (the rest is summarised as a count). */
+export const MAX_HEADERS_PER_FILE = 20;
+export const MAX_HEADERS_TOTAL = 300;
+/** Hard cap per source text, a second line of defence behind the caller's cap. */
+const MAX_SOURCE_CHARS = 4000;
+/** Without any real context (body or a readable source) the model cannot be sure. */
+export const NO_CONTEXT_CONFIDENCE_CAP = 0.4;
+export const FALLBACK_CONFIDENCE = 0.1;
+
+const INTENT_SYSTEM_PROMPT = [
+  'You are a pull-request intent classifier. Before a code review runs, you work out what the pull request is MEANT to do.',
+  'You see the PR title and description, the text of linked sources (issues, specs, documents) and an outline of the change: file paths, added/removed line counts and hunk ranges. You do NOT see the code itself.',
+  'Return JSON with:',
+  '- summary: one or two sentences — what the PR is meant to achieve and why.',
+  '- in_scope: short items the PR is expected to change.',
+  '- out_of_scope: short items the PR is explicitly NOT meant to change, or work that would be unrelated to its purpose (use [] when nothing is stated).',
+  '- confidence: 0..1 — how sure you are about the intent. Use a low value when the description is empty, vague or contradicts the file outline.',
+  '- missing_context: things you could not determine, or sources that were referenced but are unavailable. Never invent the content of a source you were not given.',
+  'Base every statement on the supplied text. If something is not stated, say it is unknown instead of guessing.',
+].join('\n');
+
+export interface IntentSourceInput {
+  kind: IntentSourceKind;
+  /** Display reference (e.g. `#12`, `specs/plan.md`, `https://host/path` without query). */
+  ref: string;
+  status: IntentSourceStatus;
+  /** Source text (already length-capped by the caller); ignored unless status is ok/truncated. */
+  text?: string;
+}
+
+export interface ClassifyIntentInput {
+  title: string;
+  /** PR description; may be empty. */
+  body: string;
+  sources: IntentSourceInput[];
+  diff: UnifiedDiff;
+  llm: LLMProvider;
+  model: string;
+  sessionId?: string;
+  maxRetries?: number;
+}
+
+export interface ClassifyIntentResult {
+  intent: ReviewIntent;
+  tokensIn: number;
+  tokensOut: number;
+  costUsd: number | null;
+  /** Estimated prompt tokens per section (chars / 4). */
+  promptTokens: IntentPromptTokens;
+  /** True when the model call failed and the fallback intent was returned. */
+  failed: boolean;
+  /** Error class name on failure (never the message). */
+  errorName?: string;
+}
+
+/** Rough token estimate (chars / 4) — reviewer-core has no tokenizer. */
+export function estimateTokens(text: string): number {
+  return Math.ceil(text.length / 4);
+}
+
+export interface FileOutline {
+  path: string;
+  additions: number;
+  deletions: number;
+  /** `@@ -a,b +c,d @@` lines only — the trailing function-context text is dropped. */
+  headers: string[];
+}
+
+const HUNK_HEADER = /^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@/;
+
+/**
+ * Hunk headers per file, read from `diff.raw` (`DiffHunk` carries line numbers
+ * only). A body line always starts with ' ', '+', '-' or '\', so a line that
+ * starts with `@@` is a header.
+ */
+export function hunkHeaders(diff: UnifiedDiff): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  let current: string | null = null;
+  for (const line of diff.raw.split('\n')) {
+    if (line.startsWith('diff --git ')) {
+      const m = / b\/(.+)$/.exec(line);
+      current = m ? m[1]! : null;
+      if (current && !out.has(current)) out.set(current, []);
+    } else if (current && line.startsWith('@@')) {
+      const h = HUNK_HEADER.exec(line);
+      if (h) out.get(current)!.push(h[0]);
+    }
+  }
+  return out;
+}
+
+export function fileOutline(diff: UnifiedDiff): FileOutline[] {
+  const headers = hunkHeaders(diff);
+  return diff.files.map((f) => ({
+    path: f.path,
+    additions: f.additions,
+    deletions: f.deletions,
+    headers: headers.get(f.path) ?? [],
+  }));
+}
+
+function renderOutline(files: FileOutline[]): string {
+  if (files.length === 0) return '(no changed files)';
+  let budget = MAX_HEADERS_TOTAL;
+  const lines: string[] = [];
+  for (const f of files) {
+    lines.push(`${f.path} (+${f.additions}/-${f.deletions})`);
+    const take = Math.min(MAX_HEADERS_PER_FILE, f.headers.length, Math.max(budget, 0));
+    for (const h of f.headers.slice(0, take)) lines.push(`  ${h}`);
+    budget -= take;
+    const rest = f.headers.length - take;
+    if (rest > 0) lines.push(`  … ${rest} more hunk(s)`);
+  }
+  return lines.join('\n');
+}
+
+function sourceBlock(s: IntentSourceInput): string {
+  const usable = (s.status === 'ok' || s.status === 'truncated') && s.text && s.text.trim().length > 0;
+  const text = usable ? s.text!.slice(0, MAX_SOURCE_CHARS) : '';
+  return wrapUntrusted(
+    `source:${s.kind}:${s.ref}`,
+    usable ? text : `(${s.status === 'ok' ? 'unavailable' : s.status}: content not available)`,
+  );
+}
+
+export interface IntentPrompt {
+  messages: { role: 'system' | 'user'; content: string }[];
+  promptTokens: IntentPromptTokens;
+  sources: IntentSource[];
+}
+
+/** Build the classifier messages. Every author- or repo-derived part is delimiter-wrapped. */
+export function buildIntentPrompt(
+  input: Pick<ClassifyIntentInput, 'title' | 'body' | 'sources' | 'diff'>,
+): IntentPrompt {
+  const title = input.title.replace(/\s+/g, ' ').trim().slice(0, 300);
+  const body = input.body.trim().slice(0, MAX_SOURCE_CHARS);
+
+  const titleSection = `## Pull request title\n${wrapUntrusted('pr-title', title || '(empty)')}`;
+  const bodySection = `## Pull request description\n${wrapUntrusted('pr-description', body || '(empty)')}`;
+  const sourceSections = input.sources.map(
+    (s) => `## Linked source (${s.kind} ${s.ref}, ${s.status})\n${sourceBlock(s)}`,
+  );
+  const filesSection = `## Changed files and hunk ranges (no code)\n${wrapUntrusted(
+    'file-outline',
+    renderOutline(fileOutline(input.diff)),
+  )}`;
+
+  const user = [titleSection, bodySection, ...sourceSections, filesSection].join('\n\n');
+  const system = `${INTENT_SYSTEM_PROMPT}\n\n${INJECTION_GUARD}`;
+
+  const sourcesTokens = sourceSections.reduce((n, s) => n + estimateTokens(s), 0);
+  const promptTokens: IntentPromptTokens = {
+    title: estimateTokens(titleSection),
+    body: estimateTokens(bodySection),
+    sources: sourcesTokens,
+    files: estimateTokens(filesSection),
+    total: estimateTokens(system) + estimateTokens(user),
+  };
+
+  const sources: IntentSource[] = [
+    {
+      kind: 'pr',
+      ref: body ? 'title+body' : 'title',
+      status: 'ok',
+      chars: title.length + body.length,
+    },
+    ...input.sources.map((s) => ({
+      kind: s.kind,
+      ref: s.ref,
+      status: s.status,
+      chars: s.status === 'ok' || s.status === 'truncated' ? (s.text ?? '').slice(0, MAX_SOURCE_CHARS).length : 0,
+    })),
+  ];
+
+  return {
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: user },
+    ],
+    promptTokens,
+    sources,
+  };
+}
+
+/**
+ * Post-process the model output in code, never trusting the model for these:
+ *  - `sources` come from what was actually read;
+ *  - failed sources are merged into `missing_context`;
+ *  - confidence is capped when there was no body and no readable source.
+ */
+export function finalizeIntent(
+  model: IntentClassification,
+  input: Pick<ClassifyIntentInput, 'body'>,
+  sources: IntentSource[],
+): ReviewIntent {
+  const missing = [...model.missing_context];
+  for (const s of sources) {
+    if (s.status === 'ok') continue;
+    const note =
+      s.status === 'truncated'
+        ? `Source ${s.ref} was truncated`
+        : `Source ${s.ref} could not be read (${s.status})`;
+    if (!missing.includes(note)) missing.push(note);
+  }
+  const hasContext =
+    input.body.trim().length > 0 ||
+    sources.some((s) => s.kind !== 'pr' && (s.status === 'ok' || s.status === 'truncated'));
+  const clamped = Math.min(1, Math.max(0, model.confidence));
+  const confidence = hasContext ? clamped : Math.min(clamped, NO_CONTEXT_CONFIDENCE_CAP);
+  return {
+    summary: model.summary,
+    in_scope: model.in_scope,
+    out_of_scope: model.out_of_scope,
+    confidence,
+    missing_context: missing,
+    sources,
+  };
+}
+
+export async function classifyIntent(input: ClassifyIntentInput): Promise<ClassifyIntentResult> {
+  const prompt = buildIntentPrompt(input);
+  try {
+    const res = await input.llm.completeStructured<IntentClassification>({
+      model: input.model,
+      schema: IntentClassificationSchema,
+      schemaName: 'IntentClassification',
+      messages: prompt.messages,
+      temperature: 0,
+      maxRetries: input.maxRetries ?? 1,
+      ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+    });
+    return {
+      intent: finalizeIntent(res.data, input, prompt.sources),
+      tokensIn: res.tokensIn,
+      tokensOut: res.tokensOut,
+      costUsd: res.costUsd,
+      promptTokens: prompt.promptTokens,
+      failed: false,
+    };
+  } catch (e) {
+    const missing = ['Intent classifier failed; scope is unknown'];
+    for (const s of prompt.sources) {
+      if (s.status !== 'ok') missing.push(`Source ${s.ref} could not be read (${s.status})`);
+    }
+    return {
+      intent: {
+        summary: 'Intent could not be derived.',
+        in_scope: [],
+        out_of_scope: [],
+        confidence: FALLBACK_CONFIDENCE,
+        missing_context: missing,
+        sources: prompt.sources,
+      },
+      tokensIn: 0,
+      tokensOut: 0,
+      costUsd: null,
+      promptTokens: prompt.promptTokens,
+      failed: true,
+      errorName: e instanceof Error ? e.name : 'Error',
+    };
+  }
+}

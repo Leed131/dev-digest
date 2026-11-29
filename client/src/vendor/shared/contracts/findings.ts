@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FindingScope } from './intent.js';
 
 /**
  * Review / Findings contracts.
@@ -59,6 +60,8 @@ export const Finding = z.object({
   // Lethal-trifecta variant fields (present only when kind === 'lethal_trifecta')
   trifecta_components: z.array(TrifectaComponent).nullish(),
   evidence: z.array(TrifectaEvidence).nullish(),
+  /** Intent-layer scope tag set by the reviewer; absent when no intent was available. */
+  scope: FindingScope.nullish(),
 });
 export type Finding = z.infer<typeof Finding>;
 

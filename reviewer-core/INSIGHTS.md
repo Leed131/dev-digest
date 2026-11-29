@@ -7,6 +7,7 @@ Review and prune periodically; stale entries are harmful.
 ## Non-obvious dependencies
 
 - **2026-11-28** · The review verdict (`verdictFromFindings`) reuses `gateTriggered(findings, 'critical')` from `output/to-review.ts`, so the stored verdict and the GitHub review event share one rule; changing the gate semantics there changes both — evidence: `reviewer-core/src/review/reduce.ts:43`
+- **2026-11-29** · The intent classifier outline keeps only `@@ -a,b +c,d @@` (the function-context text after the header is a code line and is dropped) and reads headers from `diff.raw`, because `DiffHunk` has no line text; the scope filter runs between grounding and `scoreFromFindings`/`verdictFromFindings` so score and verdict reflect what the user sees — evidence: `reviewer-core/src/intent/classify.ts:92`, `reviewer-core/src/review/run.ts:223`
 
 ## Fixes & gotchas
 

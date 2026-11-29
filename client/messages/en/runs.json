@@ -56,12 +56,22 @@
       "fullscreen": "Open fullscreen",
       "search": "Search in this block…",
       "noMatches": "No matches for “{q}”.",
-      "tokens": "~{tokens} tok"
+      "tokens": "~{tokens} tok",
+      "intent": "PR intent — derived (dynamic)"
     },
     "tools": {
       "args": "args",
       "result": "result",
       "previewTruncated": "(preview truncated)"
+    },
+    "intent": {
+      "title": "Intent classifier",
+      "reused": "reused",
+      "fresh": "new call",
+      "confidence": "Confidence",
+      "sources": "Sources",
+      "missingContext": "Missing context",
+      "promptTokens": "PROMPT TOK"
     }
   },
   "drawer": {

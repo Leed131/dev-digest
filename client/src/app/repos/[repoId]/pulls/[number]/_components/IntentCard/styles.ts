@@ -1,0 +1,42 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  card: {
+    marginBottom: 18,
+    padding: "14px 16px",
+    borderRadius: 8,
+    border: "1px solid var(--border-strong)",
+    background: "var(--bg-elevated)",
+    display: "flex",
+    flexDirection: "column",
+    gap: 10,
+  } satisfies CSSProperties,
+  head: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" } satisfies CSSProperties,
+  title: { fontSize: 14, fontWeight: 700, color: "var(--text-primary)" } satisfies CSSProperties,
+  spacer: { flex: 1 } satisfies CSSProperties,
+  summary: { fontSize: 13.5, color: "var(--text-primary)", lineHeight: 1.5, margin: 0 } satisfies CSSProperties,
+  cols: { display: "flex", gap: 24, flexWrap: "wrap" } satisfies CSSProperties,
+  col: { flex: 1, minWidth: 220 } satisfies CSSProperties,
+  colLabel: {
+    fontSize: 11,
+    fontWeight: 700,
+    letterSpacing: "0.06em",
+    textTransform: "uppercase",
+    color: "var(--text-muted)",
+    marginBottom: 4,
+  } satisfies CSSProperties,
+  list: { margin: 0, paddingLeft: 18, fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 } satisfies CSSProperties,
+  none: { fontSize: 13, color: "var(--text-muted)" } satisfies CSSProperties,
+  chips: { display: "flex", gap: 6, flexWrap: "wrap" } satisfies CSSProperties,
+  missing: {
+    padding: "8px 12px",
+    borderRadius: 6,
+    border: "1px solid var(--warn)",
+    background: "var(--warn-bg)",
+    fontSize: 13,
+    color: "var(--text-primary)",
+  } satisfies CSSProperties,
+  missingList: { margin: "4px 0 0", paddingLeft: 18 } satisfies CSSProperties,
+  foot: { fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
+  error: { fontSize: 13, color: "var(--crit)" } satisfies CSSProperties,
+};
