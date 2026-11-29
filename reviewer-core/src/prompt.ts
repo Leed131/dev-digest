@@ -1,3 +1,4 @@
+import { OUTPUT_LANGUAGE_RULE } from './language.js';
 import type { ChatMessage, PromptAssembly, ReviewIntent } from '@devdigest/shared';
 import { sectionMeta, type PromptSection } from './prompt-sections.js';
 
@@ -155,7 +156,7 @@ export interface AssembledPrompt {
  * appended to the system message.
  */
 export function assemblePrompt(parts: PromptParts): AssembledPrompt {
-  const system = `${parts.system}\n\n${INJECTION_GUARD}${parts.intent ? `\n\n${INTENT_SCOPE_RULE}` : ''}`;
+  const system = `${parts.system}\n\n${INJECTION_GUARD}\n\n${OUTPUT_LANGUAGE_RULE}${parts.intent ? `\n\n${INTENT_SCOPE_RULE}` : ''}`;
 
   const skillsBlock =
     parts.skills && parts.skills.length > 0 ? parts.skills.join('\n\n') : undefined;

@@ -1,3 +1,4 @@
+import { ENGLISH_RETRY_MESSAGE, isMostlyLatin } from '../language.js';
 import type {
   Finding,
   LLMProvider,
@@ -206,17 +207,31 @@ export async function reviewPullRequest(input: ReviewInput): Promise<ReviewOutco
       sections: a.sections,
       totalTokens: a.sections.reduce((n, x) => n + x.tokens, 0),
     });
-    const res = await input.llm.completeStructured<Review>({
-      model: input.model,
-      schema: ReviewSchema,
-      schemaName: 'Review',
-      messages: a.messages,
-      maxRetries,
-      ...(input.sessionId ? { sessionId: input.sessionId } : {}),
-    });
+    const call = (messages: typeof a.messages) =>
+      input.llm.completeStructured<Review>({
+        model: input.model,
+        schema: ReviewSchema,
+        schemaName: 'Review',
+        messages,
+        maxRetries,
+        ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+      });
+    let res = await call(a.messages);
     tokensIn += res.tokensIn;
     tokensOut += res.tokensOut;
     costUsd = costUsd == null || res.costUsd == null ? null : costUsd + res.costUsd;
+    // Language guard: one retry when the model answered in another language.
+    if (!isMostlyLatin(reviewText(res.data))) {
+      emit('info', `${chunk.label}: answer was not in English, asking again`);
+      res = await call([
+        ...a.messages,
+        { role: 'assistant', content: res.raw || JSON.stringify(res.data) },
+        { role: 'user', content: ENGLISH_RETRY_MESSAGE },
+      ]);
+      tokensIn += res.tokensIn;
+      tokensOut += res.tokensOut;
+      costUsd = costUsd == null || res.costUsd == null ? null : costUsd + res.costUsd;
+    }
     raws.push(res.raw);
     partials.push(res.data);
     emit('result', `${chunk.label}: ${res.data.findings.length} candidate finding(s)`);
@@ -260,4 +275,12 @@ export async function reviewPullRequest(input: ReviewInput): Promise<ReviewOutco
     costUsd,
     raw: raws.join('\n---\n'),
   };
+}
+
+/** All human-readable text of a review, for the language guard. */
+export function reviewText(r: Review): string {
+  return [
+    r.summary,
+    ...r.findings.flatMap((f) => [f.title, f.rationale, f.suggestion ?? '']),
+  ].join(' ');
 }
