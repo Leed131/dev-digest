@@ -222,7 +222,7 @@
       "credits": "The provider account is out of credits.",
       "model_unavailable": "The model {model} is not available on the provider. Pick another model in Settings.",
       "timeout": "The model {model} did not answer in time. Try again.",
-      "unknown": "Could not derive the intent with {model}. Check the classifier model and API key in Settings."
+      "unknown": "Could not derive the intent. Check that the API is running and that the classifier model and API key in Settings are valid."
     }
   },
   "brief": {
