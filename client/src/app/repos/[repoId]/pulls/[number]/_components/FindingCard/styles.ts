@@ -2,21 +2,29 @@ import type { CSSProperties } from "react";
 
 /** Co-located styles for FindingCard (extracted from inline styles). */
 export const s = {
-  card: (focused: boolean, sevColor: string, muted: boolean): CSSProperties => ({
-    borderRadius: 8,
-    // All-longhand (never mix `border` shorthand with `borderLeft` — React warns
-    // about updating shorthand + non-shorthand on the same rerender).
-    borderStyle: "solid",
-    borderColor: focused ? sevColor : "var(--border)",
-    borderWidth: 1,
-    borderLeftWidth: 3,
-    borderLeftColor: sevColor,
-    background: "var(--bg-elevated)",
-    overflow: "hidden",
-    opacity: muted ? 0.6 : 1,
-    transition: "opacity .2s, border-color .12s, box-shadow .12s",
-    boxShadow: focused ? "0 0 0 1px " + sevColor : "none",
-  }),
+  card: (focused: boolean, sevColor: string, muted: boolean): CSSProperties => {
+    const edge = focused ? sevColor : "var(--border)";
+    return {
+      borderRadius: 8,
+      // Per-side longhands only. `borderColor` / `borderWidth` are shorthands too:
+      // mixed with `borderLeftColor`, React warns "Updating a style property during
+      // rerender" whenever `focused` changes.
+      borderStyle: "solid",
+      borderTopColor: edge,
+      borderRightColor: edge,
+      borderBottomColor: edge,
+      borderLeftColor: sevColor,
+      borderTopWidth: 1,
+      borderRightWidth: 1,
+      borderBottomWidth: 1,
+      borderLeftWidth: 3,
+      background: "var(--bg-elevated)",
+      overflow: "hidden",
+      opacity: muted ? 0.6 : 1,
+      transition: "opacity .2s, border-color .12s, box-shadow .12s",
+      boxShadow: focused ? "0 0 0 1px " + sevColor : "none",
+    };
+  },
   header: {
     display: "flex",
     alignItems: "flex-start",
@@ -38,8 +46,16 @@ export const s = {
     color: muted ? "var(--text-muted)" : "var(--text-primary)",
     textDecoration: dismissed ? "line-through" : "none",
   }),
-  acceptedTag: { fontSize: 12, fontWeight: 600, color: "var(--ok)" } satisfies CSSProperties,
-  outOfScopeTag: { fontSize: 12, fontWeight: 600, color: "var(--warn)" } satisfies CSSProperties,
+  acceptedTag: {
+    fontSize: 12,
+    fontWeight: 600,
+    color: "var(--ok)",
+  } satisfies CSSProperties,
+  outOfScopeTag: {
+    fontSize: 12,
+    fontWeight: 600,
+    color: "var(--warn)",
+  } satisfies CSSProperties,
   dismissedTag: {
     fontSize: 12,
     fontWeight: 600,
@@ -58,7 +74,10 @@ export const s = {
     marginTop: 2,
     flexShrink: 0,
   }),
-  body: { padding: "14px 16px 16px", borderTop: "1px solid var(--border)" } satisfies CSSProperties,
+  body: {
+    padding: "14px 16px 16px",
+    borderTop: "1px solid var(--border)",
+  } satisfies CSSProperties,
   trifectaWrap: { marginBottom: 14 } satisfies CSSProperties,
   prose: {
     fontSize: 14,
