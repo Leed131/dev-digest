@@ -27,6 +27,7 @@ export function FindingCard({
   f,
   focused,
   defaultExpanded,
+  expandSignal,
   onAction,
   pending,
   repoFullName,
@@ -35,13 +36,18 @@ export function FindingCard({
   f: FindingRecord;
   focused?: boolean;
   defaultExpanded?: boolean;
+  /** A new non-zero value expands the card (deep link to this finding). */
+  expandSignal?: number;
   onAction?: (action: FindingActionKind, reply?: string) => void;
   pending?: boolean;
   repoFullName?: string | null;
   headSha?: string | null;
 }) {
   const t = useTranslations("prReview");
-  const [expanded, setExpanded] = React.useState(defaultExpanded ?? false);
+  const [expanded, setExpanded] = React.useState(defaultExpanded || !!expandSignal);
+  React.useEffect(() => {
+    if (expandSignal) setExpanded(true);
+  }, [expandSignal]);
   const sevColor = SEV_COLOR[f.severity] ?? SEV_COLOR_FALLBACK;
   const fileHref =
     repoFullName && headSha

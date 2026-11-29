@@ -80,6 +80,7 @@ describe("FindingsSummary", () => {
 
     fireEvent.click(within(screen.getByRole("dialog")).getAllByTestId("timeline-finding")[0]!);
     expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onOpen.mock.calls[0]![0]).toMatchObject({ id: "c1" }); // most severe first
     expect(rowClick).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 

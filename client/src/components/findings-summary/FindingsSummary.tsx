@@ -11,7 +11,8 @@
    popover's own list keeps it open).
 
    Hover shows the list; clicking an icon pins it (no navigation) until an
-   outside click or Escape. Only clicking a finding calls `onOpen`. */
+   outside click or Escape. Only clicking a finding calls `onOpen` (with that
+   finding, so the caller can deep-link to it). */
 
 import React from "react";
 import { useTranslations } from "next-intl";
@@ -57,8 +58,8 @@ export function FindingsSummary({
   heading: string;
   /** Fired when the popover opens (lazy-load findings here). */
   onHover?: () => void;
-  /** Finding click (navigate). Icon clicks only pin the popover. Both stop propagation so a clickable parent row does not fire. */
-  onOpen?: () => void;
+  /** Finding click (navigate to that finding). Icon clicks only pin the popover. Both stop propagation so a clickable parent row does not fire. */
+  onOpen?: (finding: FindingRecord) => void;
 }) {
   const t = useTranslations("prReview");
   const ref = React.useRef<HTMLDivElement>(null);
@@ -133,11 +134,11 @@ export function FindingsSummary({
     setPinned(true);
   };
   // Finding: the only place that navigates.
-  const open = (e: React.MouseEvent) => {
+  const open = (f: FindingRecord) => (e: React.MouseEvent) => {
     e.stopPropagation();
     setPinned(false);
     setPos(null);
-    onOpen?.();
+    onOpen?.(f);
   };
   const label = (level: Severity, count: number) =>
     t("runStatus.severityCount", { count, level: t(`panel.severity.${level}`) });
@@ -193,7 +194,7 @@ export function FindingsSummary({
               const sev = SEV[f.severity] ?? SEV.INFO;
               const I = Icon[sev.icon];
               return (
-                <button key={f.id} type="button" onClick={open} style={s.item} data-testid="timeline-finding">
+                <button key={f.id} type="button" onClick={open(f)} style={s.item} data-testid="timeline-finding">
                   <div style={s.itemTitleRow}>
                     <I size={13} style={{ color: sev.c, flexShrink: 0 }} />
                     <span style={s.itemTitle}>{f.title}</span>

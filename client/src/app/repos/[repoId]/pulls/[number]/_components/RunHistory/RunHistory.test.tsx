@@ -157,7 +157,7 @@ describe("RunHistory — severity icons", () => {
     expect(screen.getByRole("dialog", { name: "5 findings in this run" })).toBeInTheDocument();
     fireEvent.click(screen.getAllByTestId("timeline-finding")[2]!);
     expect(go).toHaveBeenCalledTimes(1);
-    expect(go).toHaveBeenCalledWith("run-1");
+    expect(go).toHaveBeenCalledWith("run-1", "w2"); // the clicked finding (sorted: c1, w1, w2, …)
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

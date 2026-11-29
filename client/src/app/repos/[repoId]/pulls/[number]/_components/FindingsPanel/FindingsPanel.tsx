@@ -18,11 +18,16 @@ export function FindingsPanel({
   prId,
   repoFullName,
   headSha,
+  focusFindingId = null,
+  focusNonce = 0,
 }: {
   findings: FindingRecord[];
   prId: string;
   repoFullName?: string | null;
   headSha?: string | null;
+  /** Finding to focus, expand and scroll to (deep link / timeline click). */
+  focusFindingId?: string | null;
+  focusNonce?: number;
 }) {
   const t = useTranslations("prReview");
   const action = useFindingAction();
@@ -40,6 +45,25 @@ export function FindingsPanel({
     () => visibleFindings(findings, hideLow, severity),
     [findings, hideLow, severity],
   );
+  // Deep link: clear filters that would hide the finding, focus it, then
+  // scroll it to the middle of the screen once the list has rendered.
+  React.useEffect(() => {
+    if (!focusFindingId || !findings.some((f) => f.id === focusFindingId)) return;
+    setSeverity(null);
+    setHideLow(false);
+    const frame = requestAnimationFrame(() => {
+      document
+        .querySelector(`[data-finding-id="${CSS.escape(focusFindingId)}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusFindingId, focusNonce, findings]);
+  React.useEffect(() => {
+    if (!focusFindingId) return;
+    const i = shown.findIndex((f) => f.id === focusFindingId);
+    if (i >= 0) setFocusIdx(i);
+  }, [focusFindingId, focusNonce, shown]);
+
   const onSeverityChange = React.useCallback((level: Severity | null) => {
     setSeverity(level);
     setFocusIdx(0);
@@ -80,6 +104,7 @@ export function FindingsPanel({
               f={f}
               focused={i === focusIdx}
               defaultExpanded={i === 0}
+              expandSignal={f.id === focusFindingId ? focusNonce + 1 : 0}
               pending={action.isPending}
               repoFullName={repoFullName}
               headSha={headSha}

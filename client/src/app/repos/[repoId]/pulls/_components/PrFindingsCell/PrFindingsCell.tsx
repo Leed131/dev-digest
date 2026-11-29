@@ -3,13 +3,19 @@
 /* PrFindingsCell — FINDINGS column of the PR list: severity icons with the
    non-dismissed finding counts of all runs on the PR (from the list endpoint).
    Hovering loads the PR's reviews once and lists those findings; clicking an
-   icon or a finding opens the PR's Agent runs tab. "—" until there are findings. */
+   icon pins the list; clicking a finding opens the PR's Agent runs tab with
+   that finding opened and scrolled into view (?finding=<id>). "—" until there are findings. */
 
 import React from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { FindingsSummary, hasSeverityCounts } from "@/components/findings-summary";
 import { usePrReviews } from "@/lib/hooks/reviews";
+
+/** Append `finding=<id>` to the PR link so the detail page opens that finding. */
+export function findingHref(href: string, findingId: string): string {
+  return `${href}${href.includes("?") ? "&" : "?"}finding=${encodeURIComponent(findingId)}`;
+}
 
 export function PrFindingsCell({
   prId,
@@ -38,7 +44,7 @@ export function PrFindingsCell({
       findings={findings}
       heading={t("list.findingsOnPr", { count: total })}
       onHover={() => setWanted(true)}
-      onOpen={() => router.push(href)}
+      onOpen={(f) => router.push(findingHref(href, f.id))}
     />
   );
 }
