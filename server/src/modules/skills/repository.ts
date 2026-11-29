@@ -3,6 +3,7 @@ import type { Db } from '../../db/client.js';
 import * as t from '../../db/schema.js';
 import type { SkillSource, SkillType } from '@devdigest/shared';
 import type { SkillRow } from '../../db/rows.js';
+import { ratio, type SkillUsage } from './helpers.js';
 
 export type { SkillRow };
 
@@ -58,6 +59,54 @@ export class SkillsRepository {
       .where(and(eq(t.skills.workspaceId, workspaceId), eq(t.agentSkills.enabled, true)))
       .groupBy(t.agentSkills.skillId);
     return new Map(rows.map((r) => [r.skillId, Number(r.n)]));
+  }
+
+  /**
+   * Per-skill usage from completed review runs. A run "pulled" a skill when
+   * its trace lists it in `config.skills`; accept rate is accepted findings /
+   * all findings of those runs. Skills never pulled are absent (→ 0%).
+   */
+  async usage(workspaceId: string): Promise<Map<string, SkillUsage>> {
+    const [{ total } = { total: 0 }] = await this.db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(t.agentRuns)
+      .innerJoin(t.runTraces, eq(t.runTraces.runId, t.agentRuns.id))
+      .where(and(eq(t.agentRuns.workspaceId, workspaceId), eq(t.agentRuns.status, 'done')));
+
+    const rows = await this.db.execute<{
+      skill_id: string;
+      runs: number;
+      findings: number;
+      accepted: number;
+    }>(sql`
+      with pulled as (
+        select distinct r.id as run_id, s.elem->>'id' as skill_id
+        from ${t.agentRuns} r
+        join ${t.runTraces} tr on tr.run_id = r.id
+        cross join lateral jsonb_array_elements(
+          coalesce(tr.trace->'config'->'skills', '[]'::jsonb)
+        ) as s(elem)
+        where r.workspace_id = ${workspaceId} and r.status = 'done'
+      )
+      select p.skill_id,
+             count(distinct p.run_id)::int as runs,
+             count(f.id)::int as findings,
+             count(f.accepted_at)::int as accepted
+      from pulled p
+      left join ${t.reviews} rv on rv.run_id = p.run_id
+      left join ${t.findings} f on f.review_id = rv.id
+      group by p.skill_id
+    `);
+
+    const out = new Map<string, SkillUsage>();
+    // postgres-js: execute() resolves to the row array itself.
+    for (const r of rows) {
+      out.set(r.skill_id, {
+        pullFreq: ratio(Number(r.runs), Number(total)),
+        acceptRate: ratio(Number(r.accepted), Number(r.findings)),
+      });
+    }
+    return out;
   }
 
   /** Insert a skill and its version-1 snapshot (one transaction). */

@@ -17,12 +17,14 @@ const SKILL: Skill = {
   enabled: true,
   version: 1,
   agents_count: 2,
+  pull_freq: 0.0714,
+  accept_rate: 0,
 };
 
-const renderCard = (skill: Skill, onToggle = vi.fn()) =>
+const renderCard = (skill: Skill, onToggle = vi.fn(), onDelete?: () => void, onClick?: () => void) =>
   render(
     <NextIntlClientProvider locale="en" messages={{ skills: messages }}>
-      <SkillCard skill={skill} onToggle={onToggle} />
+      <SkillCard skill={skill} onToggle={onToggle} onDelete={onDelete} onClick={onClick} />
     </NextIntlClientProvider>,
   );
 
@@ -32,20 +34,37 @@ describe("SkillCard", () => {
     expect(screen.getByText("api-contract-rules")).toBeInTheDocument();
     expect(screen.getByText("Use on every PR that touches routes.")).toBeInTheDocument();
     expect(screen.getByText("convention")).toBeInTheDocument();
-    expect(screen.getByText("Manual")).toBeInTheDocument();
+    expect(screen.getByText("Manual · v1")).toBeInTheDocument();
     expect(screen.getByText("2 agents")).toBeInTheDocument();
+    expect(screen.getByText("7% pull freq")).toBeInTheDocument();
+    expect(screen.getByText("0% accept")).toBeInTheDocument();
+  });
+
+  it("shows 0% stats when usage is missing", () => {
+    renderCard({ ...SKILL, pull_freq: undefined, accept_rate: null });
+    expect(screen.getByText("0% pull freq")).toBeInTheDocument();
+    expect(screen.getByText("0% accept")).toBeInTheDocument();
+  });
+
+  it("the delete button asks to delete without selecting the card", () => {
+    const onDelete = vi.fn();
+    const onClick = vi.fn();
+    renderCard(SKILL, vi.fn(), onDelete, onClick);
+    fireEvent.click(screen.getByRole("button", { name: "Delete skill api-contract-rules" }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
   });
 
   it("marks a disabled imported skill as needing vetting", () => {
     renderCard({ ...SKILL, source: "imported", enabled: false, agents_count: 0 });
-    expect(screen.getByText("Imported")).toBeInTheDocument();
+    expect(screen.getByText("Imported · v1")).toBeInTheDocument();
     expect(screen.getByText("needs vetting")).toBeInTheDocument();
     expect(screen.getByText("not attached")).toBeInTheDocument();
   });
 
   it("shows Extracted without a vetting mark for a skill extracted from the repo", () => {
     renderCard({ ...SKILL, source: "extracted", enabled: false });
-    expect(screen.getByText("Extracted")).toBeInTheDocument();
+    expect(screen.getByText("Extracted · v1")).toBeInTheDocument();
     expect(screen.queryByText(/needs vetting/i)).not.toBeInTheDocument();
   });
 

@@ -71,24 +71,34 @@ export function SkillEditor({ skill, onDeleted }: { skill: Skill; onDeleted?: ()
           <div style={s.form}>
             <div style={s.formHeader}>
               <h2 style={s.h2}>{t("editor.configuration")}</h2>
-              <label style={s.enabled}>
-                {t("editor.enabled")}
-                <Toggle
-                  on={skill.enabled}
-                  onChange={(enabled) => update.mutate({ id: skill.id, patch: { enabled } })}
-                  size={16}
-                />
-              </label>
+              <div style={s.headerActions}>
+                <label style={s.enabled}>
+                  {t("editor.enabled")}
+                  <Toggle
+                    on={skill.enabled}
+                    onChange={(enabled) => update.mutate({ id: skill.id, patch: { enabled } })}
+                    size={16}
+                  />
+                </label>
+                {dirty && (
+                  <Button kind="secondary" size="sm" onClick={() => setDraft(draftOf(skill))}>
+                    {t("editor.cancel")}
+                  </Button>
+                )}
+                <Button
+                  kind="primary"
+                  size="sm"
+                  icon="Check"
+                  onClick={save}
+                  disabled={!dirty || update.isPending || !draft.name.trim() || !draft.body.trim()}
+                >
+                  {update.isPending ? t("editor.saving") : t("editor.save")}
+                </Button>
+              </div>
             </div>
             <SkillForm value={draft} onChange={setDraft} dirty={dirty} />
-            <div style={s.actions}>
-              <Button kind="primary" icon="Check" onClick={save} disabled={!dirty || update.isPending || !draft.name.trim() || !draft.body.trim()}>
-                {update.isPending ? t("editor.saving") : t("editor.save")}
-              </Button>
-              <Button kind="secondary" onClick={() => setDraft(draftOf(skill))} disabled={!dirty}>
-                {t("editor.cancel")}
-              </Button>
-              {bodyDirty && <span style={s.note}>{t("editor.versionNote", { next: skill.version + 1 })}</span>}
+            <div style={s.note}>
+              {bodyDirty ? t("editor.versionNote", { next: skill.version + 1 }) : t("editor.versionHint")}
             </div>
             <div style={s.danger}>
               <div>

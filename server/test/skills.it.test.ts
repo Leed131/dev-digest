@@ -253,6 +253,23 @@ d('L02 skills (Testcontainers pg)', () => {
       .from(t.agentSkills)
       .where(and(eq(t.agentSkills.agentId, agent.id), eq(t.agentSkills.skillId, first.id)));
     expect(link!.enabled).toBe(false);
+
+    // usage stats on the list: first/second were pulled by run 1 only
+    const [review1] = await db.select().from(t.reviews).where(eq(t.reviews.runId, runId));
+    const base = { reviewId: review1!.id, file: 'src/config.ts', startLine: 11, endLine: 11, severity: 'WARNING', category: 'x', title: 't', rationale: 'r', confidence: 0.9 };
+    await db.insert(t.findings).values([{ ...base, acceptedAt: new Date() }, base]);
+    const doneRuns = await db
+      .select()
+      .from(t.agentRuns)
+      .innerJoin(t.runTraces, eq(t.runTraces.runId, t.agentRuns.id))
+      .where(and(eq(t.agentRuns.workspaceId, workspaceId), eq(t.agentRuns.status, 'done')));
+    const list = (await a.inject({ method: 'GET', url: '/skills' })).json();
+    const byName = (n: string) => list.find((x: { name: string }) => x.name === n);
+    expect(byName('first-rule').pull_freq).toBeCloseTo(1 / doneRuns.length);
+    expect(byName('first-rule').accept_rate).toBeCloseTo(0.5);
+    expect(byName('second-rule').pull_freq).toBeCloseTo(1 / doneRuns.length);
+    expect(byName('off-rule').pull_freq).toBe(0);
+    expect(byName('off-rule').accept_rate).toBe(0);
     await a.close();
   });
 });

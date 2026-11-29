@@ -9,15 +9,14 @@ export const s = {
   form: { maxWidth: 820 } satisfies CSSProperties,
   formHeader: { display: "flex", alignItems: "center", marginBottom: 20 } satisfies CSSProperties,
   h2: { fontSize: 18, fontWeight: 700 } satisfies CSSProperties,
+  headerActions: { marginLeft: "auto", display: "flex", alignItems: "center", gap: 12 } satisfies CSSProperties,
   enabled: {
-    marginLeft: "auto",
     display: "flex",
     alignItems: "center",
     gap: 10,
     fontSize: 13,
     color: "var(--text-secondary)",
   } satisfies CSSProperties,
-  actions: { display: "flex", alignItems: "center", gap: 10, marginTop: 4 } satisfies CSSProperties,
   note: { fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
   notice: {
     maxWidth: 820,

@@ -24,7 +24,13 @@
     "agents": "{count, plural, =0 {not attached} one {# agent} other {# agents}}",
     "needsVetting": "needs vetting",
     "vettingTitle": "Imported from an untrusted file — read it, then enable it",
-    "enableLabel": "Enable skill {name}"
+    "enableLabel": "Enable skill {name}",
+    "deleteLabel": "Delete skill {name}",
+    "version": "v{version}",
+    "pullFreq": "{pct}% pull freq",
+    "pullFreqTitle": "Share of completed review runs that loaded this skill",
+    "accept": "{pct}% accept",
+    "acceptTitle": "Share of findings from those runs that were accepted"
   },
   "type": {
     "rubric": "rubric",
@@ -56,11 +62,12 @@
     "bodyHint": "The only text sent to the model. Everything else is metadata.",
     "tokens": "{count} tokens",
     "unsaved": "unsaved",
-    "save": "Save skill",
+    "save": "Save",
     "saving": "Saving…",
     "cancel": "Cancel",
     "savedToast": "Skill saved (v{version})",
     "versionNote": "Saving a changed body creates v{next}",
+    "versionHint": "Saving a changed body creates a new immutable version.",
     "delete": "Delete skill",
     "deleteHint": "Removes it from all agents. This can't be undone.",
     "deleteConfirm": "Delete skill \"{name}\"? It will be removed from all agents.",
