@@ -2,8 +2,9 @@
    headline and a short explanation, a refresh button and the review status
    with Run Review. Built from data the app already has (no extra model call):
    - risk: the latest review per agent (CRITICAL → high, WARNING → medium);
-   - headline: the PR intent summary, else the PR title;
-   - explanation: the newest review summary, else the Smart Diff role counts.
+   - headline: the first sentence of the PR intent summary, else the PR title;
+   - explanation: the newest review summary, else the Smart Diff role counts
+     (clamped to two lines; the full text is in the tooltip).
    Refresh re-detects the intent (the only model call, and only on click). */
 "use client";
 
@@ -15,7 +16,7 @@ import { usePrIntent, useDetectIntent } from "@/lib/hooks/intent";
 import { useSmartDiff } from "@/lib/hooks/reviews";
 import { RunReviewDropdown } from "../../../RunReviewDropdown";
 import { latestFindings } from "../../../DiffTab/helpers";
-import { latestSummary, riskFromFindings, roleCounts } from "./helpers";
+import { firstSentence, latestSummary, riskFromFindings, roleCounts } from "./helpers";
 import { RISK_COLORS } from "./constants";
 import { s } from "./styles";
 
@@ -62,8 +63,10 @@ export function PrBriefCard({
         )}
       </div>
       <div style={s.body}>
-        <div style={s.headline}>{intent?.summary || pr.title}</div>
-        <div style={s.explanation}>{explanation}</div>
+        <div style={s.headline}>{intent?.summary ? firstSentence(intent.summary) : pr.title}</div>
+        <div style={s.explanation} title={explanation}>
+          {explanation}
+        </div>
         <div style={s.foot}>
           <span style={s.status}>
             {reviewed ? t("brief.reviewed", { count: active }) : t("brief.notReviewed")}
