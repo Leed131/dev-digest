@@ -51,6 +51,12 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: strin
   const cancel = useCancelRun();
   const refreshRuns = useRefreshPrRuns(prId);
   const liveRunIds = (activeRuns ?? []).map((r) => r.run_id);
+  // A run finishing while another tab is open refreshes reviews + smart diff.
+  const prevLiveCount = React.useRef(0);
+  React.useEffect(() => {
+    if (prevLiveCount.current > 0 && liveRunIds.length === 0) refreshRuns();
+    prevLiveCount.current = liveRunIds.length;
+  });
 
   const tab = search.get("tab") ?? "overview";
   const traceRunId = search.get("trace");
@@ -157,6 +163,7 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: strin
             prId={prId}
             filesCount={pr.files_count}
             files={pr.files}
+            reviews={runs}
             canComment={pr.status === "open"}
           />
         )}

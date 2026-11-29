@@ -67,9 +67,22 @@
     "loadingFindings": "Loading findings…"
   },
   "smartDiff": {
-    "coreLabel": "Core",
+    "coreLabel": "Core logic",
+    "testsLabel": "Tests",
     "wiringLabel": "Wiring",
+    "docsLabel": "Docs",
     "boilerplateLabel": "Boilerplate",
+    "coreHint": "The substance of the change — review closely",
+    "testsHint": "Tests that pin the behaviour",
+    "wiringHint": "Hooks the core into the app",
+    "docsHint": "Docs and notes — skim",
+    "boilerplateHint": "Generated / mechanical — skim",
+    "reviewerOrdered": "Reviewer-ordered diff",
+    "totals": "{files} files · +{additions} −{deletions}",
+    "smartOrder": "Smart order",
+    "originalOrder": "Original order",
+    "filesWithFindings": "{count, plural, one {# file has findings} other {# files have findings}}",
+    "noReviewYet": "Review not run yet — findings will appear here",
     "largeTitle": "This PR is large ({lines} changed lines)",
     "largeBody": "Consider splitting it into smaller, focused PRs for easier review:",
     "filesCount": "{count} files",
@@ -173,6 +186,8 @@
     "title": "Files changed · {count} files",
     "showComments": "Show comments ({count})",
     "hideComments": "Hide comments ({count})",
+    "showFindings": "Show comments & findings ({count})",
+    "hideFindings": "Hide comments & findings ({count})",
     "postError": "Couldn't post the comment to GitHub."
   },
   "intent": {

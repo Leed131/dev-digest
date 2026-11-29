@@ -4,7 +4,16 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { commentTargetFor, type CommentThread, type DiffCommentApi, cs } from "../comments";
+import { SEV, type Severity } from "@devdigest/ui";
+import type { FindingRecord } from "@devdigest/shared";
+import {
+  commentTargetFor,
+  severityForLine,
+  type CommentThread,
+  type DiffCommentApi,
+  type DiffFindingApi,
+  cs,
+} from "../comments";
 import { type Line } from "../helpers";
 import { s, lineRowFor, lineSignFor } from "../styles";
 import { CommentThreadView } from "../CommentThreadView";
@@ -15,11 +24,20 @@ export function CodeLine({
   path,
   threads,
   commenting,
+  findings,
+  lineFindings = [],
+  allFindings = [],
 }: {
   ln: Line;
   path: string;
   threads: CommentThread[];
   commenting?: DiffCommentApi;
+  /** Set only while findings are shown. */
+  findings?: DiffFindingApi;
+  /** Findings whose `start_line` is this line (cards render under it). */
+  lineFindings?: FindingRecord[];
+  /** All findings of the file (for the severity bar/label on covered lines). */
+  allFindings?: FindingRecord[];
 }) {
   const t = useTranslations("shell");
   const [hover, setHover] = React.useState(false);
@@ -35,6 +53,8 @@ export function CodeLine({
 
   const sign = ln.kind === "add" ? "+" : ln.kind === "del" ? "−" : "";
   const target = commenting?.canComment ? commentTargetFor(ln) : null;
+  const sev = findings && ln.kind !== "del" ? severityForLine(allFindings, ln.newNo) : null;
+  const sevColor = sev ? (SEV[sev as Severity]?.c ?? SEV.INFO.c) : null;
   const showAdd = hover && !!target && !composing;
 
   return (
@@ -43,7 +63,13 @@ export function CodeLine({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div style={lineRowFor(ln.kind)}>
+      <div
+        style={{
+          ...lineRowFor(ln.kind),
+          ...(sevColor ? { boxShadow: `inset 3px 0 0 ${sevColor}` } : {}),
+        }}
+        data-severity={sev ?? undefined}
+      >
         <span className="mono tnum" style={{ ...s.lineNo, position: "relative" }}>
           {showAdd && target && (
             <button
@@ -64,7 +90,18 @@ export function CodeLine({
         <span className="mono" style={s.lineText}>
           {ln.text || " "}
         </span>
+        {sev && sevColor && (
+          <span style={{ ...cs.sevLabel, color: sevColor }}>{t(`diffViewer.severityLabel.${sev}`)}</span>
+        )}
       </div>
+
+      {findings && lineFindings.length > 0 && (
+        <div style={cs.findingRail}>
+          {lineFindings.map((f) => (
+            <React.Fragment key={f.id}>{findings.renderFinding(f)}</React.Fragment>
+          ))}
+        </div>
+      )}
 
       {commenting &&
         commenting.showComments &&
