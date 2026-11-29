@@ -230,6 +230,46 @@ describe("DiffTab smart diff", () => {
     expect(mutate).toHaveBeenCalledWith({ findingId: "f1", action: "accept", prId: "pr-1" });
   });
 
+  it("Dismiss calls the finding action with action 'dismiss'", () => {
+    renderTab(true, smartFiles, [reviewOf([finding()])]);
+    fireEvent.click(screen.getByRole("button", { name: /Dismiss/ }));
+    expect(mutate).toHaveBeenCalledWith({ findingId: "f1", action: "dismiss", prId: "pr-1" });
+  });
+
+  it("clicking the finding card header collapses it", () => {
+    renderTab(true, smartFiles, [reviewOf([finding()])]);
+    expect(screen.getByText("The key must not be committed.")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Hardcoded secret"));
+    expect(screen.queryByText("The key must not be committed.")).not.toBeInTheDocument();
+  });
+
+  it("group headers are sticky", () => {
+    renderTab(true, smartFiles);
+    const header = within(screen.getByTestId("group-core")).getByRole("button", { name: /Core logic/ });
+    expect(header.style.position).toBe("sticky");
+  });
+
+  it("renders the reviewer-ordered label and coloured totals", () => {
+    renderTab(true, smartFiles);
+    expect(screen.getByText("Reviewer-ordered diff")).toBeInTheDocument();
+    expect(screen.getByText("+10").style.color).toBe("var(--code-add-text)");
+    expect(screen.getAllByText("−0")[0]!.style.color).toBe("var(--code-del-text)");
+  });
+
+  it("uses only the newest review per agent and keeps null-agent reviews separate", () => {
+    const old = { ...reviewOf([finding({ id: "old", title: "Old finding" })]), id: "r-old", created_at: "2026-11-29T09:00:00Z" };
+    const fresh = { ...reviewOf([]), id: "r-new", created_at: "2026-11-29T10:00:00Z" };
+    const anon = {
+      ...reviewOf([finding({ id: "anon", title: "Anon finding", start_line: 3, end_line: 3 })]),
+      id: "r-anon",
+      agent_id: null,
+      created_at: "2026-11-29T08:00:00Z",
+    };
+    renderTab(true, smartFiles, [old, fresh, anon]);
+    expect(screen.queryByText("Old finding")).not.toBeInTheDocument();
+    expect(screen.getByText("Anon finding")).toBeInTheDocument();
+  });
+
   it("excludes dismissed findings from counters, dot and label but keeps the card", () => {
     renderTab(true, smartFiles, [reviewOf([finding({ dismissed_at: "2026-11-29T11:00:00Z" })])]);
     expect(screen.queryByTestId("group-finding-count")).not.toBeInTheDocument();

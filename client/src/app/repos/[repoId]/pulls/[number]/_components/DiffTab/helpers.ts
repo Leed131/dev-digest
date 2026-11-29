@@ -3,14 +3,15 @@ import { FALLBACK_ROLE } from "./constants";
 
 /**
  * "Latest" findings: per agent the newest review of the PR (a review without an
- * agent is its own bucket). Mirrors the server rule used for `finding_lines`.
+ * agent is its own bucket). Mirrors `latestReviewsPerAgent` in the server's
+ * `modules/smart-diff/helpers.ts` (drives `finding_lines`); keep both in sync.
  */
 export function latestFindings(reviews: ReviewRecord[]): FindingRecord[] {
   const best = new Map<string, ReviewRecord>();
   for (const r of reviews) {
     const key = r.agent_id ?? `review:${r.id}`;
     const cur = best.get(key);
-    if (!cur || r.created_at > cur.created_at) best.set(key, r);
+    if (!cur || Date.parse(r.created_at) > Date.parse(cur.created_at)) best.set(key, r);
   }
   return [...best.values()].flatMap((r) => r.findings);
 }

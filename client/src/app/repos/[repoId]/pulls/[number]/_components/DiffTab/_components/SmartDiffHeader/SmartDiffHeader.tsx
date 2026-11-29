@@ -1,10 +1,10 @@
-/* SmartDiffHeader — "N files · +A −D", the "review not run yet" hint and the
+/* SmartDiffHeader — "REVIEWER-ORDERED DIFF" label, "N files · +A −D", the "review not run yet" hint and the
    Smart order / Original order segmented toggle. */
 "use client";
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@devdigest/ui";
+import { Button, Icon } from "@devdigest/ui";
 import { s } from "./styles";
 
 export function SmartDiffHeader({
@@ -29,8 +29,18 @@ export function SmartDiffHeader({
   const t = useTranslations("prReview");
   return (
     <div style={s.wrap}>
+      <span style={s.label}>
+        <Icon.Code size={13} />
+        {t("smartDiff.reviewerOrdered")}
+      </span>
       <span className="mono tnum" style={s.totals}>
-        {files} files · <span style={s.add}>+{additions}</span> <span style={s.del}>−{deletions}</span>
+        {t.rich("smartDiff.totals", {
+          files,
+          additions,
+          deletions,
+          add: (chunks) => <span style={s.add}>{chunks}</span>,
+          del: (chunks) => <span style={s.del}>{chunks}</span>,
+        })}
       </span>
       {!reviewed && <span style={s.empty}>{t("smartDiff.noReviewYet")}</span>}
       <span style={s.spacer} />

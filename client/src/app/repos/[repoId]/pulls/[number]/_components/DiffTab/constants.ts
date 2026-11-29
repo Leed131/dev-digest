@@ -12,5 +12,6 @@ export const ROLE_COLORS: Record<SmartDiffRole, string> = {
   boilerplate: "var(--text-muted)",
 };
 
-/** Role every file the server response misses falls back to. */
+/** Role every file the server response misses falls back to. Mirrors
+ * `FALLBACK_ROLE` in server `modules/smart-diff/constants.ts`; keep both in sync. */
 export const FALLBACK_ROLE: SmartDiffRole = "core";

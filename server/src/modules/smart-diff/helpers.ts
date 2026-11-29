@@ -15,7 +15,8 @@ export interface PrFileStat {
   deletions: number;
 }
 
-/** Newest review per agent (a null agent is its own bucket per review). */
+/** Newest review per agent (a null agent is its own bucket per review).
+ * Mirrored by client `DiffTab/helpers.ts` `latestFindings`; keep both in sync. */
 export function latestReviewsPerAgent<T extends { id: string; agentId: string | null; createdAt: Date }>(
   reviews: T[],
 ): T[] {
