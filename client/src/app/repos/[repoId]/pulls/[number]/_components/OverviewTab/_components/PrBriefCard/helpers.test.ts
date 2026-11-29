@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { FindingRecord, ReviewRecord, SmartDiff } from "@devdigest/shared";
-import { latestSummary, riskFromFindings, roleCounts } from "./helpers";
+import { firstSentence, latestSummary, riskFromFindings, roleCounts } from "./helpers";
 
 const f = (severity: string, dismissed = false) =>
   ({ severity, dismissed_at: dismissed ? "2026-11-29T00:00:00Z" : null }) as unknown as FindingRecord;
@@ -47,5 +47,12 @@ describe("roleCounts", () => {
       { role: "boilerplate", count: 1 },
     ]);
     expect(roleCounts(undefined)).toEqual([]);
+  });
+});
+
+describe("firstSentence", () => {
+  it("keeps only the first sentence of a paragraph", () => {
+    expect(firstSentence("Adds timeouts (e.g. 45s). Not for merge. Has bugs.")).toBe("Adds timeouts (e.g. 45s).");
+    expect(firstSentence("  No terminal punctuation  ")).toBe("No terminal punctuation");
   });
 });

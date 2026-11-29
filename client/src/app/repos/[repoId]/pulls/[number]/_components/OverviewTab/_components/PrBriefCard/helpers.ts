@@ -26,3 +26,14 @@ export function roleCounts(smart: SmartDiff | undefined): { role: SmartDiffRole;
   if (!smart) return [];
   return smart.groups.filter((g) => g.files.length > 0).map((g) => ({ role: g.role, count: g.files.length }));
 }
+
+/**
+ * First sentence of a text, so the brief headline stays short even when the
+ * intent summary is a paragraph. A sentence ends at ".", "!" or "?" followed by
+ * a space and a capital letter, so "e.g. 45s" does not split.
+ */
+export function firstSentence(text: string): string {
+  const trimmed = text.trim();
+  const m = /^(.+?[.!?])\s+(?=[A-Z])/s.exec(trimmed);
+  return (m?.[1] ?? trimmed).trim();
+}

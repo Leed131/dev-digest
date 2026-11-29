@@ -1,6 +1,7 @@
-/* OverviewTab — PR brief (risk, headline, explanation, Run Review), the PR
-   intent and the PR description, in the design's order. Blast radius is not
-   shown yet: it needs the repo map (L04). */
+/* OverviewTab — the design's compact layout: the PR brief full width, then a
+   two-column grid of equal-height boxes, Intent (left) and Blast radius
+   (right), then the PR description. Blast radius is a placeholder until the
+   repo map (L04) exposes it. */
 "use client";
 
 import React from "react";
@@ -30,10 +31,23 @@ export function OverviewTab({ prId, pr, reviews, onRunStart }: OverviewTabProps)
         </section>
       )}
       {prId && (
-        <section>
-          <SectionLabel icon="Target">{t("intent.title")}</SectionLabel>
-          <IntentCard prId={prId} />
-        </section>
+        <div style={s.grid}>
+          <section style={s.cell}>
+            <SectionLabel icon="Target">{t("intent.title")}</SectionLabel>
+            <div style={s.box}>
+              <IntentCard prId={prId} />
+            </div>
+          </section>
+          <section style={s.cell}>
+            <SectionLabel icon="GitBranch">{t("blast.title")}</SectionLabel>
+            <div style={s.box} data-testid="blast-placeholder">
+              <div style={s.placeholder}>
+                <span style={s.placeholderTitle}>{t("blast.emptyTitle")}</span>
+                <span style={s.placeholderBody}>{t("blast.emptyBody")}</span>
+              </div>
+            </div>
+          </section>
+        </div>
       )}
       {pr.body && (
         <section>

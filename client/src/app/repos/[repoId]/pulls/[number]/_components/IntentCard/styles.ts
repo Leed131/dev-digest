@@ -2,9 +2,11 @@ import type { CSSProperties } from "react";
 
 export const s = {
   card: {
+    minHeight: "100%",
+    boxSizing: "border-box",
     padding: "14px 16px",
     borderRadius: 8,
-    border: "1px solid var(--border-strong)",
+    border: "1px solid var(--border)",
     background: "var(--bg-elevated)",
     display: "flex",
     flexDirection: "column",
@@ -13,9 +15,9 @@ export const s = {
   head: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" } satisfies CSSProperties,
   emptyTitle: { fontSize: 14, fontWeight: 600, color: "var(--text-secondary)" } satisfies CSSProperties,
   spacer: { flex: 1 } satisfies CSSProperties,
-  summary: { fontSize: 13.5, color: "var(--text-primary)", lineHeight: 1.5, margin: 0 } satisfies CSSProperties,
+  summary: { fontSize: 13, color: "var(--text-primary)", lineHeight: 1.5, margin: 0 } satisfies CSSProperties,
   cols: { display: "flex", gap: 24, flexWrap: "wrap" } satisfies CSSProperties,
-  col: { flex: 1, minWidth: 220 } satisfies CSSProperties,
+  col: { flex: 1, minWidth: 160 } satisfies CSSProperties,
   colLabel: {
     fontSize: 11,
     fontWeight: 700,
@@ -24,7 +26,7 @@ export const s = {
     color: "var(--text-muted)",
     marginBottom: 4,
   } satisfies CSSProperties,
-  list: { margin: 0, paddingLeft: 18, fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 } satisfies CSSProperties,
+  list: { margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.5 } satisfies CSSProperties,
   none: { fontSize: 13, color: "var(--text-muted)" } satisfies CSSProperties,
   chips: { display: "flex", gap: 6, flexWrap: "wrap" } satisfies CSSProperties,
   missing: {

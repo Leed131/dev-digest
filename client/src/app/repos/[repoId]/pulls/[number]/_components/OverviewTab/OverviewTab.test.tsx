@@ -67,6 +67,9 @@ describe("OverviewTab", () => {
     expect(screen.getByText("Review not run yet")).toBeInTheDocument();
     expect(screen.getByText("Run Review")).toBeInTheDocument();
     expect(screen.getByText("PR body text")).toBeInTheDocument();
+    // Four areas as in the design: brief, intent | blast radius, description.
+    expect(screen.getByText("Blast radius")).toBeInTheDocument();
+    expect(screen.getByTestId("blast-placeholder")).toBeInTheDocument();
   });
 
   it("shows the intent empty state; Run Intent and refresh both detect the intent", () => {
@@ -81,7 +84,7 @@ describe("OverviewTab", () => {
     intentState.data = {
       pr_id: "pr-1",
       head_sha: "abc",
-      summary: "Make LLM timeouts configurable via env",
+      summary: "Make LLM timeouts configurable via env. It is a demo PR.",
       in_scope: [],
       out_of_scope: [],
       confidence: 0.8,
@@ -105,7 +108,9 @@ describe("OverviewTab", () => {
     } as unknown as ReviewRecord;
     renderTab([review]);
     expect(screen.getByText("High Risk")).toBeInTheDocument();
-    expect(screen.getAllByText("Make LLM timeouts configurable via env").length).toBeGreaterThan(0);
+    // The brief headline is the first sentence only; the intent card keeps the full text.
+    expect(screen.getByText("Make LLM timeouts configurable via env.")).toBeInTheDocument();
+    expect(screen.getByText("Make LLM timeouts configurable via env. It is a demo PR.")).toBeInTheDocument();
     expect(screen.getByText("Invalid durations silently disable the timeout.")).toBeInTheDocument();
     expect(screen.getByText("Reviewed · 2 open findings")).toBeInTheDocument();
   });
