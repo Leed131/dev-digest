@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { Badge, Icon } from "@devdigest/ui";
 import type { DownstreamImpact } from "@devdigest/shared";
 import { githubBlobUrl } from "@/lib/github-urls";
-import { callerLabel } from "../../helpers";
+import { callerLabel } from "../BlastRadiusCard/helpers";
 import { s } from "./styles";
 
 interface BlastSymbolTreeProps {

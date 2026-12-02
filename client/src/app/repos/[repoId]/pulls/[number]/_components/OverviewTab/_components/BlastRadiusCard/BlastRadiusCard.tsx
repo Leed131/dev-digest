@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { Badge, Button } from "@devdigest/ui";
 import { useBlastRadius } from "@/lib/hooks/blast";
 import { useRepoIntelStatus, useResyncRepoIntel } from "@/lib/hooks/repo-intel";
-import { BlastSymbolTree } from "./_components/BlastSymbolTree";
+import { BlastSymbolTree } from "../BlastSymbolTree";
 import { blastStats, degradedReason, symbolsWithoutCallers, unattributedEndpoints } from "./helpers";
 import { s } from "./styles";
 
