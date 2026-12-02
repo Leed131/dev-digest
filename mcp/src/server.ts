@@ -15,7 +15,10 @@ export const SERVER_VERSION = '0.1.0';
 export const SERVER_INSTRUCTIONS =
   'DevDigest runs the user\'s own configured AI reviewer agents on GitHub pull requests and returns grounded, ' +
   'line-cited findings. Use these tools when asked to review a PR with a DevDigest agent, to check a PR for critical ' +
-  'findings, or to look up a repo\'s accepted coding conventions (flow: list_agents → run_agent_on_pr → get_findings).';
+  'findings, to look up a repo\'s accepted coding conventions, or to see what a PR can break (get_blast_radius) (flow: list_agents → run_agent_on_pr → get_findings).';
+
+/** Callers listed per symbol in the compact blast output. */
+const BLAST_CALLERS_SHOWN = 10;
 
 export interface ServerDeps {
   api: DevDigestApi;
@@ -337,19 +340,32 @@ export function createServer(deps: ServerDeps): McpServer {
       }),
   );
 
-  // ---- get_blast_radius (stub) --------------------------------------------
+  // ---- get_blast_radius ---------------------------------------------------
   server.registerTool(
     'get_blast_radius',
     {
-      title: 'Get PR blast radius (not implemented yet)',
+      title: 'Get PR blast radius',
       description:
-        'Map what a PR can break: changed symbols, their callers and affected endpoints. NOT IMPLEMENTED YET: returns status "not_implemented".',
+        'Map what a PR can break: changed symbols, ranked callers (file:line), affected endpoints and crons. Call before reviewing or merging a PR that changes shared code.',
       inputSchema: { repo: RepoArg, pr: PrArg },
       outputSchema: {
-        status: z.literal('not_implemented'),
         repo: z.string(),
         pr: z.number().int(),
-        hint: z.string(),
+        summary: z.string(),
+        degraded: z.boolean(),
+        reason: z.string().optional(),
+        changed_symbols: z.array(z.string()).describe('name (file)'),
+        downstream: z.array(
+          z.object({
+            symbol: z.string(),
+            callers: z.array(z.string()).describe('file:line name, clipped'),
+            callers_total: z.number().int(),
+            endpoints: z.array(z.string()),
+            crons: z.array(z.string()),
+          }),
+        ),
+        unattributed_endpoints: z.array(z.string()).optional(),
+        hint: z.string().optional(),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -357,12 +373,30 @@ export function createServer(deps: ServerDeps): McpServer {
       guarded(api, async () => {
         const r = await resolveRepo(api, repo);
         const pull = await resolvePull(api, r, pr);
-        return ok({
-          status: 'not_implemented',
+        const blast = await api.getBlastRadius(pull.id);
+        const degraded = blast.degraded === true;
+        const attributed = new Set(blast.downstream.flatMap((d) => d.endpoints_affected));
+        const unattributed = (blast.impacted_endpoints ?? []).filter((e) => !attributed.has(e));
+        const out: Record<string, unknown> = {
           repo: r.full_name,
           pr: pull.number,
-          hint: 'Blast radius is planned (L04 homework). For now read the diff with `gh pr diff` and use get_findings.',
-        });
+          summary: blast.summary,
+          degraded,
+          ...(blast.reason ? { reason: blast.reason } : {}),
+          changed_symbols: blast.changed_symbols.map((s) => `${s.name} (${s.file})`),
+          downstream: blast.downstream.map((d) => ({
+            symbol: d.symbol,
+            callers: d.callers.slice(0, BLAST_CALLERS_SHOWN).map((c) => `${c.file}:${c.line} ${c.name}`),
+            callers_total: d.callers.length,
+            endpoints: d.endpoints_affected,
+            crons: d.crons_affected,
+          })),
+          ...(unattributed.length > 0 ? { unattributed_endpoints: unattributed } : {}),
+        };
+        if (degraded) {
+          out.hint = `Index is degraded (${blast.reason ?? 'unknown'}); resync the repo in DevDigest → Project context.`;
+        }
+        return ok(out);
       }),
   );
 

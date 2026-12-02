@@ -96,6 +96,22 @@ export interface ApiConventionsState {
   last_scan_at: string | null;
 }
 
+export interface ApiBlastRadius {
+  changed_symbols: { name: string; file: string; kind: string }[];
+  downstream: {
+    symbol: string;
+    callers: { name: string; file: string; line: number }[];
+    endpoints_affected: string[];
+    crons_affected: string[];
+  }[];
+  summary: string;
+  degraded?: boolean;
+  reason?: 'flag_off' | 'index_failed' | 'index_partial' | 'repo_too_large' | 'no_data';
+  /** Flat union of impacted endpoints ("METHOD /path"). */
+  impacted_endpoints?: string[];
+  limits?: { max_callers_per_symbol: number };
+}
+
 /** A failed API call. `status` 0 = the API could not be reached at all. */
 export class ApiError extends Error {
   constructor(
@@ -176,6 +192,11 @@ export class DevDigestApi {
 
   getConventions(repoId: string): Promise<ApiConventionsState> {
     return this.call('GET', `/repos/${enc(repoId)}/conventions`);
+  }
+
+  /** Read-only: changed symbols, ranked callers, endpoints and crons from the repo-intel index. */
+  getBlastRadius(prId: string): Promise<ApiBlastRadius> {
+    return this.call('GET', `/pulls/${enc(prId)}/blast`);
   }
 
   private async call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
