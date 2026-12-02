@@ -33,7 +33,18 @@ export class BlastService {
     // loadDiff prefers `git diff base...head` and falls back to pr_files, so it
     // works before GET /pulls/:id has filled pr_files.
     const diff = await loadDiff(this.container, this.container.reviewRepo, workspaceId, pull, repoRow);
-    const changedFiles = diff.files.map((f) => f.path);
+    let changedFiles = diff.files.map((f) => f.path);
+    if (changedFiles.length === 0) {
+      // The clone is shallow and usually lacks the PR head, and pr_files stays
+      // empty until the PR detail was opened once (e.g. a fresh PR asked about
+      // over MCP). Refresh the detail from GitHub — it persists pr_files.
+      try {
+        const detail = await this.container.pulls.getDetail(workspaceId, prId);
+        changedFiles = detail.files.map((f) => f.path);
+      } catch (err) {
+        log.warn({ prId, err: err instanceof Error ? err.message : String(err) }, 'blast radius: PR files unavailable');
+      }
+    }
 
     let result: BlastResult;
     try {

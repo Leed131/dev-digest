@@ -9,6 +9,7 @@ export const s = {
     gap: 16,
   } satisfies CSSProperties,
   cell: { minWidth: 0, display: "flex", flexDirection: "column" } satisfies CSSProperties,
-  /** Equal-height boxes; long content scrolls inside. */
-  box: { height: 360, overflowY: "auto", borderRadius: 8 } satisfies CSSProperties,
+  /** Equal-height boxes (the grid row stretches both to the taller one), at
+   *  least 360px; the blast map grows instead of hiding endpoints in a scroll. */
+  box: { flex: 1, minHeight: 360, borderRadius: 8 } satisfies CSSProperties,
 } as const;
