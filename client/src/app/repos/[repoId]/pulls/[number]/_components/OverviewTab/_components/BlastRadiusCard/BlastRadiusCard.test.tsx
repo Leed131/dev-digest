@@ -1,12 +1,13 @@
 /**
- * BlastRadiusCard — stats, GitHub caller links, endpoint/cron chips, tree
- * expand/collapse, empty state, unattributed endpoints and the degraded badge
- * with Resync. Hooks are mocked (no network).
+ * BlastRadiusCard — inline stats row, Tree/Graph toggle, GitHub caller links,
+ * endpoint/cron chips, tree expand/collapse, empty state, unattributed
+ * endpoints, the degraded badge with Resync and the prior-PRs block. Hooks are
+ * mocked (no network).
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import type { BlastRadius } from "@devdigest/shared";
+import type { BlastRadius, PrHistory } from "@devdigest/shared";
 import blastMessages from "../../../../../../../../../../messages/en/blast.json";
 import { githubBlobUrl } from "@/lib/github-urls";
 
@@ -15,11 +16,13 @@ const blastState: { data: BlastRadius | undefined; isLoading: boolean; isError: 
   isLoading: false,
   isError: false,
 };
+const historyState: { data: PrHistory | undefined } = { data: undefined };
 const refetch = vi.fn();
 const resyncMutate = vi.fn();
 
 vi.mock("../../../../../../../../../lib/hooks/blast", () => ({
   useBlastRadius: () => ({ ...blastState, refetch }),
+  usePrHistory: () => ({ data: historyState.data }),
 }));
 vi.mock("../../../../../../../../../lib/hooks/repo-intel", () => ({
   useResyncRepoIntel: () => ({ mutate: resyncMutate, isPending: false }),
@@ -33,6 +36,7 @@ afterEach(() => {
   blastState.data = undefined;
   blastState.isLoading = false;
   blastState.isError = false;
+  historyState.data = undefined;
   refetch.mockReset();
   resyncMutate.mockReset();
 });
@@ -47,7 +51,7 @@ const base: BlastRadius = {
     {
       symbol: "loadConfig",
       callers: [
-        { name: "boot", file: "src/server.ts", line: 10 },
+        { name: "boot", file: "src/server.ts", line: 10, endpoints: ["GET /health"] },
         { name: "main", file: "src/main.ts", line: 4 },
       ],
       endpoints_affected: ["GET /health"],
@@ -107,6 +111,59 @@ describe("BlastRadiusCard", () => {
     expect(screen.getByTestId("blast-endpoints")).toHaveTextContent("GET /health");
     expect(screen.getByTestId("blast-crons")).toHaveTextContent("0 * * * *");
     expect(screen.getByTestId("blast-endpoints")).not.toHaveTextContent("0 * * * *");
+    // No section headings: the chips stand alone under the callers.
+    expect(screen.queryByText("Endpoints")).not.toBeInTheDocument();
+    expect(screen.queryByText("Cron jobs")).not.toBeInTheDocument();
+  });
+
+  it("renders symbol rows like the design: name() + caller count, declaration as tooltip", () => {
+    blastState.data = base;
+    renderCard();
+    const row = screen.getAllByTestId("blast-symbol")[0]!;
+    expect(row).toHaveTextContent("loadConfig()");
+    expect(row).toHaveTextContent("2 callers");
+    expect(row).not.toHaveTextContent("src/config.ts");
+    expect(screen.getAllByRole("button", { expanded: true })[0]).toHaveAttribute("title", "src/config.ts (function)");
+    // The enclosing function is the link tooltip, not tree text.
+    expect(screen.getAllByTestId("blast-caller-link")[0]).toHaveAttribute("title", "boot");
+    expect(row).not.toHaveTextContent("boot");
+  });
+
+  it("switches between the tree and the graph view", () => {
+    blastState.data = base;
+    renderCard();
+    expect(screen.getByTestId("blast-view-toggle")).toBeInTheDocument();
+    expect(screen.queryByTestId("blast-graph")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("blast-view-graph"));
+    expect(screen.getByTestId("blast-graph")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Blast radius graph" })).toHaveTextContent("loadConfig()");
+    expect(screen.getByRole("img", { name: "Blast radius graph" })).toHaveTextContent("boot");
+    expect(screen.getByRole("img", { name: "Blast radius graph" })).toHaveTextContent("GET /health");
+    expect(screen.queryByTestId("blast-symbol")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("blast-view-tree"));
+    expect(screen.getAllByTestId("blast-symbol")).toHaveLength(2);
+  });
+
+  it("shows prior PRs collapsed, expands them, and hides the block when empty", () => {
+    renderCard();
+    expect(screen.queryByTestId("blast-prior-prs")).not.toBeInTheDocument();
+    cleanup();
+    blastState.data = base;
+    historyState.data = {
+      history: [
+        { pr_number: 401, title: "Introduce public API", merged_at: "2026-03-18T10:00:00Z", author: "deepak.r", files_overlap: ["src/a.ts"], notes: "Touched: src/a.ts" },
+      ],
+    };
+    renderCard();
+    const block = screen.getByTestId("blast-prior-prs");
+    expect(block).toHaveTextContent("Prior PRs touching these files");
+    expect(block).not.toHaveTextContent("Introduce public API");
+    fireEvent.click(within(block).getByRole("button"));
+    expect(block).toHaveTextContent("#401");
+    expect(block).toHaveTextContent("Introduce public API");
+    expect(block).toHaveTextContent("deepak.r · 2026-03-18");
+    expect(block).toHaveTextContent("Touched: src/a.ts");
+    expect(within(block).getByRole("link", { name: "#401" })).toHaveAttribute("href", "https://github.com/acme/app/pull/401");
   });
 
   it("expands and collapses symbol rows", () => {

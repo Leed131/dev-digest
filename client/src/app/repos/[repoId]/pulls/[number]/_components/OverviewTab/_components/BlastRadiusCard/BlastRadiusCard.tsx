@@ -1,16 +1,19 @@
 /* BlastRadiusCard — what this PR can break, read from the repo-intel index (no
-   LLM call): stats row, one collapsible tree row per changed symbol that has
-   callers, endpoints no group could claim, and an honest degraded badge with a
-   Resync button. Shown on the Overview tab under the "Blast radius" label. */
+   LLM call): one inline stats row with a Tree/Graph toggle, a tree row per
+   changed symbol that has callers (or the SVG graph), endpoints no group could
+   claim, an honest degraded badge with a Resync button, and prior PRs. Shown on the Overview tab under the "Blast radius" label. */
 "use client";
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Badge, Button } from "@devdigest/ui";
+import { Badge, Button, Icon } from "@devdigest/ui";
 import { useBlastRadius } from "@/lib/hooks/blast";
 import { useRepoIntelStatus, useResyncRepoIntel } from "@/lib/hooks/repo-intel";
+import { BlastGraph } from "../BlastGraph";
+import { BlastPriorPrs } from "../BlastPriorPrs";
 import { BlastSymbolTree } from "../BlastSymbolTree";
 import { blastStats, degradedReason, symbolsWithoutCallers, unattributedEndpoints } from "./helpers";
+import { STAT_ICONS } from "./constants";
 import { s } from "./styles";
 
 /** Stop waiting for a resync to land after this long. */
@@ -28,6 +31,7 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
   const { data: blast, isLoading, isError, refetch } = useBlastRadius(prId);
   const resync = useResyncRepoIntel(repoId);
   const [polling, setPolling] = React.useState(false);
+  const [view, setView] = React.useState<"tree" | "graph">("tree");
   const status = useRepoIntelStatus(repoId, polling);
   const baseline = React.useRef<string | undefined>(undefined);
 
@@ -70,21 +74,39 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
   const stats = blastStats(blast);
   const unattributed = unattributedEndpoints(blast);
   const noCallers = symbolsWithoutCallers(blast);
-  const declOf = (name: string) => {
-    const sym = blast.changed_symbols.find((c) => c.name === name);
-    return sym ? `${sym.file} (${sym.kind})` : undefined;
-  };
+  const symOf = (name: string) => blast.changed_symbols.find((c) => c.name === name);
   const resyncing = resync.isPending || polling;
 
   return (
     <div style={s.card} data-testid="blast-card">
       <div style={s.stats}>
-        {(["symbols", "callers", "endpoints", "crons"] as const).map((k) => (
-          <div key={k} style={s.stat} data-testid={`blast-stat-${k}`}>
-            <span style={s.statValue}>{stats[k]}</span>
-            <span style={s.statLabel}>{t(`stat.${k}`)}</span>
-          </div>
-        ))}
+        {(["symbols", "callers", "endpoints", "crons"] as const).map((k) => {
+          const StatIcon = Icon[STAT_ICONS[k]];
+          return (
+            <span key={k} style={s.stat} data-testid={`blast-stat-${k}`}>
+              <span style={s.statIcon}>
+                <StatIcon size={14} />
+              </span>
+              <span style={s.statValue}>{stats[k]}</span>
+              <span style={s.statLabel}>{t(`stat.${k}`)}</span>
+            </span>
+          );
+        })}
+        <span style={s.spacer} />
+        <div style={s.toggle} role="group" aria-label={t("view.ariaLabel")} data-testid="blast-view-toggle">
+          {(["tree", "graph"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              style={s.toggleBtn(view === v)}
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+              data-testid={`blast-view-${v}`}
+            >
+              {t(`view.${v}`)}
+            </button>
+          ))}
+        </div>
       </div>
 
       {blast.degraded && (
@@ -107,13 +129,16 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
         <p style={s.muted} data-testid="blast-no-downstream">
           {t("noDownstream", { count: stats.symbols })}
         </p>
+      ) : view === "graph" ? (
+        <BlastGraph blast={blast} />
       ) : (
         <div style={s.tree}>
           {blast.downstream.map((d, i) => (
             <BlastSymbolTree
               key={d.symbol}
               item={d}
-              declaration={declOf(d.symbol)}
+              declaration={symOf(d.symbol) ? `${symOf(d.symbol)!.file} (${symOf(d.symbol)!.kind})` : undefined}
+              kind={symOf(d.symbol)?.kind}
               defaultOpen={i === 0}
               repoFullName={repoFullName}
               headSha={headSha}
@@ -140,6 +165,8 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
           </div>
         </div>
       )}
+
+      <BlastPriorPrs prId={prId} repoFullName={repoFullName} />
     </div>
   );
 }

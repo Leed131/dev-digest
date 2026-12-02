@@ -17,6 +17,7 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-29** · `pr_intent` has no workspace column: scope every read/write through `pull_requests.workspace_id` (join/transaction check) and keep ONE row per PR (`onConflictDoUpdate` on `pr_id`); `is_stale` is `head_sha !== pull.headSha`, computed in the DTO, not stored — evidence: `server/src/modules/intent/repository.ts:56`, `server/src/modules/intent/helpers.ts:133`
 - **2026-11-29** · `RunLogger.event` mirrors to pino AND the SSE RunBus (Live Log + persisted trace); anything the UI must not see (prompt section metadata, previews) goes through `RunLogger.ops`, which is pino-only — evidence: `server/src/platform/run-logger.ts:59`, `server/src/platform/prompt-log.ts`
 - **2026-11-29** · Smart Diff role order and path rules live only in `smart-diff/constants.ts` (first match wins: boilerplate → tests → wiring → docs); `ROLE_ORDER` must equal `SmartDiffRole.options` (pinned in test) and directory names match a segment at any depth, so `src/build/x.ts` is boilerplate — evidence: `server/src/modules/smart-diff/constants.ts:19`
+- **2026-12-02** · `GitHubClient` exists only in `server/src/vendor/shared/adapters.ts` (the client copy has no port), so adding a port method means updating `OctokitGitHubClient` and `MockGitHubClient` only — evidence: `server/src/adapters/mocks.ts:130`
 
 ## Fixes & gotchas
 

@@ -20,6 +20,7 @@ vi.mock("../../../../../../../lib/hooks/intent", () => ({
   useDetectIntent: () => ({ mutate: detect, isPending: false, isError: false }),
 }));
 vi.mock("../../../../../../../lib/hooks/blast", () => ({
+  usePrHistory: () => ({ data: { history: [] } }),
   useBlastRadius: () => ({
     data: {
       changed_symbols: [
