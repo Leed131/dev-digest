@@ -1,6 +1,6 @@
 /**
  * OverviewTab — PR brief (risk badge, headline, explanation, review status),
- * the Intent section with its empty state, the Blast radius placeholder;
+ * the Intent section with its empty state, the Blast radius card;
  * the raw PR description is not shown.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
@@ -8,6 +8,7 @@ import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { PrIntentRecord, ReviewRecord } from "@devdigest/shared";
 import prReview from "../../../../../../../../messages/en/prReview.json";
+import blast from "../../../../../../../../messages/en/blast.json";
 
 const detect = vi.fn();
 const intentState: { data: PrIntentRecord | null } = { data: null };
@@ -17,6 +18,33 @@ vi.mock("../../../../../../../lib/hooks/agents", () => ({ useAgents: () => ({ da
 vi.mock("../../../../../../../lib/hooks/intent", () => ({
   usePrIntent: () => ({ data: intentState.data, isLoading: false }),
   useDetectIntent: () => ({ mutate: detect, isPending: false, isError: false }),
+}));
+vi.mock("../../../../../../../lib/hooks/blast", () => ({
+  useBlastRadius: () => ({
+    data: {
+      changed_symbols: [
+        { name: "loadConfig", file: "src/config.ts", kind: "function" },
+        { name: "unused", file: "src/config.ts", kind: "function" },
+      ],
+      downstream: [
+        {
+          symbol: "loadConfig",
+          callers: [{ name: "boot", file: "src/server.ts", line: 10 }],
+          endpoints_affected: ["GET /health"],
+          crons_affected: [],
+        },
+      ],
+      summary: "x",
+      degraded: false,
+    },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+}));
+vi.mock("../../../../../../../lib/hooks/repo-intel", () => ({
+  useResyncRepoIntel: () => ({ mutate: vi.fn(), isPending: false }),
+  useRepoIntelStatus: () => ({ data: undefined }),
 }));
 vi.mock("../../../../../../../lib/hooks/reviews", () => ({
   useRunReview: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -52,8 +80,8 @@ const pr = {
 
 function renderTab(reviews: ReviewRecord[] = []) {
   return render(
-    <NextIntlClientProvider locale="en" messages={{ prReview }}>
-      <OverviewTab prId="pr-1" pr={pr} reviews={reviews} />
+    <NextIntlClientProvider locale="en" messages={{ prReview, blast }}>
+      <OverviewTab prId="pr-1" repoId="repo-1" repoFullName="acme/app" headSha="abc123" pr={pr} reviews={reviews} />
     </NextIntlClientProvider>,
   );
 }
@@ -70,7 +98,10 @@ describe("OverviewTab", () => {
     expect(screen.queryByText("PR body text")).not.toBeInTheDocument();
     // Four areas as in the design: brief, intent | blast radius, description.
     expect(screen.getByText("Blast radius")).toBeInTheDocument();
-    expect(screen.getByTestId("blast-placeholder")).toBeInTheDocument();
+    expect(screen.getByTestId("blast-card")).toBeInTheDocument();
+    expect(screen.getByTestId("blast-stat-symbols")).toHaveTextContent("2");
+    expect(screen.getByTestId("blast-stat-callers")).toHaveTextContent("1");
+    expect(screen.getByTestId("blast-stat-endpoints")).toHaveTextContent("1");
   });
 
   it("shows the intent empty state; Run Intent and refresh both detect the intent", () => {

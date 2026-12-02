@@ -1,0 +1,35 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  row: { border: "1px solid var(--border)", borderRadius: 6, background: "var(--bg-base)" } satisfies CSSProperties,
+  head: {
+    width: "100%",
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    padding: "7px 10px",
+    background: "transparent",
+    border: "none",
+    cursor: "pointer",
+    textAlign: "left",
+    color: "var(--text-primary)",
+    fontSize: 13,
+  } satisfies CSSProperties,
+  name: { fontWeight: 600 } satisfies CSSProperties,
+  decl: { fontSize: 11.5, color: "var(--text-muted)" } satisfies CSSProperties,
+  spacer: { flex: 1 } satisfies CSSProperties,
+  count: { fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
+  body: { padding: "4px 12px 10px 28px", display: "flex", flexDirection: "column", gap: 8 } satisfies CSSProperties,
+  callers: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 3 } satisfies CSSProperties,
+  caller: { fontSize: 12.5, color: "var(--text-secondary)" } satisfies CSSProperties,
+  link: { color: "var(--accent)", textDecoration: "none" } satisfies CSSProperties,
+  label: {
+    fontSize: 11,
+    fontWeight: 700,
+    letterSpacing: "0.06em",
+    textTransform: "uppercase",
+    color: "var(--text-muted)",
+    marginBottom: 4,
+  } satisfies CSSProperties,
+  chips: { display: "flex", gap: 6, flexWrap: "wrap" } satisfies CSSProperties,
+} as const;
