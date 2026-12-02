@@ -6,7 +6,7 @@ import { startPg, dockerAvailable, type PgFixture } from './helpers/pg.js';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config.js';
 import { seed } from '../src/db/seed.js';
-import { MockEmbedder, MockGitClient } from '../src/adapters/mocks.js';
+import { MockEmbedder, MockGitClient, MockGitHubClient } from '../src/adapters/mocks.js';
 import * as t from '../src/db/schema.js';
 import type { BlastResult, RepoIntel } from '../src/modules/repo-intel/types.js';
 
@@ -138,7 +138,7 @@ d('GET /pulls/:id/blast (Testcontainers pg)', () => {
     expect(body.downstream).toEqual([
       {
         symbol: 'doIt',
-        callers: [{ name: 'handler', file: 'src/api.ts', line: 12 }],
+        callers: [{ name: 'handler', file: 'src/api.ts', line: 12, endpoints: ['GET /x'] }],
         endpoints_affected: ['GET /x'],
         crons_affected: ['@daily'],
       },
@@ -162,5 +162,56 @@ d('GET /pulls/:id/blast (Testcontainers pg)', () => {
     expect(body.reason).toBe('index_failed');
     expect(body.downstream).toEqual([]);
     await app.close();
+  });
+
+  describe('GET /pulls/:id/history', () => {
+    const noIntel = () => fakeIntel(async () => { throw new Error('unused'); }).intel;
+
+    it('lists prior merged PRs for the changed files and drops the current PR', async () => {
+      await pg.handle.db.insert(t.prFiles).values({ prId, path: 'src/lib.ts', additions: 1, deletions: 0 });
+      const github = new MockGitHubClient({
+        commitsByPath: { 'src/lib.ts': ['c1', 'c2'] },
+        pullsByCommit: {
+          c1: [{ number: 1, title: 'Original lib', author: 'dee', merged_at: '2026-03-18T00:00:00Z' }],
+          c2: [{ number: 3, title: 'This PR', author: 'a', merged_at: '2026-04-01T00:00:00Z' }],
+        },
+      });
+      const app = await build(noIntel(), { github });
+      const res = await app.inject({ method: 'GET', url: `/pulls/${prId}/history` });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().history).toEqual([
+        {
+          pr_number: 1,
+          title: 'Original lib',
+          merged_at: '2026-03-18T00:00:00Z',
+          author: 'dee',
+          files_overlap: ['src/lib.ts'],
+          notes: 'Touched: src/lib.ts',
+        },
+      ]);
+      await app.close();
+    });
+
+    it('answers 200 with an empty history when GitHub fails', async () => {
+      const github = new MockGitHubClient();
+      github.listCommitShasForPath = async () => {
+        throw new Error('rate limited');
+      };
+      const app = await build(noIntel(), { github });
+      const res = await app.inject({ method: 'GET', url: `/pulls/${prId}/history` });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ history: [] });
+      await app.close();
+    });
+
+    it('404s for a PR of another workspace', async () => {
+      const app = await build(noIntel(), {
+        github: new MockGitHubClient(),
+        auth: new FixedAuthProvider(userB, { id: wsB, name: 'Other workspace' }),
+      });
+      const res = await app.inject({ method: 'GET', url: `/pulls/${prId}/history` });
+      expect(res.statusCode).toBe(404);
+      await app.close();
+    });
   });
 });

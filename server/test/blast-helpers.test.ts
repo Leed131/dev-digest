@@ -69,6 +69,23 @@ describe('toBlastRadius', () => {
     expect(out.impacted_endpoints).toEqual(['GET /a', 'POST /b']);
   });
 
+  it('adds per-caller endpoints from the caller file facts and omits them when empty', () => {
+    const out = toBlastRadius(
+      base({
+        callers: [caller('x.ts', 'alpha', 2), caller('y.ts', 'alpha', 1)],
+        factsByFile: {
+          'x.ts': { endpoints: ['POST /b', 'GET /a', 'GET /a'], crons: [] },
+          'y.ts': { endpoints: [], crons: [] },
+        },
+      }),
+      limits,
+    );
+    const [first, second] = out.downstream[0]!.callers;
+    expect(first).toEqual({ name: 'fn', file: 'x.ts', line: 1, endpoints: ['GET /a', 'POST /b'] });
+    expect(second).toEqual({ name: 'fn', file: 'y.ts', line: 1 });
+    expect(BlastRadius.safeParse(out).success).toBe(true);
+  });
+
   it('fallback without factsByFile: a single group gets the endpoints', () => {
     const out = toBlastRadius(
       base({ callers: [caller('x.ts', 'alpha', 0)], impactedEndpoints: ['GET /a'], degraded: true, reason: 'no_data' }),

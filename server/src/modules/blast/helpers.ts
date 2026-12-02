@@ -69,7 +69,12 @@ export function toBlastRadius(result: BlastResult, limits: BlastLimits): BlastRa
   const attributeFlat = !facts && groups.length === 1;
 
   const downstream: DownstreamImpact[] = groups.map((g) => {
-    const callers: BlastCaller[] = g.rows.map((r) => ({ name: r.symbol, file: r.file, line: r.line }));
+    // Per-caller endpoints (from the caller file's facts) let the graph view
+    // draw caller → endpoint edges; omitted when the file registers none.
+    const callers: BlastCaller[] = g.rows.map((r) => {
+      const eps = facts ? uniqSorted(facts[r.file]?.endpoints ?? []) : [];
+      return { name: r.symbol, file: r.file, line: r.line, ...(eps.length > 0 ? { endpoints: eps } : {}) };
+    });
     let endpoints: string[] = [];
     let crons: string[] = [];
     if (facts) {
