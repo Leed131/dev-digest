@@ -1,8 +1,8 @@
 import type { CommitPull, GitHubClient, PrHistory, RepoRef } from '@devdigest/shared';
 import type { Container } from '../../platform/container.js';
 import { NotFoundError } from '../../platform/errors.js';
-import { COMMITS_PER_FILE, MAX_COMMITS, MAX_FILES } from './constants.js';
-import { buildHistory } from './helpers.js';
+import { COMMITS_PER_FILE, GITHUB_CONCURRENCY, MAX_COMMITS, MAX_FILES } from './constants.js';
+import { buildHistory, mapLimit } from './helpers.js';
 import { HistoryRepository } from './repository.js';
 
 export interface WarnLogger {
@@ -32,7 +32,7 @@ export class HistoryService {
 
     try {
       const gh = await this.container.github();
-      const paths = (await this.repo.getFilePaths(pull.id)).slice(0, MAX_FILES);
+      const paths = (await this.repo.getFilePaths(workspaceId, pull.id)).slice(0, MAX_FILES);
       if (paths.length === 0) return EMPTY;
       return await this.load(gh, ref, pull.number, paths);
     } catch (err) {
@@ -42,7 +42,11 @@ export class HistoryService {
   }
 
   private async load(gh: GitHubClient, ref: RepoRef, currentNumber: number, paths: string[]): Promise<PrHistory> {
-    const shasPerPath = await Promise.all(paths.map((p) => gh.listCommitShasForPath(ref, p, COMMITS_PER_FILE)));
+    // A few calls at a time (GitHub secondary rate limits); one failed call
+    // only drops that file/commit, not the whole history.
+    const shasPerPath = await mapLimit(paths, GITHUB_CONCURRENCY, (p) =>
+      gh.listCommitShasForPath(ref, p, COMMITS_PER_FILE),
+    );
     const filesByCommit = new Map<string, string[]>();
     paths.forEach((path, i) => {
       for (const sha of shasPerPath[i] ?? []) {
@@ -53,7 +57,7 @@ export class HistoryService {
     });
 
     const shas = [...filesByCommit.keys()].slice(0, MAX_COMMITS);
-    const pulls = await Promise.all(shas.map((sha) => gh.listPullsForCommit(ref, sha)));
+    const pulls = await mapLimit(shas, GITHUB_CONCURRENCY, (sha) => gh.listPullsForCommit(ref, sha));
     const pullsByCommit = new Map<string, CommitPull[]>(shas.map((sha, i) => [sha, pulls[i] ?? []]));
     return buildHistory({ currentNumber, filesByCommit, pullsByCommit });
   }

@@ -57,4 +57,11 @@ export const s = {
     textTransform: "uppercase",
   } satisfies CSSProperties,
   notes: { fontSize: 12.5, color: "var(--text-secondary)", margin: 0 } satisfies CSSProperties,
+  empty: {
+    fontSize: 12.5,
+    color: "var(--text-muted)",
+    margin: 0,
+    padding: "10px 12px",
+    borderTop: "1px solid var(--border)",
+  } satisfies CSSProperties,
 } as const;

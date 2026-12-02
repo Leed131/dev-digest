@@ -1,6 +1,7 @@
 /* BlastPriorPrs — collapsible "Prior PRs touching these files" block at the
    bottom of the Blast radius card. Data comes from GET /pulls/:id/history
-   (GitHub, no LLM); it renders nothing while loading or when there is no history. */
+   (GitHub, no LLM); it renders nothing while loading, and an "empty" line when
+   no earlier merged PR touched the changed files. */
 "use client";
 
 import React from "react";
@@ -8,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
 import { usePrHistory } from "@/lib/hooks/blast";
 import { githubPrUrl } from "@/lib/github-urls";
+import { TOUCHED_SHOWN } from "./constants";
 import { s } from "./styles";
 
 interface BlastPriorPrsProps {
@@ -17,10 +19,10 @@ interface BlastPriorPrsProps {
 
 export function BlastPriorPrs({ prId, repoFullName }: BlastPriorPrsProps) {
   const t = useTranslations("blast");
-  const { data } = usePrHistory(prId);
+  const { data, isLoading } = usePrHistory(prId);
   const [open, setOpen] = React.useState(false);
   const items = data?.history ?? [];
-  if (items.length === 0) return null;
+  if (isLoading || !data) return null;
 
   return (
     <div style={s.box} data-testid="blast-prior-prs">
@@ -35,7 +37,8 @@ export function BlastPriorPrs({ prId, repoFullName }: BlastPriorPrsProps) {
           <Icon.ChevronDown size={15} />
         </span>
       </button>
-      {open && (
+      {open && items.length === 0 && <p style={s.empty}>{t("priorPrs.empty")}</p>}
+      {open && items.length > 0 && (
         <ul style={s.list}>
           {items.map((h) => (
             <li key={h.pr_number} style={s.item} data-testid="blast-prior-pr">
@@ -61,7 +64,14 @@ export function BlastPriorPrs({ prId, repoFullName }: BlastPriorPrsProps) {
                 </span>
                 {t("priorPrs.by", { author: h.author, date: h.merged_at.slice(0, 10) })}
               </div>
-              {h.notes && <p style={s.notes}>{h.notes}</p>}
+              {h.files_overlap.length > 0 && (
+                <p style={s.notes}>
+                  {t("priorPrs.touched", {
+                    files: h.files_overlap.slice(0, TOUCHED_SHOWN).join(", "),
+                    more: Math.max(0, h.files_overlap.length - TOUCHED_SHOWN),
+                  })}
+                </p>
+              )}
             </li>
           ))}
         </ul>

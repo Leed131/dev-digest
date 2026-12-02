@@ -50,3 +50,28 @@ export function buildHistory(input: HistoryInput): PrHistory {
     .slice(0, input.cap ?? MAX_PRS);
   return { history };
 }
+
+/**
+ * Run `fn` over `items` with at most `limit` calls in flight. A rejected call
+ * yields `[]` for that item (best-effort, like the rest of the history).
+ */
+export async function mapLimit<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R[]>,
+): Promise<R[][]> {
+  const out: R[][] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      try {
+        out[i] = await fn(items[i] as T);
+      } catch {
+        out[i] = [];
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}

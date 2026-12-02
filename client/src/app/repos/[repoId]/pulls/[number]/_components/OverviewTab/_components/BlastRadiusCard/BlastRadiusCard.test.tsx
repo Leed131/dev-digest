@@ -144,14 +144,14 @@ describe("BlastRadiusCard", () => {
     expect(screen.getAllByTestId("blast-symbol")).toHaveLength(2);
   });
 
-  it("shows prior PRs collapsed, expands them, and hides the block when empty", () => {
+  it("hides prior PRs while loading, then shows them collapsed and expands them", () => {
     renderCard();
     expect(screen.queryByTestId("blast-prior-prs")).not.toBeInTheDocument();
     cleanup();
     blastState.data = base;
     historyState.data = {
       history: [
-        { pr_number: 401, title: "Introduce public API", merged_at: "2026-03-18T10:00:00Z", author: "deepak.r", files_overlap: ["src/a.ts"], notes: "Touched: src/a.ts" },
+        { pr_number: 401, title: "Introduce public API", merged_at: "2026-03-18T10:00:00Z", author: "deepak.r", files_overlap: ["src/a.ts", "src/b.ts", "src/c.ts", "src/d.ts"], notes: "" },
       ],
     };
     renderCard();
@@ -162,8 +162,18 @@ describe("BlastRadiusCard", () => {
     expect(block).toHaveTextContent("#401");
     expect(block).toHaveTextContent("Introduce public API");
     expect(block).toHaveTextContent("deepak.r · 2026-03-18");
-    expect(block).toHaveTextContent("Touched: src/a.ts");
+    expect(block).toHaveTextContent("Touched: src/a.ts, src/b.ts, src/c.ts, +1 more");
     expect(within(block).getByRole("link", { name: "#401" })).toHaveAttribute("href", "https://github.com/acme/app/pull/401");
+  });
+
+  it("shows an empty prior-PRs line when no merged PR touched the files", () => {
+    blastState.data = base;
+    historyState.data = { history: [] };
+    renderCard();
+    const block = screen.getByTestId("blast-prior-prs");
+    expect(block).toHaveTextContent("0");
+    fireEvent.click(within(block).getByRole("button"));
+    expect(block).toHaveTextContent("No earlier merged PRs touched these files.");
   });
 
   it("expands and collapses symbol rows", () => {

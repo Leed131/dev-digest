@@ -8,3 +8,5 @@ export const MAX_COMMITS = 20;
 export const MAX_PRS = 5;
 /** Paths named in a PR's `notes` line before "+N more". */
 export const NOTE_PATHS = 3;
+/** GitHub calls in flight at once (keeps clear of secondary rate limits). */
+export const GITHUB_CONCURRENCY = 3;

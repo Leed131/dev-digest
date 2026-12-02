@@ -23,9 +23,13 @@ export class HistoryRepository {
     return row;
   }
 
-  /** Paths persisted for a PR. Call only with a PR id from a workspace-scoped `getPull`. */
-  async getFilePaths(prId: string): Promise<string[]> {
-    const rows = await this.db.select({ path: t.prFiles.path }).from(t.prFiles).where(eq(t.prFiles.prId, prId));
+  /** Paths persisted for a PR; pr_files has no workspace column, so scope via the PR. */
+  async getFilePaths(workspaceId: string, prId: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ path: t.prFiles.path })
+      .from(t.prFiles)
+      .innerJoin(t.pullRequests, eq(t.pullRequests.id, t.prFiles.prId))
+      .where(and(eq(t.pullRequests.workspaceId, workspaceId), eq(t.prFiles.prId, prId)));
     return rows.map((r) => r.path);
   }
 }

@@ -42,6 +42,8 @@
   },
   "priorPrs": {
     "title": "Prior PRs touching these files",
-    "by": "{author} · {date}"
+    "by": "{author} · {date}",
+    "empty": "No earlier merged PRs touched these files.",
+    "touched": "Touched: {files}{more, plural, =0 {} other {, +# more}}"
   }
 }

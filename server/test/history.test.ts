@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { CommitPull, RepoRef } from '@devdigest/shared';
 import { MockGitHubClient } from '../src/adapters/mocks.js';
-import { buildHistory, buildNotes } from '../src/modules/history/helpers.js';
+import { buildHistory, buildNotes, mapLimit } from '../src/modules/history/helpers.js';
 import { HistoryService } from '../src/modules/history/service.js';
 import type { Container } from '../src/platform/container.js';
 
@@ -91,5 +91,22 @@ describe('HistoryService (mocked GitHub client)', () => {
 
   it('throws NotFound for a PR outside the workspace', async () => {
     await expect(service(async () => new MockGitHubClient(), []).get('other', 'p1', log)).rejects.toThrow('not found');
+  });
+});
+
+describe('mapLimit', () => {
+  it('keeps order, caps concurrency and turns a failed call into []', async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const out = await mapLimit([1, 2, 3, 4, 5], 2, async (n) => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((r) => setTimeout(r, 5));
+      inFlight -= 1;
+      if (n === 3) throw new Error('boom');
+      return [n * 10];
+    });
+    expect(out).toEqual([[10], [20], [], [40], [50]]);
+    expect(peak).toBe(2);
   });
 });
