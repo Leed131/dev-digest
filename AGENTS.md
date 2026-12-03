@@ -2,7 +2,7 @@
 
 > Canonical instructions for every coding agent (Claude Code, Cursor, Codex, …).
 > Every `CLAUDE.md` is a **symlink** to the `AGENTS.md` next to it (root,
-> `server/`, `client/`, `reviewer-core/`, `e2e/`), so Claude Code reads the same
+> `server/`, `client/`, `reviewer-core/`, `e2e/`, `mcp/`), so Claude Code reads the same
 > file. Edit `AGENTS.md`. On Windows, symlinks need Developer Mode (or admin)
 > and `git config core.symlinks true` before checkout. Otherwise git writes a
 > plain-text `CLAUDE.md` that contains the target path; see README.md.
@@ -17,7 +17,7 @@ matches your task.
 
 ## Modules
 
-**Not a monorepo workspace.** Four standalone packages, each with its own
+**Not a monorepo workspace.** Five standalone packages, each with its own
 `package.json` and lockfile. Run every command from inside the package folder.
 
 | Folder | Package | Stack | PM | Module guide |
@@ -26,6 +26,7 @@ matches your task.
 | `client/` | `@devdigest/web` | Next.js 15 App Router, TanStack Query, next-intl, :3000 | pnpm | [client/AGENTS.md](client/AGENTS.md) |
 | `reviewer-core/` | `@devdigest/reviewer-core` | pure engine: diff → prompt → LLM → findings → grounding | **npm** | [reviewer-core/AGENTS.md](reviewer-core/AGENTS.md) |
 | `e2e/` | `@devdigest/e2e` | deterministic agent-browser flows | **npm** | [e2e/AGENTS.md](e2e/AGENTS.md) |
+| `mcp/` | `@devdigest/mcp` | devdigest-mcp: stdio MCP server, thin wrapper over the API (not started by dev.sh) | **npm** | [mcp/AGENTS.md](mcp/AGENTS.md) |
 
 Every module has the same layout of knowledge:
 `README.md` (how it works) · `docs/` (deeper notes) · `specs/` (feature specs
