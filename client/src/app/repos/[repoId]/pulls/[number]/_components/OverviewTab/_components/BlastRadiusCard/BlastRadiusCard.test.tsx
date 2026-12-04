@@ -129,6 +129,24 @@ describe("BlastRadiusCard", () => {
     expect(row).not.toHaveTextContent("boot");
   });
 
+  it("opens the full-screen graph and closes it with Esc", () => {
+    blastState.data = base;
+    renderCard();
+    expect(screen.queryByTestId("blast-graph-fullscreen")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("blast-graph-expand"));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByTestId("blast-graph-fullscreen")).toBeInTheDocument();
+    expect(within(dialog).getByText("2 SYMBOLS")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("blast-graph-fullscreen")).not.toBeInTheDocument();
+  });
+
+  it("hides the full-screen button when nothing has callers", () => {
+    blastState.data = { ...base, downstream: [] };
+    renderCard();
+    expect(screen.queryByTestId("blast-graph-expand")).not.toBeInTheDocument();
+  });
+
   it("switches between the tree and the graph view", () => {
     blastState.data = base;
     renderCard();

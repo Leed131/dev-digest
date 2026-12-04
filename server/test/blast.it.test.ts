@@ -138,7 +138,7 @@ d('GET /pulls/:id/blast (Testcontainers pg)', () => {
     expect(body.downstream).toEqual([
       {
         symbol: 'doIt',
-        callers: [{ name: 'handler', file: 'src/api.ts', line: 12, endpoints: ['GET /x'] }],
+        callers: [{ name: 'handler', file: 'src/api.ts', line: 12, endpoints: ['GET /x'], crons: ['@daily'] }],
         endpoints_affected: ['GET /x'],
         crons_affected: ['@daily'],
       },

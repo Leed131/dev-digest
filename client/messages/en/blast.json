@@ -38,6 +38,21 @@
       "symbol": "changed symbol",
       "callers": "callers",
       "endpoints": "endpoints affected"
+    },
+    "expand": "Open full-screen graph",
+    "fullscreenTitle": "Blast radius graph",
+    "hint": "Hover a node to highlight its path; click to pin it. Esc closes.",
+    "columns": {
+      "symbol": "{count, plural, one {# symbol} other {# symbols}}",
+      "caller": "{count, plural, one {# caller} other {# callers}}",
+      "endpoint": "{count, plural, one {# endpoint} other {# endpoints}}",
+      "cron": "{count, plural, one {# cron} other {# crons}}"
+    },
+    "legendFull": {
+      "symbol": "Changed symbol",
+      "caller": "Caller",
+      "endpoint": "Endpoint",
+      "cron": "Cron / job"
     }
   },
   "priorPrs": {

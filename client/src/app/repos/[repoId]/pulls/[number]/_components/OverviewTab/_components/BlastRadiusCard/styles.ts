@@ -18,6 +18,8 @@ export const s = {
   stat: { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 } satisfies CSSProperties,
   statIcon: { display: "inline-flex", color: "var(--text-muted)" } satisfies CSSProperties,
   statValue: { fontWeight: 700, color: "var(--text-primary)" } satisfies CSSProperties,
+  /** Endpoints (blue) and crons (amber) stand out when non-zero, like the design. */
+  statTone: (color: string | null): CSSProperties => (color ? { color } : {}),
   statLabel: { color: "var(--text-muted)" } satisfies CSSProperties,
   spacer: { flex: 1 } satisfies CSSProperties,
   toggle: {
@@ -38,6 +40,18 @@ export const s = {
     background: active ? "var(--bg-hover)" : "transparent",
     color: active ? "var(--text-primary)" : "var(--text-muted)",
   }),
+  expandBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 28,
+    height: 28,
+    borderRadius: 7,
+    border: "1px solid var(--border)",
+    background: "var(--bg-primary)",
+    color: "var(--text-secondary)",
+    cursor: "pointer",
+  } satisfies CSSProperties,
   degraded: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" } satisfies CSSProperties,
   degradedReason: { fontSize: 12.5, color: "var(--text-secondary)", flex: 1, minWidth: 160 } satisfies CSSProperties,
   tree: { display: "flex", flexDirection: "column", gap: 6 } satisfies CSSProperties,

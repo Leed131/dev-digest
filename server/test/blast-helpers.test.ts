@@ -67,6 +67,8 @@ describe('toBlastRadius', () => {
     expect(b.endpoints_affected).toEqual(['POST /b']);
     expect(b.crons_affected).toEqual([]);
     expect(out.impacted_endpoints).toEqual(['GET /a', 'POST /b']);
+    expect(a.callers[0]!.crons).toEqual(['0 * * * *']);
+    expect(b.callers[0]!.crons).toBeUndefined();
   });
 
   it('adds per-caller endpoints from the caller file facts and omits them when empty', () => {

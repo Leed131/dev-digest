@@ -1,5 +1,5 @@
 /* BlastRadiusCard — what this PR can break, read from the repo-intel index (no
-   LLM call): one inline stats row with a Tree/Graph toggle, a tree row per
+   LLM call): one inline stats row with a Tree/Graph toggle and a full-screen graph button, a tree row per
    changed symbol that has callers (or the SVG graph), endpoints no group could
    claim, an honest degraded badge with a Resync button, and prior PRs. Shown on the Overview tab under the "Blast radius" label. */
 "use client";
@@ -10,10 +10,11 @@ import { Badge, Button, Icon } from "@devdigest/ui";
 import { useBlastRadius } from "@/lib/hooks/blast";
 import { useRepoIntelStatus, useResyncRepoIntel } from "@/lib/hooks/repo-intel";
 import { BlastGraph } from "../BlastGraph";
+import { BlastGraphFullscreen } from "../BlastGraphFullscreen";
 import { BlastPriorPrs } from "../BlastPriorPrs";
 import { BlastSymbolTree } from "../BlastSymbolTree";
 import { blastStats, degradedReason, symbolsWithoutCallers, unattributedEndpoints } from "./helpers";
-import { STAT_ICONS } from "./constants";
+import { STAT_ICONS, STAT_TONES } from "./constants";
 import { s } from "./styles";
 
 /** Stop waiting for a resync to land after this long. */
@@ -32,6 +33,8 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
   const resync = useResyncRepoIntel(repoId);
   const [polling, setPolling] = React.useState(false);
   const [view, setView] = React.useState<"tree" | "graph">("tree");
+  const [fullscreen, setFullscreen] = React.useState(false);
+  const closeFullscreen = React.useCallback(() => setFullscreen(false), []);
   const status = useRepoIntelStatus(repoId, polling);
   const baseline = React.useRef<string | undefined>(undefined);
 
@@ -82,13 +85,14 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
       <div style={s.stats}>
         {(["symbols", "callers", "endpoints", "crons"] as const).map((k) => {
           const StatIcon = Icon[STAT_ICONS[k]];
+          const tone = stats[k] > 0 ? STAT_TONES[k] : null;
           return (
             <span key={k} style={s.stat} data-testid={`blast-stat-${k}`}>
               <span style={s.statIcon}>
                 <StatIcon size={14} />
               </span>
-              <span style={s.statValue}>{stats[k]}</span>
-              <span style={s.statLabel}>{t(`stat.${k}`)}</span>
+              <span style={{ ...s.statValue, ...s.statTone(tone) }}>{stats[k]}</span>
+              <span style={{ ...s.statLabel, ...s.statTone(tone) }}>{t(`stat.${k}`)}</span>
             </span>
           );
         })}
@@ -107,6 +111,18 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
             </button>
           ))}
         </div>
+        {blast.downstream.length > 0 && (
+          <button
+            type="button"
+            style={s.expandBtn}
+            title={t("graph.expand")}
+            aria-label={t("graph.expand")}
+            onClick={() => setFullscreen(true)}
+            data-testid="blast-graph-expand"
+          >
+            <Icon.Maximize2 size={14} />
+          </button>
+        )}
       </div>
 
       {blast.degraded && (
@@ -167,6 +183,8 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
       )}
 
       <BlastPriorPrs prId={prId} repoFullName={repoFullName} />
+
+      {fullscreen && <BlastGraphFullscreen blast={blast} onClose={closeFullscreen} />}
     </div>
   );
 }

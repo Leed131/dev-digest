@@ -27,6 +27,8 @@ export const BlastCaller = z.object({
   line: z.number().int(),
   /** Endpoints ("METHOD /path") registered in the caller's file, when known. */
   endpoints: z.array(z.string()).optional(),
+  /** Cron schedules / jobs registered in the caller's file, when known. */
+  crons: z.array(z.string()).optional(),
 });
 export type BlastCaller = z.infer<typeof BlastCaller>;
 
