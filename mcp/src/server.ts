@@ -3,9 +3,10 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import type { ApiReview, ApiRunSummary, DevDigestApi } from './api-client.js';
 import { fromApiError, resolveAgent, resolvePull, resolveRepo, ToolFailure } from './resolve.js';
-import { SEVERITIES, VerdictShape, clip, pendingVerdict, toVerdict } from './verdict.js';
+import { SEVERITIES, VerdictShape, clip, nullableString, pendingVerdict, toVerdict } from './verdict.js';
 
-export const SERVER_NAME = 'devdigest-mcp';
+/** Shown by MCP clients (Inspector header, Claude Code /mcp) — matches the `.mcp.json` key. */
+export const SERVER_NAME = 'devdigest';
 export const SERVER_VERSION = '0.1.0';
 
 /**
@@ -85,7 +86,6 @@ export function createServer(deps: ServerDeps): McpServer {
   server.registerTool(
     'list_agents',
     {
-      title: 'List DevDigest reviewer agents',
       description:
         'List the AI reviewer agents configured in DevDigest (name, model, enabled). Call first to pick a valid agent for run_agent_on_pr.',
       inputSchema: {
@@ -134,7 +134,6 @@ export function createServer(deps: ServerDeps): McpServer {
   server.registerTool(
     'run_agent_on_pr',
     {
-      title: 'Run a DevDigest review on a PR',
       description:
         'Run one DevDigest reviewer agent on a GitHub PR, wait until it finishes, and return the verdict with findings. Costs one LLM run; get the agent name from list_agents.',
       inputSchema: {
@@ -213,7 +212,6 @@ export function createServer(deps: ServerDeps): McpServer {
   server.registerTool(
     'get_findings',
     {
-      title: 'Get DevDigest findings for a PR',
       description:
         'Get the compact verdict and findings of a finished DevDigest review of a PR (latest run, or a given run_id / agent). Does not start a new review.',
       inputSchema: {
@@ -285,7 +283,6 @@ export function createServer(deps: ServerDeps): McpServer {
   server.registerTool(
     'get_conventions',
     {
-      title: 'Get repo conventions',
       description:
         "Get a repo's house rules extracted by DevDigest (L02 repo-conventions), each with file:line evidence. Call before writing or reviewing code in that repo.",
       inputSchema: {
@@ -297,7 +294,7 @@ export function createServer(deps: ServerDeps): McpServer {
       },
       outputSchema: {
         repo: z.string(),
-        last_scan_at: z.string().nullable(),
+        last_scan_at: nullableString(),
         conventions: z.array(
           z.object({
             rule: z.string(),
@@ -344,7 +341,6 @@ export function createServer(deps: ServerDeps): McpServer {
   server.registerTool(
     'get_blast_radius',
     {
-      title: 'Get PR blast radius',
       description:
         'Map what a PR can break: changed symbols, ranked callers (file:line), affected endpoints and crons. Call before reviewing or merging a PR that changes shared code.',
       inputSchema: { repo: RepoArg, pr: PrArg },

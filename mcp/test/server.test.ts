@@ -59,6 +59,27 @@ describe('tool surface', () => {
     expect(run.inputSchema.required).toEqual(['repo', 'pr', 'agent']);
   });
 
+  it('lists tools by bare name under the server name "devdigest"', async () => {
+    const { tools } = await client.listTools();
+    for (const t of tools) expect(t.title).toBeUndefined();
+    expect(client.getServerVersion()?.name).toBe('devdigest');
+  });
+
+  it('has portable schemas: no `type` arrays (Inspector schema lint)', async () => {
+    const { tools } = await client.listTools();
+    const typeArrays: string[] = [];
+    const walk = (node: unknown, path: string): void => {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray((node as { type?: unknown }).type)) typeArrays.push(path);
+      for (const [k, v] of Object.entries(node)) walk(v, `${path}.${k}`);
+    };
+    for (const t of tools) {
+      walk(t.inputSchema, `${t.name}.input`);
+      walk(t.outputSchema, `${t.name}.output`);
+    }
+    expect(typeArrays).toEqual([]);
+  });
+
   it('sends short server instructions that say when to use DevDigest', () => {
     expect(client.getInstructions()).toBe(SERVER_INSTRUCTIONS);
     expect(SERVER_INSTRUCTIONS.split('. ').length).toBeLessThanOrEqual(2);
