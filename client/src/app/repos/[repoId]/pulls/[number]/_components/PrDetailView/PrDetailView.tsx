@@ -162,7 +162,6 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: strin
             headSha={pr.head_sha}
             pr={pr}
             reviews={runs}
-            onRunStart={() => setTab("findings")}
             onOpenFile={openFile}
           />
         )}

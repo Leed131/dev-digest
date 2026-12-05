@@ -24,7 +24,6 @@
   "refresh": "Regenerate the brief",
   "retry": "Try again",
   "stale": "The PR changed since this brief was generated.",
-  "summaryLabel": "Summary",
   "cost": {
     "title": "Cost of generating this brief",
     "aria": "Brief generation cost {cost}",
@@ -41,8 +40,7 @@
       "not_detected": "not detected",
       "none_attached": "none attached",
       "unavailable": "not available"
-    },
-    "reasonUnknown": "not available"
+    }
   },
   "risks": {
     "title": "Risk areas",
