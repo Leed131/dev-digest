@@ -220,6 +220,33 @@ export class ProjectContextService {
     };
   }
 
+  /**
+   * Document sources (own paths + enabled skills' paths) of the given agents,
+   * in the order of `agentIds`, ready for `resolveForRun`. Unknown agents and
+   * agents of another workspace are skipped. Paths only; nothing is read.
+   */
+  async docSourcesForAgents(
+    workspaceId: string,
+    agentIds: string[],
+  ): Promise<{ agentPaths: string[]; skills: PathSource[] }> {
+    const [agents, links] = await Promise.all([
+      this.repo.listAgents(workspaceId),
+      this.repo.workspaceSkillDocs(workspaceId),
+    ]);
+    const byId = new Map(agents.map((a) => [a.id, a]));
+    const agentPaths: string[] = [];
+    const skills: PathSource[] = [];
+    for (const id of agentIds) {
+      const agent = byId.get(id);
+      if (!agent) continue;
+      agentPaths.push(...agent.contextDocs);
+      for (const l of links) {
+        if (l.agentId === id) skills.push({ skill: { id: l.skillId, name: l.skillName }, paths: l.contextDocs });
+      }
+    }
+    return { agentPaths, skills };
+  }
+
   /** path → number of agents using it directly or through an enabled skill. */
   private async usageCounts(workspaceId: string): Promise<Map<string, number>> {
     const [agents, links] = await Promise.all([
