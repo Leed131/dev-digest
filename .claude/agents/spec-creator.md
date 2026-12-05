@@ -131,6 +131,13 @@ replaced by the answered requirement; `Approved` only when the caller says the
 user approved it. `implementation-planner` refuses a spec that is not
 `Clarified` or `Approved`.
 
+## Clarification rounds
+
+When the user's answers only confirm the suggested defaults, the caller may
+record them in the Clarifications table and replace the markers itself; call
+spec-creator again only when an answer changes scope or adds an AC (retro
+2026-12-05: a mechanical fill-in cost as much as the draft).
+
 ## Final message to the caller
 
 1. Path of the spec you wrote and its status.

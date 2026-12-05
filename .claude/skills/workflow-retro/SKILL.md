@@ -40,8 +40,10 @@ decides.
    ```
 
    The script is read-only, plain Node, no dependencies. If no transcript is
-   found (cloud session, other machine), say so and stop: no numbers are
-   better than invented ones.
+   found (a cloud session does not persist `~/.claude/projects/*.jsonl`), fall
+   back to the usage line the harness returns for each `Agent` call in this
+   conversation (`subagent_tokens`, `tool_uses`, `duration_ms`), label the
+   mode `quick (harness usage)` and cache read `n/a`. Never invent numbers.
 
 2. **Read the table.** Per agent: model, tokens, cache read, output, turns,
    tool calls, top tools, duration. Session: wall clock, subagent calls, peak

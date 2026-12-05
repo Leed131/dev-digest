@@ -37,8 +37,12 @@ The pipeline before it is `spec-creator → spec.md` (what/why) and
 
 ## Steps
 
-1. **Implement, one task at a time.** For each task `T<n>` in order, call
-   `implementer` with: spec path, plan path, the task row, and "do only T<n>".
+1. **Implement, one task at a time.** First build one digest (≤ 40 lines) of
+   the root/module `AGENTS.md` rules and the `INSIGHTS.md` entries the plan
+   cites, and reuse it in every brief (retro 2026-12-05: three implementer
+   calls re-read the same files). For each task `T<n>` in order (or a group
+   of tasks in one module), call `implementer` with: spec path, plan path,
+   the task row(s), the digest, and "do only T<n>".
    After it returns green typecheck/tests for touched modules, commit:
    `git commit -m "<type>(<scope>): <summary> [T<n>; AC-1, AC-3]"`. The task and
    AC-IDs in the message are what plan-verifier traces. A failing task stops
