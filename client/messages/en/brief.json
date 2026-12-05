@@ -40,7 +40,12 @@
       "not_detected": "not detected",
       "none_attached": "none attached",
       "unavailable": "not available",
-      "unknown": "not available"
+      "unknown": "not available",
+      "flag_off": "repo-intel is turned off",
+      "index_failed": "code index failed",
+      "index_partial": "code index is partial",
+      "repo_too_large": "repository too large to index",
+      "no_data": "no index data"
     }
   },
   "risks": {

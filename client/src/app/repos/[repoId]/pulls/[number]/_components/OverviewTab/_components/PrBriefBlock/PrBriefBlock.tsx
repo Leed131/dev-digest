@@ -186,7 +186,16 @@ function BriefSummary({ brief, onRegenerate }: { brief: PrBriefRecord; onRegener
   );
 }
 
-const KNOWN_MISSING_REASONS = new Set(["not_detected", "none_attached", "unavailable"]);
+const KNOWN_MISSING_REASONS = new Set([
+  "not_detected",
+  "none_attached",
+  "unavailable",
+  "flag_off",
+  "index_failed",
+  "index_partial",
+  "repo_too_large",
+  "no_data",
+]);
 
 function missingReason(t: ReturnType<typeof useTranslations>, reason: string): string {
   return KNOWN_MISSING_REASONS.has(reason) ? t(`missing.reason.${reason}`) : t("missing.reason.unknown");
