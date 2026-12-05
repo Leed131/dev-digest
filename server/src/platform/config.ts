@@ -45,6 +45,9 @@ const EnvSchema = z.object({
     (v) => (v === '' ? undefined : v),
     z.enum(['off', 'summary', 'verbose']).default('summary'),
   ),
+  // Project Context Folder: `;`-separated globs of documents users may attach to
+  // agents/skills (brace globs contain commas, hence `;`). Empty → default.
+  DEVDIGEST_CONTEXT_GLOBS: z.string().optional(),
   // `.env` (and .env.example) ship `LOG_LEVEL=` empty; an empty string is not a
   // valid enum member, so coerce '' → undefined to fall through to the default.
   LOG_LEVEL: z.preprocess(
@@ -83,6 +86,8 @@ export type AppConfig = {
    * EXACTLY like the ripgrep-only baseline.
    */
   repoIntelEnabled: boolean;
+  /** Globs (repo-relative, `**`, `*`, `{a,b}`) selecting attachable project-context documents. */
+  contextGlobs: string[];
   /**
    * Prompt-assembly logging. `mode` is the EFFECTIVE level: a requested
    * `verbose` is downgraded to `summary` (and `verboseRefused` is set) unless
@@ -93,6 +98,16 @@ export type AppConfig = {
     verboseRefused: boolean;
   };
 };
+
+const DEFAULT_CONTEXT_GLOBS = ['**/{specs,docs,insights}/**/*.md'];
+
+function parseGlobs(raw: string | undefined): string[] {
+  const globs = (raw ?? '')
+    .split(';')
+    .map((g) => g.trim())
+    .filter((g) => g.length > 0);
+  return globs.length > 0 ? globs : DEFAULT_CONTEXT_GLOBS;
+}
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 
@@ -125,6 +140,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     webOrigin: `http://localhost:${parsed.WEB_PORT}`,
     embeddingsEnabled: parsed.EMBEDDINGS_ENABLED === 'true',
     repoIntelEnabled: parsed.REPO_INTEL_ENABLED !== 'false',
+    contextGlobs: parseGlobs(parsed.DEVDIGEST_CONTEXT_GLOBS),
     promptLog: { mode: verboseRefused ? 'summary' : parsed.DEVDIGEST_PROMPT_LOG, verboseRefused },
   };
 }
