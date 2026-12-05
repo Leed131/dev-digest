@@ -19,6 +19,7 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-29** · Smart Diff role order and path rules live only in `smart-diff/constants.ts` (first match wins: boilerplate → tests → wiring → docs); `ROLE_ORDER` must equal `SmartDiffRole.options` (pinned in test) and directory names match a segment at any depth, so `src/build/x.ts` is boilerplate — evidence: `server/src/modules/smart-diff/constants.ts:19`
 - **2026-12-05** · Project-context documents are read through `container.git.readFileAt` at the base-branch sha (`resolveBranch(pull.base)`), not from the working tree; a non-default base missing from a shallow clone yields status `unavailable` + a `Warning:` Live Log line, and `resolveForRun` must run before the trace snapshots the log buffer — evidence: `server/src/modules/project-context/service.ts:160`, `server/src/modules/reviews/run-executor.ts:209`
 - **2026-12-02** · `GitHubClient` exists only in `server/src/vendor/shared/adapters.ts` (the client copy has no port), so adding a port method means updating `OctokitGitHubClient` and `MockGitHubClient` only — evidence: `server/src/adapters/mocks.ts:130`
+- **2026-12-05** · `maxRetries: 0` on `completeStructured` only disables the schema re-prompt; HTTP retries (429/5xx/network) are separate: `withRetry` in the openai/anthropic adapters and the OpenAI SDK client `maxRetries: 2` in reviewer-core's `OpenRouterProvider`. Pass `transportRetries: 0` as well when exactly one HTTP request is required (PR brief) — evidence: `reviewer-core/src/llm/openrouter.ts:87`
 
 ## Fixes & gotchas
 
