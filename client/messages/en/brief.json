@@ -39,7 +39,8 @@
     "reason": {
       "not_detected": "not detected",
       "none_attached": "none attached",
-      "unavailable": "not available"
+      "unavailable": "not available",
+      "unknown": "not available"
     }
   },
   "risks": {

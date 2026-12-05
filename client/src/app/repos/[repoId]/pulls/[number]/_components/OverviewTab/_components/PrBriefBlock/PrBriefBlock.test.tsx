@@ -114,7 +114,7 @@ describe("PrBriefBlock", () => {
   it("AC-36: shows a skeleton while loading and while generating", () => {
     genState.isPending = true;
     renderBlock();
-    expect(screen.getByTestId("brief-skeleton")).toBeInTheDocument();
+    expect(screen.getByTestId("brief-skeleton")).toHaveAttribute("role", "status");
     expect(screen.queryByTestId("brief-empty")).not.toBeInTheDocument();
     cleanup();
     genState.isPending = false;
@@ -144,6 +144,12 @@ describe("PrBriefBlock", () => {
     expect(screen.getByTestId("brief-missing")).toHaveTextContent(
       "Generated without: Intent — not detected, Specs — none attached",
     );
+  });
+
+  it("an unrecognised missing reason falls back to a generic label", () => {
+    briefState.data = { ...record, missing: [{ item: "blast", reason: "index_failed" }] };
+    renderBlock();
+    expect(screen.getByTestId("brief-missing")).toHaveTextContent("Blast radius — not available");
   });
 
   it("AC-31: the banner shows the latest review (verdict, findings, blockers, summary, score)", () => {

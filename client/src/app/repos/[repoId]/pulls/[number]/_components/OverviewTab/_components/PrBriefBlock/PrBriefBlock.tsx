@@ -79,7 +79,7 @@ export function PrBriefBlock({
         )}
 
         {isLoading || generating ? (
-          <div style={s.card} data-testid="brief-skeleton" aria-busy="true" aria-label={t("generating")}>
+          <div style={s.card} data-testid="brief-skeleton" role="status" aria-live="polite" aria-busy="true" aria-label={t("generating")}>
             <div style={s.skeleton}>
               <Skeleton height={14} />
               <Skeleton height={14} width="80%" />
@@ -186,6 +186,8 @@ function BriefSummary({ brief, onRegenerate }: { brief: PrBriefRecord; onRegener
   );
 }
 
+const KNOWN_MISSING_REASONS = new Set(["not_detected", "none_attached", "unavailable"]);
+
 function missingReason(t: ReturnType<typeof useTranslations>, reason: string): string {
-  return t.has(`missing.reason.${reason}`) ? t(`missing.reason.${reason}`) : reason.replace(/_/g, " ");
+  return KNOWN_MISSING_REASONS.has(reason) ? t(`missing.reason.${reason}`) : t("missing.reason.unknown");
 }
