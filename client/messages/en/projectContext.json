@@ -1,0 +1,46 @@
+{
+  "title": {
+    "agent": "Project context",
+    "skill": "Project context to use"
+  },
+  "count": {
+    "agent": "{attached} of {total} attached",
+    "skill": "{attached} attached"
+  },
+  "hint": {
+    "agent": "Order matters — earlier docs appear earlier in the assembled ## Project context block. Toggle to attach.",
+    "skill": "Any agent using this skill inherits these documents."
+  },
+  "filterPlaceholder": "Filter documents…",
+  "saving": "Saving…",
+  "noRepo": "Select a repository to list its project documents.",
+  "loadError": "Could not load project documents.",
+  "unavailable": "Project documents are not available for this repository.",
+  "empty": "No markdown documents found under specs/, docs/ or insights/.",
+  "noMatches": "No documents match “{q}”.",
+  "missing": "not found in repo",
+  "usedBy": "{count, plural, one {# agent} other {# agents}}",
+  "tokens": "~{count} tok",
+  "up": "Move {name} up",
+  "down": "Move {name} down",
+  "previewOf": "Preview {name}",
+  "totalTokens": "≈ {count} tokens",
+  "untrustedNote": "Injected as an untrusted block (## Project context) into every run.",
+  "type": {
+    "specs": "specs",
+    "docs": "docs",
+    "insights": "insights",
+    "other": "other"
+  },
+  "inherited": {
+    "title": "Inherited from skills",
+    "via": "via {skill}",
+    "manage": "Manage skills"
+  },
+  "preview": {
+    "open": "Preview",
+    "tokens": "{count} tokens",
+    "errorTitle": "Could not load the document",
+    "errorBody": "The document may have been deleted or renamed."
+  }
+}
