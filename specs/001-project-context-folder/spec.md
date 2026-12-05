@@ -1,6 +1,6 @@
 # Feature spec: Project Context Folder
 
-- **ID:** 001-project-context-folder · **Status:** Draft · **Date:** 2026-12-05
+- **ID:** 001-project-context-folder · **Status:** Clarified · **Date:** 2026-12-05
 - **Modules (expected):** server / client / reviewer-core (shared contracts vendored in server and client)
 
 ## Problem & goal (why)
@@ -40,28 +40,31 @@ The devdigest MCP API was not running; this section is grounded in the repo only
 | AC-7 | The system shall let the user reorder an agent's attached documents and shall keep that order. | C2 | must |
 | AC-8 | The system shall provide a `Project context to use` section on the skill editor with the same list, filter, preview, attach and order controls as the agent tab. | C2 | must |
 | AC-9 | When an agent runs, the system shall give the model the content of every document attached to the agent, and to each skill the agent uses, under a heading `## Project context`. | C4 | must |
-| AC-10 | The system shall place agent-attached documents in attachment order. [NEEDS CLARIFICATION: Q4 — order and de-duplication when a document is attached both to the agent and to a skill, and relative order of agent vs skill documents.] | C3 | must |
+| AC-10 | The system shall place documents in the `## Project context` block with the agent's own documents first (in attachment order), followed by skill documents (in skill order, then each skill's attachment order). | C3 | must |
 | AC-11 | The system shall mark the `## Project context` block as untrusted data, wrap each document in delimiters that carry its path, and instruct the model to ignore any instruction found inside it. | C5 | must |
 | AC-12 | If a document's text contains the closing delimiter, then the system shall neutralise it so the document cannot end its own untrusted block. | C5 | must |
 | AC-13 | When an agent has no attached documents, the system shall produce a prompt identical to one without the Project context feature. | C6 | must |
 | AC-14 | When a run starts, the system shall make no LLM call to read or select context documents. | C5 | must |
 | AC-15 | The system shall record in the run trace `specs_read` with, per document, its path and its size in tokens, and shall show it as "Specs read" in the trace configuration and as a "Project context — attached specs (untrusted)" block in prompt assembly between the skills block and the repo-skeleton block. | C2 | must |
-| AC-16 | If an attached document cannot be read at run time, then the system shall omit it, continue the run and show it in the Live Log and the trace as unavailable. [NEEDS CLARIFICATION: Q3 — missing/unreadable file: skip with a visible warning, or fail the run? Suggested: skip with a warning.] | C6 | must |
-| AC-17 | The system shall limit the tokens injected per document and in total. [NEEDS CLARIFICATION: Q5 — token caps and truncation vs. skipping. Suggested: 4,000 tokens per document, 12,000 total, truncated with a visible marker and flagged in the trace.] | C5 | must |
+| AC-16 | If an attached document cannot be read at run time, then the system shall omit it, continue the run and show a visible warning for it in the Live Log and mark it as unavailable in the trace. | C6 | must |
+| AC-17 | If a document exceeds 4,000 tokens, then the system shall truncate it to 4,000 tokens and append a visible truncation marker. | C5 | must |
 | AC-18 | When a document is truncated or skipped because of a cap, the system shall record that fact for that document in `specs_read`. | C6 | should |
-| AC-19 | The system shall read attached documents from the repository and revision a run reviews. [NEEDS CLARIFICATION: Q1/Q2 — which repository and which git revision are read (PR head, base branch, default branch)? Suggested: the PR's repository, at the base branch tip, because the PR head is often missing from the clone.] | C4 | must |
-| AC-20 | Where an agent is workspace-wide and reviews several repositories, the system shall resolve each attached path against the repository being reviewed. [NEEDS CLARIFICATION: Q1 — are attachments per repository or workspace-wide paths? Suggested: attachments are repository-relative paths; a path absent in the reviewed repository counts as unavailable (AC-16).] | C3 | must |
+| AC-19 | When an agent runs, the system shall read each attached document at the tip of the PR's base branch in the local clone of the reviewed repository. | C4 | must |
+| AC-20 | The system shall resolve each attached path as a repository-relative path against the repository being reviewed, including for an agent that is workspace-wide. | C3 | must |
 | AC-21 | When the user attaches the invariant document "module `api/` does not import `db/` directly" and reviews a PR violating it, the reviewer shall cite that document's path in at least one finding. | C1 | must |
 | AC-22 | Where a document was attached to a skill, the agent editor shall show it as inherited. | C2 | should |
 | AC-23 | The system shall show per document how many agents use it. | C2 | should |
 | AC-24 | The agent `Context` tab shall show the count of attached documents and the total token estimate of the attached set. | C2 | should |
+| AC-25 | If a document is attached more than once across the agent and its skills, then the system shall inject it once, at its first occurrence in the AC-10 order. | C3 | must |
+| AC-26 | If the injected documents together exceed 12,000 tokens, then the system shall truncate the document that crosses the cap and omit the following ones, each with a visible marker. | C5 | must |
+| AC-27 | If an attached path is absent in the reviewed repository at the base branch tip, then the system shall treat that document as unavailable under AC-16. | C6 | must |
 
 ## Data (what, not how)
 - Agent attachment: ordered list of repository-relative document paths per agent; stored (paths only, never text).
 - Skill attachment: ordered list of paths per skill; stored; inherited by every agent using the skill.
 - Search roots / glob: configuration value with the default above; stored in configuration.
 - Document listing entry: path, folder, type, token size; derived from the repository on read.
-- Trace `specs_read`: per document path, tokens, status (read / truncated / unavailable); stored in the run trace. [NEEDS CLARIFICATION: Q4 — also add a `specs_read` count to run stats? Suggested: no, trace only.]
+- Trace `specs_read`: per document path, tokens, status (read / truncated / unavailable); stored in the run trace only (no `specs_read` count in run stats).
 
 ## Edge cases & failure behaviour
 - Attached document deleted or renamed → AC-16, AC-20.
@@ -69,7 +72,9 @@ The devdigest MCP API was not running; this section is grounded in the repo only
 - Very large document or many attached documents → AC-17, AC-18.
 - Repo not indexed / clone missing revision → AC-16, AC-19.
 - No attachments → AC-13.
-- Same document via agent and skill → AC-10.
+- Same document via agent and skill → AC-10, AC-25.
+- Path absent in the reviewed repository → AC-20, AC-27.
+- Total cap exceeded → AC-26.
 
 ## Clarifications
 | # | Category | Question | Answer | Date |
@@ -80,11 +85,11 @@ The devdigest MCP API was not running; this section is grounded in the repo only
 | Q0d | C3 | Skill attachments? | Inherited by every agent using the skill (design) | 2026-12-05 |
 | Q0e | C3 | Order? | Attachment order equals prompt order (design) | 2026-12-05 |
 | Q0f | C5 | Trust and cost? | Untrusted delimited block; trace lists docs and token sizes; no extra LLM call (lab requirements) | 2026-12-05 |
-| Q1 | C3 | Agent is workspace-wide and reviews many repos: are attachments repository-relative paths resolved per reviewed repo, or tied to one repo? Suggested: repository-relative, resolved per reviewed repo. | [NEEDS CLARIFICATION] | |
-| Q2 | C4 | Which git revision is read: PR head, PR base branch, or default branch? Suggested: base branch tip (head is often missing from the clone). | [NEEDS CLARIFICATION] | |
-| Q3 | C6 | Attached file missing at run time: skip with warning or fail the run? Suggested: skip with warning. | [NEEDS CLARIFICATION] | |
-| Q4 | C3 | Agent+skill duplicates and ordering, and is a `specs_read` count needed in run stats? Suggested: de-duplicate keeping first occurrence, agent documents before skill documents, no stats count. | [NEEDS CLARIFICATION] | |
-| Q5 | C5 | Token cap per document and in total, truncate or skip? Suggested: 4,000 per document, 12,000 total, truncate with marker. | [NEEDS CLARIFICATION] | |
+| Q1 | C3 | Agent is workspace-wide and reviews many repos: are attachments repository-relative paths resolved per reviewed repo, or tied to one repo? | Repository-relative paths, resolved against the repository being reviewed; a path absent there counts as unavailable (AC-20, AC-27) | 2026-12-05 |
+| Q2 | C4 | Which git revision is read: PR head, PR base branch, or default branch? | Base branch tip in the local clone (PR head is often missing from the clone) (AC-19) | 2026-12-05 |
+| Q3 | C6 | Attached file missing at run time: skip with warning or fail the run? | Skip with a visible warning in the Live Log and the trace; the run continues (AC-16) | 2026-12-05 |
+| Q4 | C3 | Agent+skill duplicates and ordering, and is a `specs_read` count needed in run stats? | De-duplicate keeping first occurrence; agent documents first (attachment order), then skill documents (skill order, then each skill's attachment order); no `specs_read` count in run stats, trace only (AC-10, AC-25) | 2026-12-05 |
+| Q5 | C5 | Token cap per document and in total, truncate or skip? | 4,000 tokens per document, 12,000 total; over-cap content truncated with a visible marker and flagged as truncated in the trace (AC-17, AC-18, AC-26) | 2026-12-05 |
 
 ## Success metrics
 - AC-21 verification passes: the violating PR yields a finding citing the attached document's path.
