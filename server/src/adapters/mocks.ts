@@ -22,6 +22,7 @@ import type {
   UnifiedDiff,
   BlameLine,
   GitCommit,
+  GitTreeEntry,
   CodeIndex,
   CodeMatch,
   CodeSymbol,
@@ -249,11 +250,22 @@ export interface MockGitOptions {
   head?: string;
   /** Head `currentHead()` returns AFTER `sync()` runs — simulates fetch+reset advancing HEAD. */
   syncedHead?: string;
+  /**
+   * Branch name → tip sha for `resolveBranch`. When set, an unknown branch rejects
+   * (simulates a base branch missing from the clone); when unset every branch
+   * resolves to `MOCK_BRANCH_SHA`.
+   */
+  branches?: Record<string, string>;
 }
+
+/** Full-length sha the mock returns for any branch when `branches` is not configured. */
+export const MOCK_BRANCH_SHA = 'b'.repeat(40);
 
 export class MockGitClient implements GitClient {
   public cloned: { repo: RepoRef; url: string }[] = [];
   public syncs: { repo: RepoRef; branch: string }[] = [];
+  /** Branch names passed to `resolveBranch`, in call order. */
+  public resolvedBranches: string[] = [];
   private syncedHead?: string;
 
   constructor(private opts: MockGitOptions = {}) {}
@@ -295,6 +307,19 @@ export class MockGitClient implements GitClient {
   }
   async readFileAt(_repo: RepoRef, _ref: string, path: string): Promise<string> {
     return this.opts.files?.[path] ?? '';
+  }
+  async resolveBranch(_repo: RepoRef, branch: string): Promise<string> {
+    this.resolvedBranches.push(branch);
+    if (!this.opts.branches) return MOCK_BRANCH_SHA;
+    const sha = this.opts.branches[branch];
+    if (!sha) throw new Error(`resolveBranch: branch not found in the clone: ${branch}`);
+    return sha;
+  }
+  async listFilesAt(): Promise<GitTreeEntry[]> {
+    return Object.entries(this.opts.files ?? {}).map(([path, content]) => ({
+      path,
+      size: Buffer.byteLength(content, 'utf8'),
+    }));
   }
 }
 
