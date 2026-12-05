@@ -1,6 +1,6 @@
 # Feature spec: Project Context Folder
 
-- **ID:** 001-project-context-folder · **Status:** Clarified · **Date:** 2026-12-05
+- **ID:** 2026-12-05-project-context-folder · **Status:** Clarified (amended: AC-28–AC-31) · **Date:** 2026-12-05
 - **Modules (expected):** server / client / reviewer-core (shared contracts vendored in server and client)
 
 ## Problem & goal (why)
@@ -14,7 +14,8 @@ Reviewers only see the diff, repo-intel digests and skills. Rules that a team ha
 
 ## Scope
 - In: discovery of markdown documents under configurable roots; manual attach/detach/reorder on agents and skills; preview; injection of attached documents into each run as untrusted data; trace visibility; honest handling of unreadable documents.
-- Out (later features): automatic selection by PR content; the separate "Project Context" page (file tree, editing, coverage); non-markdown files; editing documents from the UI.
+- In (amendment 2026-12-05, user decision): a view-only "Project Context" page listing the documents of the active repository with a preview, "Used by N agents" and a "tokens total" footer.
+- Out (later features): automatic selection by PR content; editing documents from the UI (view-only — editing files in the clone is out of scope); coverage score; non-markdown files.
 
 ## Context (current system, with evidence)
 The devdigest MCP API was not running; this section is grounded in the repo only.
@@ -58,6 +59,10 @@ The devdigest MCP API was not running; this section is grounded in the repo only
 | AC-25 | If a document is attached more than once across the agent and its skills, then the system shall inject it once, at its first occurrence in the AC-10 order. | C3 | must |
 | AC-26 | If the injected documents together exceed 12,000 tokens, then the system shall truncate the document that crosses the cap and omit the following ones, each with a visible marker. | C5 | must |
 | AC-27 | If an attached path is absent in the reviewed repository at the base branch tip, then the system shall treat that document as unavailable under AC-16. | C6 | must |
+| AC-28 | When the user opens Workspace → Project Context, the system shall list the attachable documents of the active repository (name, folder, type) and preview the selected one as rendered markdown. | C2 | must |
+| AC-29 | The Project Context page shall be view-only: it shall offer no control that edits or deletes a document. | C1 | must |
+| AC-30 | While a document is selected on the Project Context page, the system shall show "Used by N agents" for it. | C2 | should |
+| AC-31 | The Project Context page shall show a footer with the number of documents and their "tokens total" (no "chunks"). | C2 | should |
 
 ## Data (what, not how)
 - Agent attachment: ordered list of repository-relative document paths per agent; stored (paths only, never text).

@@ -18,7 +18,7 @@ AC → task → test → commit before merge.
 
 | Agent | Responsibility | Write access | Tools | Model | Input | Output |
 |---|---|---|---|---|---|---|
-| [spec-creator](spec-creator.md) | What and why: six clarification categories, EARS acceptance criteria, `[NEEDS CLARIFICATION]` instead of guesses | one file `specs/<NNN-slug>/spec.md` (hook `spec`) | Read, Grep, Glob, Write, Edit, read-only devdigest-mcp (`list_agents`, `get_findings`, `get_conventions`, `get_blast_radius`) | sonnet | feature idea + user answers | Feature spec + open questions |
+| [spec-creator](spec-creator.md) | What and why: six clarification categories, EARS acceptance criteria, `[NEEDS CLARIFICATION]` instead of guesses | one file `specs/<YYYY-MM-DD>-<feature>/spec.md` (hook `spec`); design analysis; blocking questions first | Read, Grep, Glob, Write, Edit, read-only devdigest-mcp (`list_agents`, `get_findings`, `get_conventions`, `get_blast_radius`) | sonnet | feature idea + user answers | Feature spec + open questions |
 | [implementation-planner](implementation-planner.md) | How and in what order: tasks with files, skills and AC-IDs; no requirement clarification | no (`permissionMode: plan`) | Read, Grep, Glob, WebFetch | opus | Clarified/Approved spec | `plan.md` (saved by the caller next to the spec) |
 | [researcher](researcher.md) | Facts from the repo or external sources, honest gaps | no | Read, Grep, Glob, WebSearch, WebFetch | sonnet | a concrete question | Research report (findings + evidence + "Not found") |
 | [implementer](implementer.md) | Executes the approved plan task by task in server/client/reviewer-core, runs existing checks, self-checks own diff | yes | Read, Grep, Glob, Edit, Write, Bash | sonnet | `plan.md` (+ spec) | Implementation Report + code changes |
@@ -43,8 +43,9 @@ flowchart LR
   U --> IP[implementation-planner]
   IP -- plan.md<br/>tasks → AC --> RP[/run-plan/]
   RP --> I[implementer<br/>1 commit per task]
-  I -- diff --> T[test-writer<br/>tests from AC]
+  I -. --tests .-> T[test-writer<br/>tests from AC]
   I -- diff --> A[architecture-reviewer]
+  A -- BLOCKER/MAJOR<br/>max 2 fix rounds --> I
   I -. optional .-> S[security-reviewer]
   T --> V[plan-verifier<br/>AC → task → test → commit]
   A --> V
@@ -53,14 +54,17 @@ flowchart LR
   V -. after the run .-> W[/workflow-retro/]
 ```
 
-Artifacts live next to each other in `specs/<NNN-slug>/`: `spec.md`
+Artifacts live next to each other in `specs/<YYYY-MM-DD>-<feature>/`: `spec.md`
 (spec-creator), `plan.md` (implementation-planner, saved by the caller),
 `review.md` and `verification.md` (saved by `/run-plan`). Between agents they
 are short Markdown documents with file-path references, not pasted code: the
 next agent re-reads only what it needs.
 
-Skills that drive the pipeline: [`/run-plan`](../skills/run-plan/SKILL.md)
-executes an approved plan; [`/workflow-retro`](../skills/workflow-retro/SKILL.md)
+`spec-creator` and `implementation-planner` are run **manually**, one at a
+time (the user reviews the spec, approves it, then answers the planner's
+requirement check and execution-mode question). Skills that drive the rest:
+[`/run-plan`](../skills/run-plan/SKILL.md) executes an approved plan
+(test-writer only with `--tests`, architecture-review fix loop); [`/workflow-retro`](../skills/workflow-retro/SKILL.md)
 measures the run (tokens, cache read, tool calls, duration, concurrency,
 nested subagents in `deep` mode) and appends to `docs/retros/ledger.md`.
 

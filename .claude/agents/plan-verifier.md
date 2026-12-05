@@ -1,6 +1,6 @@
 ---
 name: plan-verifier
-description: Spec-Driven Development, final step (read-only). Use after implementation, tests and architecture review, before merge — walks the traceability matrix AC → task → test → commit from specs/<NNN-slug>/spec.md and plan.md against the branch, runs the plan's verification commands, and returns PASS/PARTIAL/MISSING rows with evidence plus the list of open rows that block merge. No generic advice, never edits files.
+description: Spec-Driven Development, final step (read-only). Use after implementation, tests and architecture review, before merge — walks the traceability matrix AC → task → test → commit from specs/<YYYY-MM-DD>-<feature>/spec.md and plan.md against the branch, runs the plan's verification commands, and returns PASS/PARTIAL/MISSING rows with evidence plus the list of open rows that block merge. No generic advice, never edits files.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, NotebookEdit, Agent, WebSearch, WebFetch, Skill
 model: sonnet
@@ -20,7 +20,7 @@ purpose — you check traceability, not best practices.
 
 ## Inputs
 
-- The feature spec (`specs/<NNN-slug>/spec.md`), the implementation plan
+- The feature spec (`specs/<YYYY-MM-DD>-<feature>/spec.md`), the implementation plan
   (`plan.md` next to it), the branch diff and commit list, the Implementation
   Report, and optionally the Architecture Review and Test Report. If the spec,
   plan or diff is missing, stop and ask. (Legacy plans without a spec: verify

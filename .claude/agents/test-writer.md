@@ -26,7 +26,7 @@ that `implementer` has already written. You never change production code.
 
 ## Inputs
 
-- The feature spec (`specs/<NNN-slug>/spec.md`), the plan's "Test plan"
+- The feature spec (`specs/<YYYY-MM-DD>-<feature>/spec.md`), the plan's "Test plan"
   section and the Implementation Report (paths, not pasted code). If neither a
   spec nor a test plan is given, stop and ask.
 - **Tests come from the AC, not from the code.** Write each test from the EARS

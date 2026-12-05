@@ -1,4 +1,4 @@
-# Retro: 001 Project Context Folder — 2026-12-05 (quick, harness-reported)
+# Retro: Project Context Folder — 2026-12-05 (quick, harness-reported)
 
 First full SDD pipeline run (cloud session). Deep mode was not possible: the
 cloud container does not persist session transcripts
@@ -22,6 +22,29 @@ session is not included.
 **Totals:** 855k subagent tokens · cache read n/a · 195 tool calls · ≈ 30 min
 agent time (≈ 29.5 min wall, stages 7–8 overlapped) · peak concurrency 2 ·
 9 subagent calls · Opus share 21% of tokens.
+
+Order: spec-creator (draft) → user answers → spec-creator (clarify) →
+implementation-planner → implementer T1–T4 → implementer T5–T7 → implementer
+T8–T11 → (test-writer ∥ architecture-reviewer) → fix of 2 MINOR by the
+orchestrator → plan-verifier.
+
+## Per agent: difficulties · easy · duplicated · missed
+
+- **spec-creator** — easy: grounded the spec in `run-executor.ts` and found the
+  existing `specs_read: []`; difficulty: no MCP API in the cloud, so system
+  state came from the repo only; the clarify round needed no new reasoning.
+- **implementation-planner** — difficulty: no Grep/Bash, so three facts stayed
+  "unverified" and were handed to implementer; easy: AC coverage table on the
+  first pass.
+- **implementer** — easy: every task green on the first full run; duplicated:
+  AGENTS.md/INSIGHTS/spec/plan re-read in all three calls; missed: AC-20 and a
+  server-side AC-13 test (left for test-writer).
+- **test-writer** — difficulty: second review of the same PR is deduplicated
+  by the executor, so the AC-13 test needed two repos; caught all gaps the
+  implementers listed.
+- **architecture-reviewer** — found 2 MINOR (deep type import, duplicate
+  service instance) that the implementer's self-check missed.
+- **plan-verifier** — duplicated: full server suite re-run after test-writer.
 
 ## Findings
 

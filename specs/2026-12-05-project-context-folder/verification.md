@@ -37,6 +37,10 @@ run = `project-context-run.it`, pc = `project-context.it`, PCL =
 | AC-25 | Duplicate injected once | T5, T7 | ac "AC-25", run | 8d78b65, 18c6b98 | PASS | |
 | AC-26 | 12,000-token total cap | T5, T7 | ac / ac.it "AC-26", rc | 8d78b65, 1ad22cf | PASS | |
 | AC-27 | Absent path = unavailable | T7 | ac / ac.it "AC-27", run | 18c6b98, 1ad22cf | PASS | |
+| AC-28 | Project Context page: list + preview | T12 | `ProjectContextView.test.tsx` "AC-28" ×2 | 49eb672 | PASS | (amendment, verified by orchestrator: client 224/224) |
+| AC-29 | Page is view-only | T12 | "AC-29" | 49eb672 | PASS | |
+| AC-30 | "Used by N agents" (should) | T12 | "AC-30" | 49eb672 | PASS | |
+| AC-31 | Footer "N files · X tokens total" (should) | T12 | "AC-31" | 49eb672 | PASS | |
 
 ## Open rows (block merge)
 
@@ -63,4 +67,4 @@ run = `project-context-run.it`, pc = `project-context.it`, PCL =
 
 ## Verdict
 
-INCOMPLETE — 26 PASS / 1 PARTIAL / 0 MISSING. Merge after the AC-21 demo.
+INCOMPLETE — 30 PASS / 1 PARTIAL / 0 MISSING (incl. amendment AC-28–AC-31). Merge after the AC-21 demo.

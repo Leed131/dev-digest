@@ -12,7 +12,7 @@
  *   docs      write only documentation files; Bash: read-only git
  *   readonly  no writes; Bash: read-only git
  *   verify    no writes; Bash: read-only git + module typecheck/test/lint
- *   spec      write only specs/<NNN-slug>/spec.md (root or module); no Bash
+ *   spec      write only specs/<YYYY-MM-DD>-<feature>/spec.md (root or module); no Bash
  *
  * Deny by default and FAIL CLOSED (unlike self-review-gate.mjs): malformed JSON,
  * an unknown profile, an unknown tool, a path outside the project root or a

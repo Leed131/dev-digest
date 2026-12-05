@@ -1,6 +1,6 @@
 ---
 name: run-plan
-description: Executes an APPROVED implementation plan (specs/<NNN-slug>/plan.md) through the SDD pipeline — implementer task by task with one commit per task, then test-writer ∥ architecture-reviewer, then the read-only plan-verifier matrix AC → task → test → commit. Run manually with /run-plan <path to plan.md> after the user approved the spec and the plan.
+description: Executes an APPROVED implementation plan (specs/<YYYY-MM-DD>-<feature>/plan.md) through the SDD pipeline — implementer per task (one commit each), architecture-reviewer with fix iterations, optional test-writer, then the read-only plan-verifier matrix AC → task → test → commit. spec-creator and implementation-planner are NOT part of it (run them manually first). Usage /run-plan <plan.md> [--spec <spec.md>] [--designs <paths>] [--tests] [--single] [extra requirements text].
 disable-model-invocation: true
 metadata:
   version: "1.0.0"
@@ -11,6 +11,17 @@ metadata:
 A Workflow skill that orchestrates subagents; it holds no coding rules itself.
 The pipeline before it is `spec-creator → spec.md` (what/why) and
 `implementation-planner → plan.md` (how/order).
+
+## Arguments
+
+| Argument | Meaning |
+|---|---|
+| `<plan.md>` (required) | the approved plan; its header names the spec |
+| `--spec <spec.md>` | override the spec path |
+| `--designs <paths>` | design files/screenshots passed to implementer and architecture-reviewer |
+| `--tests` | also run `test-writer` (off by default to save tokens; typecheck + existing tests always run) |
+| `--single` | single-agent pass: the orchestrator implements itself instead of implementer subagents (use for small plans) |
+| free text | extra requirements; if they change an AC, stop and send them to spec-creator instead |
 
 ## Preconditions (stop if any fails)
 
@@ -29,6 +40,8 @@ The pipeline before it is `spec-creator → spec.md` (what/why) and
 - Models: `implementer`, `test-writer`, `architecture-reviewer`,
   `plan-verifier` run on Sonnet; only `implementation-planner` (and
   `brainstorm`, `security-reviewer`) use Opus. Do not override upward.
+- `test-writer` is off unless `--tests`; plan-verifier then marks ACs without
+  a test as PARTIAL, so the gap stays visible.
 - First runs: at most 2 subagents in parallel; e2e flows only for the ACs that
   need a browser, once at the end. Never skip all checks — typecheck and unit
   tests always run, otherwise the pipeline itself cannot be judged.
@@ -47,20 +60,24 @@ The pipeline before it is `spec-creator → spec.md` (what/why) and
    `git commit -m "<type>(<scope>): <summary> [T<n>; AC-1, AC-3]"`. The task and
    AC-IDs in the message are what plan-verifier traces. A failing task stops
    the run and is reported; do not continue on a red build.
-2. **Test and review in parallel** (max 2):
-   - `test-writer` with the spec path (tests derive from the AC, named
-     `AC-<n>: …`) and the plan's test plan → commit `test(<scope>): … [AC-…]`.
-   - `architecture-reviewer` with the branch diff → Architecture Review.
+2. **Review, then fix iterations.**
+   - `architecture-reviewer` (Sonnet) with the branch diff (+ designs) →
+     Architecture Review. With `--tests`, run `test-writer` in parallel (max 2)
+     with the spec path (tests derive from the AC, named `AC-<n>: …`) →
+     commit `test(<scope>): … [AC-…]`.
    - `security-reviewer` only if the diff touches routes, adapters, auth,
      prompts or git.
-   BLOCKER/MAJOR findings → back to `implementer` with the finding, one fix
-   commit each, then re-review only the changed files.
+   - **Fix loop (max 2 iterations):** BLOCKER/MAJOR (and MINOR if cheap) →
+     `implementer` with the findings, one `fix(<scope>): … [review #<n>]`
+     commit per finding → `architecture-reviewer` again on the fix commits
+     only (`git diff <before-fix>..HEAD`). Still BLOCKER after 2 rounds → stop
+     and report to the user. Log every round in `review.md`.
 3. **Verify (final, read-only).** Call `plan-verifier` with spec, plan, diff
    (`git diff main...HEAD`), commit list and the reports. It returns the
    matrix `AC → task → test → commit` and the open rows.
 4. **Save artifacts** next to the spec: `review.md` (architecture + security
    summary) and `verification.md` (the matrix). Commit them as
-   `docs(spec): pipeline reports for <NNN-slug>`.
+   `docs(spec): pipeline reports for <YYYY-MM-DD>-<feature>`.
 5. **Report** to the user: verdict, open rows (they block merge), commits, and
    a reminder to run `/workflow-retro deep` for the cost retrospective.
 

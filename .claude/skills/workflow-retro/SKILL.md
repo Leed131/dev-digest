@@ -47,7 +47,18 @@ decides.
 
 2. **Read the table.** Per agent: model, tokens, cache read, output, turns,
    tool calls, top tools, duration. Session: wall clock, subagent calls, peak
-   concurrency, cache-read share.
+   concurrency, cache-read share, and the **order** agents ran in (sequence
+   and which ran in parallel).
+
+   Then the qualitative pass, from the agents' reports in this conversation
+   (or the transcripts in `deep` mode), one line each with evidence:
+   - **Difficulties** — where an agent got stuck, retried, hit `maxTurns`,
+     was blocked by a hook, or asked back.
+   - **Easy parts** — what went through first time (keep it as is).
+   - **Duplicated information** — files or facts read by several agents, or
+     re-stated in several briefs.
+   - **Missed** — what an agent skipped and a later agent had to catch (e.g.
+     reviewer findings, verifier gaps, missing tests).
 
 3. **Diagnose with these heuristics** (each finding cites the row it comes
    from):
@@ -66,11 +77,14 @@ decides.
 
    ```markdown
    ## Retro: <feature> — <date> (<mode>)
+   Order: spec-creator → implementation-planner → implementer ×3 → (test-writer ∥ architecture-reviewer) → plan-verifier
    | Agent | Model | Tokens | Cache read | Tool calls | Duration |
    ...
    **Totals:** <tokens> · cache read <n>% · <tool calls> · wall <min> · peak concurrency <n>
    ### Findings
    1. <signal> — <row evidence>
+   ### Per agent: difficulties · easy · duplicated · missed
+   - <agent>: …
    ### Actions for the next run
    1. <concrete change: which file, which setting>
    ```

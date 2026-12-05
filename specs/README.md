@@ -1,14 +1,19 @@
-# Feature specs (SDD)
+# Feature specs (SDD) — cross-module only
 
-Cross-module feature specifications. One folder per feature:
+This top-level folder holds **only specs for features that touch several
+modules** (for example server + client + reviewer-core). A feature that lives
+in one module keeps its spec in that module: `<module>/specs/`.
+
+One folder per feature, named by date and feature so specs stay distinguishable:
 
 ```
-specs/<NNN-slug>/
-  spec.md          what & why — written by the spec-creator agent (EARS AC-IDs)
+specs/<YYYY-MM-DD>-<feature>/
+  spec.md          what & why — spec-creator (English, EARS AC-IDs, design analysis)
   plan.md          how & order — implementation-planner, every task cites AC-IDs
-  review.md        architecture (+ security) review summary — /run-plan
+  review.md        architecture review + fix iterations — /run-plan
   verification.md  plan-verifier matrix AC → task → test → commit — /run-plan
 ```
 
-Single-module specs live in `<module>/specs/` with the same layout. Pipeline:
-[.claude/agents/README.md](../.claude/agents/README.md).
+Pipeline and agents: [.claude/agents/README.md](../.claude/agents/README.md).
+spec-creator and implementation-planner are run manually; `/run-plan` executes
+an approved plan.

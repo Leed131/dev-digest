@@ -1,6 +1,6 @@
 # Implementation plan: Project Context Folder
 
-- **Spec:** `specs/001-project-context-folder/spec.md` (status: Clarified)
+- **Spec:** `specs/2026-12-05-project-context-folder/spec.md` (status: Clarified)
 - **Author:** implementation-planner (opus) · **Status:** Approved for `/run-plan` · 2026-12-05
 
 ## Approach
@@ -49,6 +49,10 @@ drawer updates.
 | AC-25 | T5, T7 | helpers test, it test |
 | AC-26 | T5, T7 | helpers test |
 | AC-27 | T7 | it test |
+| AC-28 | T12 | `ProjectContextView.test.tsx` |
+| AC-29 | T12 | `ProjectContextView.test.tsx` |
+| AC-30 (should) | T12 | `ProjectContextView.test.tsx` |
+| AC-31 (should) | T12 | `ProjectContextView.test.tsx` |
 
 ## Context & evidence
 
@@ -115,6 +119,8 @@ flowchart LR
 | T9 | Agent `Context` tab: tab entry, editor switch, repo picker, inherited rows, optimistic save with revert | `AgentEditor/*`, `AgentEditor/_components/ContextTab/*`, `client/messages/en/agents.json` | client-ui-architecture, next-best-practices | AC-6, AC-7, AC-22, AC-24 | tests |
 | T10 | Skill editor "Project context to use" (hint "Any agent using this skill inherits these documents.", read-only "Serializes as" path list) | `SkillEditor.tsx`, `SkillEditor/_components/SkillContextSection/*`, `client/messages/en/skills.json` | client-ui-architecture | AC-8 | tests |
 | T11 | Trace drawer: "Specs read" with path, tokens, status badges; block label "Project context — attached specs (untrusted)" between Skills and Repo skeleton with token total | `TraceBody.tsx`, `client/messages/en/runs.json` | client-ui-architecture | AC-15, AC-16, AC-18 | tests |
+
+| T12 | (amendment) View-only Project Context page `/repos/[repoId]/context`: nav item "Project Context" in WORKSPACE (`client/src/vendor/ui/nav.ts`, key `context`, already handled by `activeKeyFor` and `shell.json`), thin `page.tsx` + `_components/ProjectContextView` (left document list with type badges and filter, right rendered preview via `useContextDocContent`, "Used by N agents", footer "N files · X tokens total"); reuses T8 hooks and badge, no server change | `client/src/vendor/ui/nav.ts`, `client/src/app/repos/[repoId]/context/**`, `client/messages/en/projectContext.json` | client-ui-architecture | AC-28, AC-29, AC-30, AC-31 | client typecheck + tests |
 
 After T7 and T11 the implementer runs `engineering-insights` (server,
 reviewer-core, client) and documents the env var and routes in
