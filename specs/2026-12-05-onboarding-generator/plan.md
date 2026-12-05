@@ -169,3 +169,29 @@ Run in **multi-agent** mode (T1, then group B ∥ group C, then T9) or a
 **single-agent** pass? Recommendation: **multi-agent** — after T1 the server
 chain (T2–T6) and the client chain (T7–T8) share no files; two implementers in
 parallel, Sonnet reviewers, 9 tasks.
+
+## Cross-model review (Sonnet on the Opus plan) — APPROVE_WITH_CHANGES
+
+Applied changes (binding for implementer):
+
+1. **MAJOR, T5 (AC-6, AC-21, AC-25):** the adapters re-prompt on schema
+   failure (`maxRetries ?? 2`, `server/src/adapters/llm/openai.ts:90-96`,
+   `anthropic.ts:92-99`) and wrap each attempt in `withRetry` for transport
+   errors (`server/src/platform/resilience.ts:46-47`). Call
+   `completeStructured` with `maxRetries: 0` and `timeoutMs: 60_000`
+   (`StructuredRequest`, `server/src/vendor/shared/adapters.ts:62-63`). "One
+   LLM call" = one `completeStructured` invocation with no schema re-prompt;
+   transport-level retries inside `withRetry` are documented in the log line
+   (`attempts` from `StructuredResult`).
+2. **MAJOR, T3 (AC-29):** reuse `redactSecrets()` from
+   `server/src/platform/redact.ts`; no new helper. Test that the stored JSON is
+   redacted too.
+3. **MINOR, T3 (AC-15):** the service injects `container.tokenizer.count`
+   into the pure cap helper (pattern `server/src/modules/skills/import.ts:209`).
+4. **MINOR, T1:** `contracts/knowledge.ts:28-47` already exports a legacy
+   `Onboarding` type; the new `OnboardingTour*` names do not collide — new file
+   + one barrel line per copy.
+5. **MINOR, T2:** tree = `resolveBranch(repo, defaultBranch)` →
+   `listFilesAt(repo, sha)`; both reject without a clone → `no_clone` skeleton.
+6. **MINOR, AC-23:** `is_stale` is derived in the DTO (not stored).
+7. **MINOR:** `wrapUntrusted` lives in `server/src/platform/prompt.ts:8`.
