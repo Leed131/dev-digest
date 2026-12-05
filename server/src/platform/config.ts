@@ -41,6 +41,8 @@ const EnvSchema = z.object({
   // summary = section names, sources, sizes, token estimates; verbose adds a
   // redacted 200-char preview of system/skill sections and is honoured only
   // outside production on a loopback API_HOST (see `promptLog` in AppConfig).
+  /** JSON map of model → {in, out} USD per 1M tokens for models missing from the price table. */
+  LLM_PRICE_OVERRIDES: z.string().optional(),
   DEVDIGEST_PROMPT_LOG: z.preprocess(
     (v) => (v === '' ? undefined : v),
     z.enum(['off', 'summary', 'verbose']).default('summary'),
