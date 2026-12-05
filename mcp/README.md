@@ -34,7 +34,7 @@ sequenceDiagram
 | `run_agent_on_pr` | Review PR `#n` of `owner/name` with one agent; waits and returns the verdict. Costs one LLM run. | starts a run |
 | `get_findings` | Read the verdict of a finished review (latest, by `run_id` or by `agent`), filter by `min_severity`. | read-only |
 | `get_conventions` | Accepted house rules of a repo (L02 Conventions Extractor), each with `file:line` evidence. | read-only |
-| `get_blast_radius` | **Stub**: returns `status: "not_implemented"` (implemented in the L04 homework). | read-only |
+| `get_blast_radius` | What a PR can break: changed symbols, ranked callers (`file:line`), affected endpoints and crons, from the repo-intel index (no LLM call; says so when the index is degraded). Call before reviewing or merging a PR that changes shared code. | read-only |
 
 `list_prs` / `list_repos` are deliberately **not** tools: `gh pr list` and the
 GitHub MCP already do that; two more schemas would add tokens and no value.
@@ -150,7 +150,7 @@ npm test             # vitest: real MCP client ↔ server over InMemoryTransport
 
 The tests cover the tool list and annotations, the full run flow with polling,
 failed and timed-out runs, every "unknown repo/PR/agent" hint, severity
-filtering, conventions and the blast-radius stub.
+filtering, conventions and the blast-radius map (compact output, degraded hint, 404).
 
 ## Layout
 
