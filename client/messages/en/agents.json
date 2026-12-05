@@ -48,10 +48,15 @@
     "tabs": {
       "config": "Config",
       "skills": "Skills",
+      "context": "Context",
       "evals": "Evals",
       "stats": "Stats",
       "ci": "CI"
     }
+  },
+  "context": {
+    "repository": "Repository",
+    "noRepos": "Add a repository to attach its project documents."
   },
   "config": {
     "title": "Configuration",
