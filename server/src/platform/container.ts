@@ -27,6 +27,7 @@ import { AgentsRepository } from '../modules/agents/repository.js';
 import { ReviewRepository } from '../modules/reviews/repository.js';
 import { PullsService } from '../modules/pulls/service.js';
 import { IntentService } from '../modules/intent/service.js';
+import { ProjectContextService } from '../modules/project-context/service.js';
 import type { RepoIntel } from '../modules/repo-intel/types.js';
 import { RepoIntelService } from '../modules/repo-intel/service.js';
 import { type DepGraph, DepCruiseGraph } from '../adapters/depgraph/index.js';
@@ -79,6 +80,7 @@ export class Container {
   private _reviewRepo?: ReviewRepository;
   private _pulls?: PullsService;
   private _intent?: IntentService;
+  private _projectContext?: ProjectContextService;
   private _repoIntel?: RepoIntel;
   private _depgraph?: DepGraph;
   private _tokenizer?: Tokenizer;
@@ -122,6 +124,11 @@ export class Container {
   /** Intent layer use cases for OTHER modules (the review executor reuses/derives intent). */
   get intent(): IntentService {
     return (this._intent ??= new IntentService(this));
+  }
+
+  /** Project-context use cases for OTHER modules (the review executor resolves attached documents). */
+  get projectContext(): ProjectContextService {
+    return (this._projectContext ??= new ProjectContextService(this));
   }
 
   get codeIndex(): CodeIndex {

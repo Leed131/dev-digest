@@ -74,6 +74,7 @@ flowchart TB
   end
   subgraph Agents["Agents"]
     agents["agents<br/>/agents · /agents/:id"]
+    projectContext["project-context<br/>/repos/:id/context-docs(/content) · /agents/:id/context-docs · /skills/:id/context-docs"]
   end
   subgraph Intel["Repo intelligence"]
     repoIntel["repo-intel<br/>/repos/:id/index-state · /resync"]
@@ -84,6 +85,17 @@ flowchart TB
   end
   HEALTH["/health (liveness) · /health/ready (DB ping → 200/503)"]
 ```
+
+### Project Context Folder routes
+
+No LLM call in any of them; documents are read from git (default-branch tip), never stored.
+
+| Route | Purpose |
+|-------|---------|
+| `GET /repos/:id/context-docs` | attachable docs `{path, name, folder, type, tokens≈bytes/4, used_by}` (max 500); `available:false` + `reason` when the tree can't be read |
+| `GET /repos/:id/context-docs/content?path=` | preview `{path, type, tokens, content}`; 404 outside the glob set or tree |
+| `GET\|PUT /agents/:id/context-docs` | ordered attached paths (`{paths}`, ≤ 50, de-duplicated, safe `.md` paths → else 422) + `inherited` docs from enabled skills |
+| `GET\|PUT /skills/:id/context-docs` | ordered attached paths |
 
 ## Environment
 
@@ -100,6 +112,7 @@ flowchart TB
 | `DEVDIGEST_CLONE_DIR` | `./clones` | imported-repo checkouts (git-ignored) |
 | `LOG_LEVEL` | `info` (`silent` in test) | pino level |
 | `DEVDIGEST_PROMPT_LOG` | `summary` | `prompt.assembled` log event per prompt build: `off` / `summary` (section names, sources, chars, token estimates, model, provider, correlation ids) / `verbose` (adds a redacted 200-char preview of system/skill sections; ignored when `NODE_ENV=production` or `API_HOST` is not loopback). pino only — never in the Live Log, SSE or run trace; never PR text, linked sources, specs, diff or keys |
+| `DEVDIGEST_CONTEXT_GLOBS` | `**/{specs,docs,insights}/**/*.md` | Project Context Folder: which repo `.md` files can be attached to agents/skills. `;`-separated globs (`**`, `*`, `?`, `{a,b}`); setting it replaces the default |
 | `NODE_ENV` | `development` | `test` → silent logs + global rate-limit disabled |
 
 Secrets (API keys, `GITHUB_TOKEN`) are **not** part of `AppConfig` — they go
