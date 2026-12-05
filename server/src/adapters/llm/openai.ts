@@ -16,6 +16,21 @@ const DEFAULT_TIMEOUT = 60_000;
 const EMBED_MODEL = 'text-embedding-3-small';
 
 /**
+ * Per-request SDK options. The SDK retries 429/5xx twice on its own, so
+ * `transportRetries` must reach it (not only our outer withRetry); the signal
+ * aborts an expired request instead of leaving it running after withTimeout.
+ */
+function requestOptions(req: { timeoutMs?: number; transportRetries?: number }): {
+  signal: AbortSignal;
+  maxRetries?: number;
+} {
+  return {
+    signal: AbortSignal.timeout(req.timeoutMs ?? DEFAULT_TIMEOUT),
+    ...(req.transportRetries === undefined ? {} : { maxRetries: req.transportRetries }),
+  };
+}
+
+/**
  * GPT-5 and the o-series reasoning models reject a custom `temperature` (only
  * the default is allowed) and use `max_completion_tokens` instead of
  * `max_tokens`. Detect them so we can omit/remap those params.
@@ -48,8 +63,9 @@ export class OpenAIProvider implements LLMProvider {
   readonly id = 'openai' as const;
   private client: OpenAI;
 
-  constructor(apiKey: string) {
-    this.client = new OpenAI({ apiKey });
+  /** `client` is injectable for tests only. */
+  constructor(apiKey: string, client?: OpenAI) {
+    this.client = client ?? new OpenAI({ apiKey });
   }
 
   async listModels(): Promise<ModelInfo[]> {
@@ -68,11 +84,14 @@ export class OpenAIProvider implements LLMProvider {
   }
 
   private async doComplete(req: CompletionRequest): Promise<CompletionResult> {
-    const res = await this.client.chat.completions.create({
-      model: req.model,
-      messages: req.messages,
-      ...tuningParams(req.model, req.temperature ?? 0.2, req.maxTokens),
-    });
+    const res = await this.client.chat.completions.create(
+      {
+        model: req.model,
+        messages: req.messages,
+        ...tuningParams(req.model, req.temperature ?? 0.2, req.maxTokens),
+      },
+      requestOptions(req),
+    );
     const text = res.choices?.[0]?.message?.content ?? '';
     const tokensIn = res.usage?.prompt_tokens ?? 0;
     const tokensOut = res.usage?.completion_tokens ?? 0;
@@ -96,15 +115,18 @@ export class OpenAIProvider implements LLMProvider {
     for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
       const res = await withRetry(() =>
         withTimeout(
-          this.client.chat.completions.create({
-            model: req.model,
-            messages,
-            ...tuningParams(req.model, req.temperature, req.maxTokens),
-            response_format: {
-              type: 'json_schema',
-              json_schema: { name: req.schemaName, schema: jsonSchema.schema, strict: true },
+          this.client.chat.completions.create(
+            {
+              model: req.model,
+              messages,
+              ...tuningParams(req.model, req.temperature, req.maxTokens),
+              response_format: {
+                type: 'json_schema',
+                json_schema: { name: req.schemaName, schema: jsonSchema.schema, strict: true },
+              },
             },
-          }),
+            requestOptions(req),
+          ),
           req.timeoutMs ?? DEFAULT_TIMEOUT,
         ),
         req.transportRetries === undefined ? {} : { retries: req.transportRetries },

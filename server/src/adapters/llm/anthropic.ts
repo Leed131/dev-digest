@@ -16,6 +16,21 @@ import { ExternalServiceError } from '../../platform/errors.js';
 const DEFAULT_TIMEOUT = 60_000;
 const DEFAULT_MAX_TOKENS = 4096;
 
+/**
+ * Per-request SDK options. The SDK retries 429/5xx twice on its own, so
+ * `transportRetries` must reach it (not only our outer withRetry); the signal
+ * aborts an expired request instead of leaving it running after withTimeout.
+ */
+function requestOptions(req: { timeoutMs?: number; transportRetries?: number }): {
+  signal: AbortSignal;
+  maxRetries?: number;
+} {
+  return {
+    signal: AbortSignal.timeout(req.timeoutMs ?? DEFAULT_TIMEOUT),
+    ...(req.transportRetries === undefined ? {} : { maxRetries: req.transportRetries }),
+  };
+}
+
 /** Anthropic has no embeddings API; embeddings come from the OpenAI Embedder. */
 function splitSystem(messages: ChatMessage[]): {
   system: string;
@@ -42,8 +57,9 @@ export class AnthropicProvider implements LLMProvider {
   readonly id = 'anthropic' as const;
   private client: Anthropic;
 
-  constructor(apiKey: string) {
-    this.client = new Anthropic({ apiKey });
+  /** `client` is injectable for tests only. */
+  constructor(apiKey: string, client?: Anthropic) {
+    this.client = client ?? new Anthropic({ apiKey });
   }
 
   async listModels(): Promise<ModelInfo[]> {
@@ -64,13 +80,16 @@ export class AnthropicProvider implements LLMProvider {
 
   private async doComplete(req: CompletionRequest): Promise<CompletionResult> {
     const { system, rest } = splitSystem(req.messages);
-    const res = await this.client.messages.create({
-      model: req.model,
-      system: system || undefined,
-      messages: rest,
-      max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
-      temperature: req.temperature ?? 0.2,
-    });
+    const res = await this.client.messages.create(
+      {
+        model: req.model,
+        system: system || undefined,
+        messages: rest,
+        max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
+        temperature: req.temperature ?? 0.2,
+      },
+      requestOptions(req),
+    );
     const text = res.content
       .filter((b): b is Anthropic.TextBlock => b.type === 'text')
       .map((b) => b.text)
@@ -99,21 +118,24 @@ export class AnthropicProvider implements LLMProvider {
     for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
       const res = await withRetry(() =>
         withTimeout(
-          this.client.messages.create({
-            model: req.model,
-            system: system || undefined,
-            messages,
-            max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
-            temperature: req.temperature ?? 0,
-            tools: [
-              {
-                name: toolName,
-                description: `Return the result as ${req.schemaName}.`,
-                input_schema: jsonSchema.schema as Anthropic.Tool.InputSchema,
-              },
-            ],
-            tool_choice: { type: 'tool', name: toolName },
-          }),
+          this.client.messages.create(
+            {
+              model: req.model,
+              system: system || undefined,
+              messages,
+              max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
+              temperature: req.temperature ?? 0,
+              tools: [
+                {
+                  name: toolName,
+                  description: `Return the result as ${req.schemaName}.`,
+                  input_schema: jsonSchema.schema as Anthropic.Tool.InputSchema,
+                },
+              ],
+              tool_choice: { type: 'tool', name: toolName },
+            },
+            requestOptions(req),
+          ),
           req.timeoutMs ?? DEFAULT_TIMEOUT,
         ),
         req.transportRetries === undefined ? {} : { retries: req.transportRetries },
