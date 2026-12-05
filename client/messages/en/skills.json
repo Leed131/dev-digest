@@ -49,8 +49,13 @@
   "editor": {
     "tabs": {
       "config": "Config",
+      "context": "Context",
       "preview": "Preview",
       "versions": "Versions"
+    },
+    "context": {
+      "serializesAs": "Serializes as",
+      "serializeHeading": "Project specifications"
     },
     "configuration": "Configuration",
     "enabled": "Enabled",

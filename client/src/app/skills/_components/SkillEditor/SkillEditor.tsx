@@ -1,5 +1,6 @@
 /* SkillEditor — right panel of the Skills page: header (name, type, version),
-   tabs Config (edit form + enabled + delete), Preview (rendered markdown,
+   tabs Config (edit form + enabled + delete), Context (project documents
+   attached to the skill), Preview (rendered markdown,
    exactly the text the agent receives) and Versions (history, diff, restore). */
 "use client";
 
@@ -12,6 +13,7 @@ import { useDeleteSkill, useUpdateSkill } from "@/lib/hooks/skills";
 import { useToast } from "@/lib/toast";
 import { SkillForm, type SkillDraft } from "@/components/skill-form";
 import { SkillVersions } from "../SkillVersions";
+import { SkillContextSection } from "./_components/SkillContextSection";
 import { diffDraft, draftOf } from "./helpers";
 import { s } from "./styles";
 
@@ -48,6 +50,7 @@ export function SkillEditor({ skill, onDeleted }: { skill: Skill; onDeleted?: ()
 
   const tabs = [
     { key: "config", label: t("editor.tabs.config"), icon: "Settings" as const },
+    { key: "context", label: t("editor.tabs.context"), icon: "FileText" as const },
     { key: "preview", label: t("editor.tabs.preview"), icon: "Eye" as const },
     { key: "versions", label: t("editor.tabs.versions"), icon: "Clock" as const },
   ];
@@ -112,6 +115,8 @@ export function SkillEditor({ skill, onDeleted }: { skill: Skill; onDeleted?: ()
               </Button>
             </div>
           </div>
+        ) : tab === "context" ? (
+          <SkillContextSection key={skill.id} skill={skill} />
         ) : tab === "versions" ? (
           <SkillVersions skill={skill} />
         ) : (

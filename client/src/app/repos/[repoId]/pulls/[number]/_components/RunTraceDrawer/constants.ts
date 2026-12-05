@@ -21,3 +21,10 @@ export const PROMPT_COLORS = {
   intent: "var(--accent)",
   user: "var(--ok)",
 } as const;
+
+/** `specs_read` status chip colours (a plain read document gets no chip). */
+export const SPEC_STATUS_COLORS = {
+  truncated: { color: "var(--warn)", bg: "var(--warn-bg)" },
+  unavailable: { color: "var(--crit)", bg: "var(--crit-bg)" },
+  omitted: { color: "var(--text-secondary)", bg: "var(--bg-hover)" },
+} as const;

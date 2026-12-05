@@ -31,6 +31,8 @@ import RunTraceDrawer from "./RunTraceDrawer";
 afterEach(() => {
   cleanup();
   TRACE.config.skills = undefined;
+  TRACE.specs_read = [];
+  TRACE.prompt_assembly.specs = null;
 });
 
 function renderWithIntl(ui: React.ReactElement) {
@@ -95,5 +97,45 @@ describe("A5 Run Trace drawer (smoke)", () => {
     fireEvent.click(screen.getByText("log"));
     // LiveLogStream renders its filter input
     expect(screen.getByPlaceholderText("Filter log…")).toBeInTheDocument();
+  });
+
+  it("shows Specs read with path, tokens and a status chip for truncated or unavailable documents", () => {
+    TRACE.specs_read = [
+      { path: "specs/security-baseline.md", tokens: 320, status: "read", source: "agent" },
+      { path: "docs/big.md", tokens: 4000, status: "truncated", source: "agent" },
+      { path: "specs/gone.md", tokens: 0, status: "unavailable", source: "skill", skill: "pr-quality-rubric" },
+      { path: "docs/late.md", tokens: 900, status: "omitted", source: "agent" },
+    ];
+    renderWithIntl(<RunTraceDrawer runId="r1" agentName="Security" prNumber={482} onClose={() => {}} />);
+    expect(screen.getByText("Specs read")).toBeInTheDocument();
+    const ok = screen.getByTestId("trace-spec-specs/security-baseline.md");
+    expect(ok.textContent).toBe("specs/security-baseline.md · 320 tok");
+    expect(screen.getByTestId("trace-spec-docs/big.md").textContent).toContain("truncated");
+    const gone = screen.getByTestId("trace-spec-specs/gone.md");
+    expect(gone.textContent).toContain("unavailable");
+    expect(gone.textContent).toContain("via pr-quality-rubric");
+    expect(screen.getByTestId("trace-spec-docs/late.md").textContent).toContain("omitted (cap)");
+  });
+
+  it("shows the Project context block between Skills and the Repo skeleton with the token total of the documents in the prompt", () => {
+    TRACE.prompt_assembly.specs = "## Project context";
+    TRACE.prompt_assembly.repo_map = "## Repo skeleton";
+    TRACE.specs_read = [
+      { path: "specs/a.md", tokens: 320, status: "read", source: "agent" },
+      { path: "docs/b.md", tokens: 4000, status: "truncated", source: "agent" },
+      { path: "docs/c.md", tokens: 900, status: "omitted", source: "agent" },
+    ];
+    renderWithIntl(<RunTraceDrawer runId="r1" agentName="Security" prNumber={482} onClose={() => {}} />);
+    fireEvent.click(screen.getByText("Prompt assembly"));
+    const specs = screen.getByText("Project context — attached specs (untrusted)");
+    expect(specs.nextElementSibling?.textContent).toBe("~4320 tok");
+    const labels = screen.getAllByTestId("prompt-block-tokens").map((n) => n.previousElementSibling?.textContent);
+    expect(labels.indexOf("Project context — attached specs (untrusted)")).toBe(
+      labels.indexOf("Skills (dynamic)") + 1,
+    );
+    expect(labels.indexOf("Repo skeleton — repo-intel (dynamic)")).toBeGreaterThan(
+      labels.indexOf("Project context — attached specs (untrusted)"),
+    );
+    TRACE.prompt_assembly.repo_map = undefined;
   });
 });

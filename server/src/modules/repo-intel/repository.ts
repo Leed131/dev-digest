@@ -467,6 +467,19 @@ export class RepoIntelRepository {
       .limit(limit);
   }
 
+  /** Top ranked files with both rank components (onboarding reading path). */
+  async getRankedRows(
+    repoId: string,
+    limit: number,
+  ): Promise<Array<{ path: string; pagerank: number; hotness: number }>> {
+    return this.db
+      .select({ path: t.fileRank.filePath, pagerank: t.fileRank.pagerank, hotness: t.fileRank.hotness })
+      .from(t.fileRank)
+      .where(eq(t.fileRank.repoId, repoId))
+      .orderBy(desc(t.fileRank.rank), t.fileRank.filePath)
+      .limit(limit);
+  }
+
   /** Repo-map candidates: symbols with a signature, joined to rank, ordered. */
   async getRepoMapCandidates(repoId: string): Promise<RepoMapCandidateRow[]> {
     return this.db

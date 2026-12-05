@@ -3,7 +3,7 @@ name: architecture-reviewer
 description: Read-only architecture review. Use after `implementer` (parallel with test-writer) — checks the branch diff against onion layering, client UI structure, reviewer-core purity, vendored contract drift and cross-module wiring. Reports only violations with path:line evidence and returns an Architecture Review. Never edits files.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, NotebookEdit, Agent, WebSearch, WebFetch
-model: opus
+model: sonnet
 permissionMode: plan
 maxTurns: 30
 skills:
