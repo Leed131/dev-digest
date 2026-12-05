@@ -20,7 +20,7 @@ import { s } from "./styles";
 
 export function OnboardingTourView({ repoId, shared = false }: { repoId: string; shared?: boolean }) {
   const t = useTranslations("onboarding.tour");
-    const repoNotFound = useRepoNotFound(repoId);
+  const repoNotFound = useRepoNotFound(repoId);
   const { data, isLoading, isError, error, refetch } = useOnboarding(repoId);
   const generate = useGenerateOnboarding(repoId);
   const resync = useResyncRepoIntel(repoId);
