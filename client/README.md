@@ -34,9 +34,17 @@ flowchart TD
 
   PULLS -->|"GET /repos/:id/pulls · /repos/:id/index-state"| API
   PR -->|"GET /pulls/:id · /reviews · /pulls/:id/comments<br/>POST /pulls/:id/review · /findings/:id/(accept|dismiss)"| API
+  PR -->|"Overview: GET/POST /pulls/:id/brief · /intent · /blast"| API
   AGENTS -->|"/agents · /agents/:id"| API
   SETTINGS -->|"/settings · /providers"| API
 ```
+
+PR Overview (`?tab=overview`) is composed by `PrBriefBlock`: verdict banner
+(latest review) + brief summary, Intent with Risk areas | Blast radius, then
+Review focus. The brief is generated only on click (`useGenerateBrief`,
+`retry: false`). A risk or focus item opens Files changed with
+`?tab=diff&file=<path>&line=<n>`; the shared diff viewer takes a generic
+`focus` prop that opens the role group and file and scrolls to the line.
 
 Cross-cutting chrome lives in `src/components/app-shell` (nav, breadcrumbs,
 `g`-then-key shortcuts). Pages are thin; feature logic sits in colocated

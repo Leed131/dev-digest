@@ -2,7 +2,7 @@
 
 - **Spec:** `specs/2026-12-05-pr-brief/spec.md`
 - **Author:** implementation-planner (opus; run as `general-purpose` + "follow `.claude/agents/implementation-planner.md`", the type is not registered in this cloud session) · 2026-12-05
-- **Status:** Draft — pending cross-model review and user approval
+- **Status:** Approved — cross-model review applied; Q6–Q8 defaults accepted by the user ("defaults", 2026-12-05)
 - **Gate note:** the spec was Draft (Q6–Q8 open) when planned; the caller asked to plan with the suggested defaults. Tasks that depend on an open answer are marked **[Q6]**, **[Q7]**, **[Q8]**.
 
 ## Requirement check

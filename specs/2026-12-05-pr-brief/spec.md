@@ -1,6 +1,6 @@
 # Feature spec: PR Brief (Overview)
 
-- **ID:** 2026-12-05-pr-brief · **Status:** Draft (Q1–Q5 answered with defaults; Q6–Q8 pending) · **Date:** 2026-12-05
+- **ID:** 2026-12-05-pr-brief · **Status:** Approved (all clarifications answered by the user: "defaults", 2026-12-05) · **Date:** 2026-12-05
 - **Modules (expected):** server / client (shared contract `brief.ts` vendored in both copies); e2e optional
 
 ## Problem & goal (why)
@@ -71,9 +71,9 @@ A reviewer opening a PR sees a heuristic card and separate Intent and Blast card
 | AC-36 | While a brief is generating, the UI shall show a skeleton. | C2 | must |
 | AC-37 | The UI shall take all labels from `client/messages/en/brief.json`, adding new keys there. | C5 | must |
 | AC-38 | The brief block (generate, refresh, expand, focus, risk) shall be keyboard operable, expose expanded state to assistive technology, and not convey severity by colour alone. | C5 | should |
-| AC-39 | The Brief card shall show its own generation cost and tokens. [NEEDS CLARIFICATION: banner cost chip: the design's "$0.014 8.2K→1.3K" sits in the brief card; show the brief's generation cost, not the review run's? Suggested: yes, brief's own.] | C2 | should |
-| AC-40 | If the PR is unknown or in another workspace, then the API shall return not found; if the PR has zero changed files, it shall return 422 with a reason and make no model call. [NEEDS CLARIFICATION: follow existing 422/NotFound conventions? Suggested: yes.] | C6 | must |
-| AC-41 | Where the PR is merged, the system shall still allow regenerate. [NEEDS CLARIFICATION: allow on merged PR? Suggested: yes.] | C6 | should |
+| AC-39 | The Brief card shall show its own generation cost and tokens. | C2 | should |
+| AC-40 | If the PR is unknown or in another workspace, then the API shall return not found; if the PR has zero changed files, it shall return 422 with a reason and make no model call. | C6 | must |
+| AC-41 | Where the PR is merged, the system shall still allow regenerate. | C6 | should |
 | AC-42 | If a file path is too long for its row, then the UI shall truncate it visually and keep the full path available as text. | C2 | should |
 
 ## Data (what, not how)
@@ -104,9 +104,9 @@ Hunk bodies: 0% (AC-18). Output reserve: 1,500 tokens (AC-16).
 | Q3 | C5 | Budget and call policy? | Default accepted by the user: 8,000 in / 1,500 out, one call, maxRetries 0, timeout; trim order; no hunk bodies | 2026-12-05 |
 | Q4 | C3 | Storage and staleness? | Default accepted by the user: one row per PR, overwritten, no migration, fields as AC-22; stale=true; no auto call | 2026-12-05 |
 | Q5 | C6 | Unverifiable refs, focus line, blast files, verdict source? | Default accepted by the user: drop and drop-empty risks; focus is a hint; not-in-diff notice; latest review, hidden if none | 2026-12-05 |
-| Q6 | C2 | Banner cost chip content | [NEEDS CLARIFICATION] Suggested: brief's own cost/tokens (AC-39) | |
-| Q7 | C1 | History block | Out of scope (suggested default, to confirm) [NEEDS CLARIFICATION] | |
-| Q8 | C6 | Merged PR regenerate, 422/NotFound, i18n keys, a11y, caps 8/6, no implicit intent run | Inline markers / suggested defaults as in AC-30, AC-37, AC-38, AC-40, AC-41; an intent run is never started implicitly [NEEDS CLARIFICATION: confirm] | |
+| Q6 | C2 | Banner cost chip content | Brief's own cost/tokens (AC-39) — default accepted by the user | |
+| Q7 | C1 | History block | Out of scope — default accepted by the user | |
+| Q8 | C6 | Merged PR regenerate, 422/NotFound, i18n keys, a11y, caps 8/6, no implicit intent run | Inline markers / suggested defaults as in AC-30, AC-37, AC-38, AC-40, AC-41; an intent run is never started implicitly | |
 
 ## Design analysis
 Sources: `1-overview-brief.png`, `2-files-changed.png` (also 3-banner-p3, 4-risks-focus, 5-diff-scrolled in the folder).

@@ -110,6 +110,23 @@ generation (`maxRetries: 0`, 60 s), feature model `onboarding`.
 | `GET /repos/:repoId/onboarding` | stored tour (`is_stale` derived from the index sha) + index info; never calls the LLM |
 | `POST /repos/:repoId/onboarding/generate` | build and store the tour; coalesced per workspace+repo; skeleton with `status` + `reason` when the index is degraded, there is no clone or the LLM call fails; logs `onboarding.generate … llm_calls=0\|1 … cost_usd=` |
 
+### PR Brief routes
+
+Facts are gathered with no model call: the PR row, the stored intent (never
+detected here), `container.blast`, `container.smartDiff` file stats and the
+Project Context documents of the agents that reviewed the PR (else the enabled
+agents). The prompt holds paths, roles and +/- counts only, never hunk bodies,
+and is trimmed to ≤ 7,500 tiktoken tokens (budget 8,000: specs → callers →
+description/intent → file stats → symbols). Exactly one structured call
+(`maxRetries: 0`, `transportRetries: 0`, 60 s, `maxTokens` 1500), feature model
+`risk_brief`. Output is grounded: refs outside PR files ∪ blast map are dropped.
+Spec: `specs/2026-12-05-pr-brief/`.
+
+| Route | Purpose |
+|-------|---------|
+| `GET /pulls/:id/brief` | stored brief from `pr_brief.json` (`stale` when the PR head moved) or `null`; never calls the LLM |
+| `POST /pulls/:id/brief` | generate and store; coalesced per workspace+PR; 404 other workspace, 422 `no_changed_files`, 502 `llm_timeout\|llm_invalid_output\|llm_error` (previous brief kept); logs `pr_brief.generate … llm_calls=1 … cost_usd= input_tokens= dropped_refs=` |
+
 ## Environment
 
 `server/.env` (copied from `.env.example`):
