@@ -43,5 +43,19 @@
     "tokens": "{count} tokens",
     "errorTitle": "Could not load the document",
     "errorBody": "The document may have been deleted or renamed."
+  },
+  "page": {
+    "title": "Project context",
+    "crumb": "Project Context",
+    "listTitle": "PROJECT CONTEXT",
+    "branch": "Branch: {branch}",
+    "preview": "Preview",
+    "usedBy": "Used by {count, plural, one {# agent} other {# agents}}",
+    "footer": "{files, plural, one {# file} other {# files}} · {tokens} tokens total",
+    "selectDoc": "Select a document to preview it.",
+    "unavailableTitle": "Project documents are not available",
+    "emptyTitle": "No project documents",
+    "loadError": "Could not load project documents.",
+    "viewOnly": "View-only"
   }
 }
