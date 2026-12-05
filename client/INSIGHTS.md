@@ -37,6 +37,7 @@ Review and prune periodically; stale entries are harmful.
 - **2026-11-28** · The diff "+" (Add a comment on this line) button only renders while the row wrapper is hovered (`onMouseEnter` on `cs.rowWrap`, the parent of the line div), so RTL tests must `fireEvent.mouseEnter` that wrapper before querying the button — evidence: `client/src/components/diff-viewer/CodeLine/CodeLine.tsx:43`, `client/src/app/repos/[repoId]/pulls/[number]/_components/DiffTab/DiffTab.test.tsx:86`
 - **2026-11-28** · Supersedes 2026-11-28 entry on the mocked-API visual check: the PR number → uuid resolution via the pulls list moved from `pulls/[number]/page.tsx` into `PrDetailView` (the three page.tsx files are now 11-line param wrappers) — evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/PrDetailView/PrDetailView.tsx:39`
 - **2026-12-05** · The vendored `Tabs` renders plain `<button>`s (no `role="tab"`), so tests find editor tabs with `getAllByRole("button")` and compare `textContent` order (e.g. Context directly after Skills), not `getAllByRole("tab")` — evidence: `client/src/vendor/ui/kit/Tabs.tsx:25`
+- **2026-12-05** · `formatUsd(0.0123)` renders `$0.012` (3 decimals under $1), so assert `\$0\.012` in chip tests; and `t.rich` is required for messages containing tags like `<repo>…</repo>` (plain `t()` rejects function values at typecheck) — evidence: `client/src/lib/format-usd.ts:6`, `client/src/app/repos/[repoId]/tour/_components/OnboardingTourView/_components/TourHeader/TourHeader.tsx:35`
 
 ## Measured facts
 
