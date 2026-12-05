@@ -97,6 +97,18 @@ No LLM call in any of them; documents are read from git (default-branch tip), ne
 | `GET\|PUT /agents/:id/context-docs` | ordered attached paths (`{paths}`, ≤ 50, de-duplicated, safe `.md` paths → else 422) + `inherited` docs from enabled skills |
 | `GET\|PUT /skills/:id/context-docs` | ordered attached paths |
 
+### Onboarding Generator routes
+
+Facts come deterministically from `container.repoIntel.getOnboardingFacts`
+(stack, scripts, ranked files, directory edges); the reading path is
+`pagerank × (1 + hotness)`, top 10. At most one structured LLM call per
+generation (`maxRetries: 0`, 60 s), feature model `onboarding`.
+
+| Route | Purpose |
+|-------|---------|
+| `GET /repos/:repoId/onboarding` | stored tour (`is_stale` derived from the index sha) + index info; never calls the LLM |
+| `POST /repos/:repoId/onboarding/generate` | build and store the tour; coalesced per workspace+repo; skeleton with `status` + `reason` when the index is degraded, there is no clone or the LLM call fails; logs `onboarding.generate … llm_calls=0\|1 … cost_usd=` |
+
 ## Environment
 
 `server/.env` (copied from `.env.example`):

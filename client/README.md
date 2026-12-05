@@ -25,6 +25,8 @@ Routes (`src/app/**/page.tsx`) and the API surface each leans on (via
 flowchart TD
   ROOT["/"] -->|"useRepos → GET /repos"| PULLS["/repos/:repoId/pulls<br/>PR list"]
   ONB["/onboarding<br/>add repo"] -->|"POST /repos"| API[("Fastify API")]
+  TOUR["/repos/:repoId/tour<br/>Onboarding Tour"] -->|"GET /repos/:id/onboarding · POST …/generate"| API
+  CTX["/repos/:repoId/context<br/>Project Context (view-only)"] -->|"GET /repos/:id/context-docs(/content)"| API
   PULLS --> PR["/pulls/:number<br/>review detail<br/>(overview · diff · findings)"]
 
   AGENTS["/agents"] --> AGENT["/agents/:id<br/>editor (config)"]
