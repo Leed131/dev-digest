@@ -107,6 +107,7 @@ export class OpenAIProvider implements LLMProvider {
           }),
           req.timeoutMs ?? DEFAULT_TIMEOUT,
         ),
+        req.transportRetries === undefined ? {} : { retries: req.transportRetries },
       );
       lastRaw = res.choices?.[0]?.message?.content ?? '';
       tokensIn += res.usage?.prompt_tokens ?? 0;

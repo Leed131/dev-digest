@@ -62,6 +62,11 @@ export interface StructuredRequest<T> {
   timeoutMs?: number;
   maxRetries?: number;
   /**
+   * Transport-level retries (429/5xx/network) wrapped around each HTTP attempt.
+   * Default: the adapter's own policy. 0 = exactly one HTTP request per attempt.
+   */
+  transportRetries?: number;
+  /**
    * OpenRouter session id — groups related generations (e.g. all map-reduce
    * chunks of one review) into a session in the OpenRouter dashboard. Sent as
    * the `session_id` body field; ignored by providers that don't support it.

@@ -28,6 +28,8 @@ import { ReviewRepository } from '../modules/reviews/repository.js';
 import { PullsService } from '../modules/pulls/service.js';
 import { IntentService } from '../modules/intent/service.js';
 import { ProjectContextService } from '../modules/project-context/service.js';
+import { BlastService } from '../modules/blast/service.js';
+import { SmartDiffService } from '../modules/smart-diff/service.js';
 import type { RepoIntel } from '../modules/repo-intel/types.js';
 import { RepoIntelService } from '../modules/repo-intel/service.js';
 import { type DepGraph, DepCruiseGraph } from '../adapters/depgraph/index.js';
@@ -81,6 +83,8 @@ export class Container {
   private _pulls?: PullsService;
   private _intent?: IntentService;
   private _projectContext?: ProjectContextService;
+  private _blast?: BlastService;
+  private _smartDiff?: SmartDiffService;
   private _repoIntel?: RepoIntel;
   private _depgraph?: DepGraph;
   private _tokenizer?: Tokenizer;
@@ -129,6 +133,16 @@ export class Container {
   /** Project-context use cases for OTHER modules (the review executor resolves attached documents). */
   get projectContext(): ProjectContextService {
     return (this._projectContext ??= new ProjectContextService(this));
+  }
+
+  /** Blast-radius use case for OTHER modules (the PR brief reads it; no LLM call). */
+  get blast(): BlastService {
+    return (this._blast ??= new BlastService(this));
+  }
+
+  /** Smart-diff use case for OTHER modules (the PR brief reads per-file role + stats). */
+  get smartDiff(): SmartDiffService {
+    return (this._smartDiff ??= new SmartDiffService(this));
   }
 
   get codeIndex(): CodeIndex {

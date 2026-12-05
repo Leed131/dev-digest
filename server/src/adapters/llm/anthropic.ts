@@ -116,6 +116,7 @@ export class AnthropicProvider implements LLMProvider {
           }),
           req.timeoutMs ?? DEFAULT_TIMEOUT,
         ),
+        req.transportRetries === undefined ? {} : { retries: req.transportRetries },
       );
       tokensIn += res.usage.input_tokens;
       tokensOut += res.usage.output_tokens;
