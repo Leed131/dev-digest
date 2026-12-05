@@ -199,6 +199,13 @@ d('Onboarding tour (Testcontainers pg)', () => {
   it('AC-26: two parallel POSTs share one LLM call', async () => {
     facts = baseFacts();
     const a = await app();
+    // Keep the first generation in flight long enough for the second request
+    // to arrive (the mock LLM otherwise resolves within the same tick).
+    const original = llm.completeStructured.bind(llm);
+    llm.completeStructured = (async (req: Parameters<typeof original>[0]) => {
+      await new Promise((r) => setTimeout(r, 300));
+      return original(req);
+    }) as typeof llm.completeStructured;
     const url = `/repos/${repoId}/onboarding/generate`;
     const [r1, r2] = await Promise.all([a.inject({ method: 'POST', url }), a.inject({ method: 'POST', url })]);
     expect(r1.statusCode).toBe(200);

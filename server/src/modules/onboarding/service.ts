@@ -72,11 +72,17 @@ export class OnboardingService {
 
   /** Generate (or regenerate) the tour; coalesced per repo (AC-26). */
   async generate(workspaceId: string, repoId: string): Promise<OnboardingTour> {
-    const repo = await this.requireRepo(workspaceId, repoId);
-    const running = this.inflight.get(repoId);
+    // Register the in-flight promise synchronously (before any await), keyed by
+    // workspace + repo, so a second request that arrives while the first is
+    // still resolving the repo row joins it instead of starting a second call.
+    const key = `${workspaceId}:${repoId}`;
+    const running = this.inflight.get(key);
     if (running) return running;
-    const run = this.run(workspaceId, repoId, repo.fullName).finally(() => this.inflight.delete(repoId));
-    this.inflight.set(repoId, run);
+    const run = (async () => {
+      const repo = await this.requireRepo(workspaceId, repoId);
+      return this.run(workspaceId, repoId, repo.fullName);
+    })().finally(() => this.inflight.delete(key));
+    this.inflight.set(key, run);
     return run;
   }
 
