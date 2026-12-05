@@ -1,6 +1,6 @@
 # Feature spec: Project Context Folder
 
-- **ID:** 2026-12-05-project-context-folder · **Status:** Clarified (amended: AC-28–AC-31) · **Date:** 2026-12-05
+- **ID:** 2026-12-05-project-context-folder · **Status:** Approved (user, 2026-12-05; amended: AC-28–AC-31) · **Date:** 2026-12-05
 - **Modules (expected):** server / client / reviewer-core (shared contracts vendored in server and client)
 
 ## Problem & goal (why)
