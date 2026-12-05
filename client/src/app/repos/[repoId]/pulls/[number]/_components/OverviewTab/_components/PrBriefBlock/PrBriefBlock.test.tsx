@@ -147,7 +147,7 @@ describe("PrBriefBlock", () => {
   });
 
   it("an unrecognised missing reason falls back to a generic label", () => {
-    briefState.data = { ...record, missing: [{ item: "blast", reason: "index_failed" }] };
+    briefState.data = { ...record, missing: [{ item: "blast", reason: "some_new_reason" }] };
     renderBlock();
     expect(screen.getByTestId("brief-missing")).toHaveTextContent("Blast radius — not available");
   });
