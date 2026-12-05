@@ -1,5 +1,6 @@
 import type {
   AgentContextDocs,
+  TraceSpecRead,
   ContextDoc,
   ContextDocContent,
   ContextDocList,
@@ -9,14 +10,45 @@ import type { Container } from '../../platform/container.js';
 import { NotFoundError, ValidationError } from '../../platform/errors.js';
 import { MAX_ATTACHED_DOCS, MAX_LISTED_DOCS } from './constants.js';
 import {
+  applyCaps,
   classifyDoc,
   docFolder,
   docName,
   estimateTokens,
   isSafeDocPath,
   matchesAnyGlob,
+  orderAndDedupe,
+  type PathSource,
+  type RawDoc,
 } from './helpers.js';
 import { ProjectContextRepository, type RepoRow } from './repository.js';
+
+/** A document handed to the reviewer (`specs` slot of reviewer-core). */
+export interface RunContextDoc {
+  path: string;
+  content: string;
+}
+
+export interface ResolveForRunInput {
+  repo: { owner: string; name: string };
+  /** PR base-branch name (`pull.base`); documents are read at its tip. */
+  baseBranch: string;
+  /** The agent's own attached paths (ordered). */
+  agentPaths: string[];
+  /** Enabled prompt skills in prompt order, each with its attached paths. */
+  skills: PathSource[];
+  /** Live Log sink. Only counts, paths and short reasons are written, never content. */
+  log: { info(msg: string, data?: unknown): void };
+}
+
+export interface ResolveForRunResult {
+  /** Documents to put in the prompt (status read / truncated), in order. */
+  docs: RunContextDoc[];
+  /** Paths dropped by the 12k-token run cap. */
+  omitted: string[];
+  /** One record per attached document, for `trace.specs_read`. */
+  trace: TraceSpecRead[];
+}
 
 /**
  * Project Context Folder use cases: list attachable documents straight from git
@@ -116,6 +148,73 @@ export class ProjectContextService {
     const ok = await this.repo.setSkillDocs(workspaceId, skillId, clean);
     if (!ok) throw new NotFoundError('Skill not found');
     return { paths: clean };
+  }
+
+  /**
+   * Read the attached documents of one run from the reviewed repo's base-branch
+   * tip (git object DB via the adapter, never the working tree), de-duplicated
+   * and capped at 4k tokens per document / 12k per run. Best-effort: a missing
+   * branch or file marks the document `unavailable` with a Live Log warning and
+   * never fails the run. No LLM call.
+   */
+  async resolveForRun(input: ResolveForRunInput): Promise<ResolveForRunResult> {
+    const ordered = orderAndDedupe(input.agentPaths, input.skills);
+    if (ordered.length === 0) return { docs: [], omitted: [], trace: [] };
+
+    const { git, tokenizer } = this.container;
+    let sha: string | null = null;
+    let branchReason = '';
+    try {
+      sha = await git.resolveBranch(input.repo, input.baseBranch);
+    } catch (e) {
+      branchReason = `base branch ${input.baseBranch} not found (${reasonOf(e)})`;
+    }
+
+    const warnings: string[] = [];
+    const raw: RawDoc[] = [];
+    for (const d of ordered) {
+      let content: string | null = null;
+      let reason = branchReason;
+      if (!isSafeDocPath(d.path)) reason = 'invalid path';
+      else if (sha) {
+        try {
+          const text = await git.readFileAt(input.repo, sha, d.path);
+          // Mock/empty reads mean "missing or empty": nothing useful to attach.
+          if (text.trim().length > 0) content = text;
+          else reason = 'file is missing or empty';
+        } catch (e) {
+          reason = reasonOf(e);
+        }
+      }
+      if (content === null) warnings.push(`Warning: project context ${d.path} unavailable (${reason})`);
+      raw.push({ ...d, content });
+    }
+
+    const capped = applyCaps(raw, (s) => tokenizer.count(s));
+    for (const d of capped) {
+      if (d.status === 'truncated') warnings.push(`Warning: project context ${d.path} truncated (token cap)`);
+      if (d.status === 'omitted') warnings.push(`Warning: project context ${d.path} omitted (token cap)`);
+    }
+
+    const attached = capped.filter((d) => d.status === 'read' || d.status === 'truncated');
+    const total = attached.reduce((n, d) => n + d.tokens, 0);
+    input.log.info(
+      `Project context: ${attached.length} doc(s), ${total.toLocaleString('en-US')} tokens attached`,
+      { project_context: { docs: attached.length, tokens: total } },
+    );
+    for (const w of warnings) input.log.info(w);
+
+    return {
+      docs: attached.map((d) => ({ path: d.path, content: d.content })),
+      omitted: capped.filter((d) => d.status === 'omitted').map((d) => d.path),
+      trace: capped.map((d) => ({
+        path: d.path,
+        tokens: d.tokens,
+        status: d.status,
+        source: d.source,
+        skill: d.skill,
+      })),
+    };
   }
 
   /** path → number of agents using it directly or through an enabled skill. */
