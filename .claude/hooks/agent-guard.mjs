@@ -12,6 +12,7 @@
  *   docs      write only documentation files; Bash: read-only git
  *   readonly  no writes; Bash: read-only git
  *   verify    no writes; Bash: read-only git + module typecheck/test/lint
+ *   spec      write only specs/<NNN-slug>/spec.md (root or module); no Bash
  *
  * Deny by default and FAIL CLOSED (unlike self-review-gate.mjs): malformed JSON,
  * an unknown profile, an unknown tool, a path outside the project root or a
@@ -93,7 +94,13 @@ const DOC_DENY = [
   '.env*',
   '**/.env*',
 ];
-const WRITE_PROFILES = { tests: { allow: TEST_PATHS, deny: [] }, docs: { allow: DOC_PATHS, deny: DOC_DENY } };
+// spec-creator: exactly one feature spec file per feature folder, nothing else.
+const SPEC_PATHS = ['specs/*/spec.md', '*/specs/*/spec.md'];
+const WRITE_PROFILES = {
+  tests: { allow: TEST_PATHS, deny: [] },
+  docs: { allow: DOC_PATHS, deny: DOC_DENY },
+  spec: { allow: SPEC_PATHS, deny: DOC_DENY },
+};
 
 /** Resolve to a root-relative POSIX path; follows symlinks of the deepest existing ancestor. */
 function normalizePath(raw) {
@@ -146,7 +153,7 @@ function checkBash(input) {
 }
 
 function main() {
-  if (!['tests', 'docs', 'readonly', 'verify'].includes(profile)) block('unknown or missing profile.');
+  if (!['tests', 'docs', 'readonly', 'verify', 'spec'].includes(profile)) block('unknown or missing profile.');
   let input;
   try {
     input = JSON.parse(readFileSync(0, 'utf8'));
