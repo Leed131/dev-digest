@@ -21,6 +21,7 @@
     "@fastify/cors": "^10.1.0",
     "@fastify/helmet": "^13.2.0",
     "@fastify/rate-limit": "^11.2.2",
+    "decimal.js": "^10.5.0",
     "@vscode/ripgrep": "^1.18.0",
     "dependency-cruiser": "^17.4.3",
     "dotenv": "^16.6.1",

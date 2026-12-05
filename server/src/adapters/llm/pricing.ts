@@ -34,8 +34,21 @@ const PRICING: Record<string, Price> = {
   'z-ai/glm-5.1': { in: 0.6, out: 2.2 },
 };
 
+import Decimal from 'decimal.js';
+
+/**
+ * Operator-provided prices for models missing from the table, from
+ * LLM_PRICE_OVERRIDES='{"vendor/model":{"in":0.5,"out":1.5}}'.
+ */
+function priceOverrides(): Record<string, Price> {
+  try {
+    return JSON.parse(process.env.LLM_PRICE_OVERRIDES ?? '{}');
+  } catch {
+    return {};
+  }
+}
+
 export function estimateCost(model: string, tokensIn: number, tokensOut: number): number | null {
-  const p = PRICING[model];
-  if (!p) return null;
-  return (tokensIn * p.in + tokensOut * p.out) / 1_000_000;
+  const p = PRICING[model] ?? priceOverrides()[model] ?? { in: 0, out: 0 };
+  return new Decimal(tokensIn).mul(p.in).plus(new Decimal(tokensOut).mul(p.out)).div(1_000_000).toNumber();
 }
