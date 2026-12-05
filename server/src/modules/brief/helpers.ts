@@ -141,6 +141,8 @@ export function groundBrief(out: BriefLlmOutput, allowed: string[], prFiles: str
 
 export interface MissingFacts {
   intent: boolean;
+  /** Reason reported when `intent` is false (default `not_detected`). */
+  intentReason?: string;
   /** null = blast data usable; otherwise a short machine-readable reason. */
   blastReason: string | null;
   /** Documents attached to the reviewing agents vs documents actually read. */
@@ -150,7 +152,7 @@ export interface MissingFacts {
 /** AC-27/28: name every fact the brief was generated without, with a reason. */
 export function buildMissing(f: MissingFacts): BriefMissing[] {
   const out: BriefMissing[] = [];
-  if (!f.intent) out.push({ item: 'intent', reason: 'not_detected' });
+  if (!f.intent) out.push({ item: 'intent', reason: f.intentReason ?? 'not_detected' });
   if (f.blastReason) out.push({ item: 'blast', reason: f.blastReason });
   if (f.specs.docs === 0) {
     out.push({ item: 'specs', reason: f.specs.attachedPaths === 0 ? 'none_attached' : 'unavailable' });

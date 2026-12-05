@@ -70,7 +70,7 @@ function build(opts: StubOpts = {}) {
     enabledAgentIds: async () => [],
   };
   const structured = () => calls;
-  return { svc, calls: structured, lines, stored, detect, getDetail, state, pull };
+  return { svc, container, calls: structured, lines, stored, detect, getDetail, state, pull };
 }
 
 describe('BriefService (no DB)', () => {
@@ -100,6 +100,15 @@ describe('BriefService (no DB)', () => {
     ]);
     expect(rec.blast).toBeNull();
     expect(stored).toHaveLength(1);
+  });
+
+  it('a failing stored-intent lookup is recorded as unavailable, not not_detected', async () => {
+    const { svc, container } = build();
+    (container.intent as { get: () => Promise<unknown> }).get = async () => {
+      throw new Error('db down');
+    };
+    const rec = await svc.generate('w', 'pr1');
+    expect(rec.missing).toContainEqual({ item: 'intent', reason: 'unavailable' });
   });
 
   it('AC-15: one ops line with metadata only; cost_usd=unknown when the price is unknown', async () => {

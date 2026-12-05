@@ -102,7 +102,15 @@ export class BriefService {
     }
 
     // Stored intent only; never `intent.detect` (AC-13).
-    const intentRec = await c.intent.get(workspaceId, prId).catch(() => null);
+    // No stored intent is `not_detected`; a lookup failure is `unavailable` (not hidden as "none").
+    let intentRec: Awaited<ReturnType<typeof c.intent.get>> | null = null;
+    let intentReason: string = 'not_detected';
+    try {
+      intentRec = await c.intent.get(workspaceId, prId);
+    } catch (err) {
+      intentReason = 'unavailable';
+      this.log.warn({ prId, err: err instanceof Error ? err.message : String(err) }, 'pr brief: stored intent unavailable');
+    }
     const intent: Intent | null = intentRec
       ? { intent: intentRec.summary, in_scope: intentRec.in_scope, out_of_scope: intentRec.out_of_scope }
       : null;
@@ -112,7 +120,7 @@ export class BriefService {
     const { blast, blastReason } = await this.loadBlast(workspaceId, prId);
 
     const { docs, attachedPaths } = await this.loadSpecs(workspaceId, prId, repoRow, pull.base);
-    const missing = buildMissing({ intent: intent !== null, blastReason, specs: { attachedPaths, docs: docs.length } });
+    const missing = buildMissing({ intent: intent !== null, intentReason, blastReason, specs: { attachedPaths, docs: docs.length } });
 
     const choice = await resolveFeatureModel(c, workspaceId, 'risk_brief');
     const system = await renderPrompt(BRIEF_PROMPT, {});
