@@ -24,6 +24,8 @@ interface OverviewTabProps {
   reviews: ReviewRecord[];
   /** Fired when a review is started from the brief (switches to Agent runs). */
   onRunStart?: () => void;
+  /** Opens a file (and line) in Files changed; wired by PrDetailView. */
+  onOpenFile?: (path: string, line?: number) => void;
 }
 
 export function OverviewTab({ prId, repoId, repoFullName, headSha, pr, reviews, onRunStart }: OverviewTabProps) {

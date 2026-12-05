@@ -3,7 +3,7 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@devdigest/ui";
-import { DiffViewer, type DiffCommentApi, type DiffFindingApi } from "@/components/diff-viewer";
+import { DiffViewer, type DiffCommentApi, type DiffFindingApi, type DiffFocus } from "@/components/diff-viewer";
 import { usePrComments, useCreatePrComment, useSmartDiff, useFindingAction } from "@/lib/hooks/reviews";
 import { notify } from "@/lib/toast";
 import type { PrFile, ReviewRecord } from "@devdigest/shared";
@@ -19,11 +19,13 @@ interface DiffTabProps {
   reviews?: ReviewRecord[];
   /** Inline commenting is offered only on open PRs (GitHub rejects otherwise). */
   canComment?: boolean;
+  /** Deep link: open this file and scroll to the line (unknown path = no-op). */
+  focus?: DiffFocus;
 }
 
 const NO_REVIEWS: ReviewRecord[] = [];
 
-export function DiffTab({ prId, files, reviews = NO_REVIEWS, canComment }: DiffTabProps) {
+export function DiffTab({ prId, files, reviews = NO_REVIEWS, canComment, focus }: DiffTabProps) {
   const t = useTranslations("prReview");
   const { data: comments } = usePrComments(prId);
   const { data: smart } = useSmartDiff(prId);
@@ -115,10 +117,11 @@ export function DiffTab({ prId, files, reviews = NO_REVIEWS, canComment }: DiffT
             showCounter={reviews.length > 0}
             commenting={commenting}
             findings={findingApi}
+            focus={focus}
           />
         ))
       ) : (
-        <DiffViewer files={files} commenting={commenting} findings={findingApi} />
+        <DiffViewer files={files} commenting={commenting} findings={findingApi} focus={focus} />
       )}
     </section>
   );

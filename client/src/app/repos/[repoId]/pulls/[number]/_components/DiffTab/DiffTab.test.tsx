@@ -300,3 +300,86 @@ describe("DiffTab smart diff", () => {
     expect(paths).toEqual(smartFiles.map((f) => f.path));
   });
 });
+
+// ---- Deep link focus (?file / ?line from the PR brief) ----
+describe("DiffTab focus", () => {
+  const scrollIntoView = vi.fn();
+  const target = { path: "src/engine.ts", line: 3, nonce: 1 };
+
+  function view(focus?: { path: string; line: number | null; nonce: number }, tabFiles = smartFiles) {
+    return (
+      <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
+        <DiffTab prId="pr-1" files={tabFiles} reviews={[]} canComment={false} focus={focus} />
+      </NextIntlClientProvider>
+    );
+  }
+
+  beforeEach(() => {
+    scrollIntoView.mockReset();
+    Element.prototype.scrollIntoView = scrollIntoView;
+  });
+
+  it("AC-9: opens a collapsed file and scrolls to the focused row (centered)", async () => {
+    smart.data = smartResponse;
+    render(view(target));
+    // the file has no findings, so it would stay collapsed without the focus
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+    const row = scrollIntoView.mock.contexts[0] as HTMLElement;
+    expect(row.getAttribute("data-new-line")).toBe("3");
+    expect(row.getAttribute("data-highlighted")).toBe("true");
+  });
+
+  it("AC-9: opens a collapsed boilerplate group and the file inside it", async () => {
+    smart.data = smartResponse;
+    render(view({ path: "pnpm-lock.yaml", line: 2, nonce: 1 }));
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+    expect(screen.getByText("pnpm-lock.yaml")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Boilerplate/ })).toHaveAttribute("aria-expanded", "true");
+    expect((scrollIntoView.mock.contexts[0] as HTMLElement).getAttribute("data-new-line")).toBe("2");
+  });
+
+  it("AC-11: a line outside the patch scrolls to the nearest line", async () => {
+    smart.data = smartResponse;
+    render(view({ path: "src/engine.ts", line: 15, nonce: 1 }));
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+    expect((scrollIntoView.mock.contexts[0] as HTMLElement).getAttribute("data-new-line")).toBe("3");
+  });
+
+  it("AC-11: no line scrolls to the top of the opened file", async () => {
+    smart.data = smartResponse;
+    render(view({ path: "src/engine.ts", line: null, nonce: 1 }));
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+    expect((scrollIntoView.mock.contexts[0] as HTMLElement).getAttribute("data-file-path")).toBe("src/engine.ts");
+  });
+
+  it("AC-9: the focus survives Smart Diff data arriving after it was set", async () => {
+    smart.data = undefined; // flat DiffViewer first
+    const { rerender } = render(view(target));
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    smart.data = smartResponse; // FileCards remount inside the role groups
+    rerender(view(target));
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId("group-core")).toBeInTheDocument();
+    expect(screen.getByText("const c = 3;")).toBeInTheDocument();
+  });
+
+  it("AC-9: a second request with a fresh nonce scrolls again and reopens a closed file", async () => {
+    smart.data = smartResponse;
+    const { rerender } = render(view(target));
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByText("src/engine.ts")); // collapse it
+    expect(screen.queryByText("const c = 3;")).not.toBeInTheDocument();
+    rerender(view({ ...target, nonce: 2 }));
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
+    expect(screen.getByText("const c = 3;")).toBeInTheDocument();
+  });
+
+  it("AC-11: a path that is not in the PR files does not throw or scroll", () => {
+    smart.data = smartResponse;
+    expect(() => render(view({ path: "src/ghost.ts", line: 1, nonce: 1 }))).not.toThrow();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(screen.getByTestId("group-core")).toBeInTheDocument();
+  });
+});

@@ -8,7 +8,7 @@ import { Icon } from "@devdigest/ui";
 import type { FindingRecord } from "@devdigest/shared";
 import type { PrFile } from "@/lib/types";
 import { AUTO_EXPAND_MAX_LINES } from "../constants";
-import { parsePatch, type Line } from "../helpers";
+import { parsePatch, resolveFocusLine, type DiffFocus, type Line } from "../helpers";
 import {
   buildThreads,
   keysForLine,
@@ -47,16 +47,29 @@ export function FileCard({
   file,
   commenting,
   findings,
+  focus,
 }: {
   file: PrFile;
   commenting?: DiffCommentApi;
   findings?: DiffFindingApi;
+  focus?: DiffFocus;
 }) {
   const t = useTranslations("shell");
   // null = not toggled yet: follow the auto rule, which can change once the
   // findings load; a click pins the choice.
-  const [manualOpen, setManualOpen] = React.useState<boolean | null>(null);
+  const isFocusTarget = !!focus && focus.path === file.path;
+  const focusNonce = focus?.nonce;
+  const focusLine = focus?.line ?? null;
+  const [manualOpen, setManualOpen] = React.useState<boolean | null>(isFocusTarget ? true : null);
   const lines = React.useMemo(() => parsePatch(file.patch), [file.patch]);
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  const consumedNonce = React.useRef<number | null>(null);
+  const [highlightLine, setHighlightLine] = React.useState<number | null>(null);
+
+  // A new focus request forces this file open (it may be collapsed or pinned shut).
+  React.useEffect(() => {
+    if (isFocusTarget) setManualOpen(true);
+  }, [isFocusTarget, focusNonce]);
 
   // Group this file's comments into threads, then split into ones we can anchor
   // to a rendered line vs. "outdated" (GitHub dropped the line / it's not here).
@@ -87,12 +100,39 @@ export function FileCard({
   const open = manualOpen ?? autoOpen;
   const showFindings = !!findings && findings.show;
 
+  // Scroll once per focus request, after the lines are in the DOM. Scrolling
+  // happens in requestAnimationFrame: child effects run before parent effects.
+  // A remount (flat list -> Smart Diff groups) starts with a fresh ref, so the
+  // card of the final layout consumes the request.
+  React.useEffect(() => {
+    if (!isFocusTarget || focusNonce == null || !open || consumedNonce.current === focusNonce) return;
+    const target = resolveFocusLine(lines, focusLine);
+    const raf = requestAnimationFrame(() => {
+      consumedNonce.current = focusNonce;
+      const row =
+        target != null ? rootRef.current?.querySelector(`[data-new-line="${target}"]`) : null;
+      if (row) {
+        row.scrollIntoView({ behavior: "smooth", block: "center" });
+        setHighlightLine(target);
+      } else {
+        rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isFocusTarget, focusNonce, focusLine, open, lines]);
+
+  React.useEffect(() => {
+    if (highlightLine == null) return;
+    const id = setTimeout(() => setHighlightLine(null), 2000);
+    return () => clearTimeout(id);
+  }, [highlightLine]);
+
   const commentCount = commenting
     ? commenting.comments.filter((c) => c.path === file.path).length
     : 0;
 
   return (
-    <div style={s.fileCard}>
+    <div style={s.fileCard} ref={rootRef} data-file-path={file.path}>
       <div onClick={() => setManualOpen(!open)} style={s.fileHeader}>
         <Icon.ChevronRight size={13} style={chevronFor(open)} />
         <Icon.FileText size={14} style={s.fileIcon} />
@@ -136,6 +176,7 @@ export function FileCard({
                 findings={showFindings ? findings : undefined}
                 lineFindings={showFindings ? findingsForLine(ln, matchedFindings) : NO_FINDINGS}
                 allFindings={showFindings ? fileFindings : NO_FINDINGS}
+                highlighted={highlightLine != null && ln.kind !== "del" && ln.newNo === highlightLine}
               />
             ))
           )}
