@@ -45,9 +45,9 @@ delimiter-wrapped (`assemblePrompt` in `prompt.ts`):
 ## PR description        (untrusted, author-controlled, truncated to 4000 chars)
 ## PR intent (derived)   (untrusted-derived: summary, in/out of scope, confidence, missing context; only when the intent layer produced one)
 ## Skills / rules        (linked skill bodies)
+## Project context       (attached repo documents: one trusted header line, then one untrusted block per document labelled `project-context:<path>`)
 ## Relevant memory       (curated memory items)
 ## Repo skeleton         (untrusted, repo-derived)
-## Project context       (untrusted spec chunks)
 ## Callers of changed symbols  (untrusted, repo-derived)
 ## Diff to review        (untrusted)
 ```
