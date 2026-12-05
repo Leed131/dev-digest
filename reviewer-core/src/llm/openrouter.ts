@@ -84,7 +84,13 @@ export class OpenRouterProvider implements LLMProvider {
           ...(this.id === 'openrouter' ? { usage: { include: true } } : {}),
         },
         // Per-request override of the SDK's own transport retries (429/5xx/network).
-        req.transportRetries === undefined ? undefined : { maxRetries: req.transportRetries },
+        // An expired per-request timeout aborts the call (the client-level timeout still applies otherwise).
+        req.transportRetries === undefined && req.timeoutMs === undefined
+          ? undefined
+          : {
+              ...(req.transportRetries === undefined ? {} : { maxRetries: req.transportRetries }),
+              ...(req.timeoutMs === undefined ? {} : { signal: AbortSignal.timeout(req.timeoutMs) }),
+            },
       );
 
       // OpenRouter can return HTTP 200 with no `choices` (an upstream provider
