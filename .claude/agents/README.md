@@ -41,7 +41,8 @@ flowchart LR
   M[(devdigest-mcp<br/>read-only)] -. system state .-> SC
   SC -- spec.md<br/>EARS AC-IDs --> U{user approves}
   U --> IP[implementation-planner]
-  IP -- plan.md<br/>tasks → AC --> RP[/run-plan/]
+  IP -- plan.md<br/>tasks → AC --> XR[cross-model plan review<br/>other model, read-only]
+  XR --> RP[/run-plan/]
   RP --> I[implementer<br/>1 commit per task]
   I -. --tests .-> T[test-writer<br/>tests from AC]
   I -- diff --> A[architecture-reviewer]

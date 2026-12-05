@@ -45,6 +45,11 @@ The pipeline before it is `spec-creator → spec.md` (what/why) and
 - First runs: at most 2 subagents in parallel; e2e flows only for the ACs that
   need a browser, once at the end. Never skip all checks — typecheck and unit
   tests always run, otherwise the pipeline itself cannot be judged.
+- Before the first test step, check `docker info` (start the daemon if it is
+  down): server `.it` suites skip silently without it, and a skip is not a
+  pass (retro 2026-12-05, onboarding).
+- Parallel implementers share one working tree: each stages only its own
+  paths (`git add <paths>`), never `git add -A`.
 - Limits depend on the plan and model: watch the usage dashboard, not a fixed
   number.
 
