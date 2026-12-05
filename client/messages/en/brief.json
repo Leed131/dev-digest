@@ -15,5 +15,63 @@
     "blame": "blame",
     "noHistory": "No history available for this line.",
     "noCommits": "No commits found for this line."
+  },
+  "title": "PR brief",
+  "generate": "Generate brief",
+  "generateHint": "Summarise the PR, its risk areas and what to read first. One model call, only when you ask.",
+  "generating": "Generating the brief…",
+  "regenerate": "Regenerate",
+  "refresh": "Regenerate the brief",
+  "retry": "Try again",
+  "stale": "The PR changed since this brief was generated.",
+  "cost": {
+    "title": "Cost of generating this brief",
+    "aria": "Brief generation cost {cost}",
+    "unknown": "Cost —"
+  },
+  "missing": {
+    "prefix": "Generated without",
+    "item": {
+      "intent": "Intent",
+      "blast": "Blast radius",
+      "specs": "Specs"
+    },
+    "reason": {
+      "not_detected": "not detected",
+      "none_attached": "none attached",
+      "unavailable": "not available",
+      "unknown": "not available",
+      "flag_off": "repo-intel is turned off",
+      "index_failed": "code index failed",
+      "index_partial": "code index is partial",
+      "repo_too_large": "repository too large to index",
+      "no_data": "no index data"
+    }
+  },
+  "risks": {
+    "title": "Risk areas",
+    "none": "No notable risks flagged.",
+    "severity": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "expand": "Show explanation",
+    "collapse": "Hide explanation"
+  },
+  "focus": {
+    "title": "Review focus — read these first",
+    "open": "Open {file} line {line} in Files changed"
+  },
+  "notInDiff": {
+    "text": "File not in this PR's diff",
+    "github": "Open on GitHub"
+  },
+  "error": {
+    "no_changed_files": "This PR has no changed files, so there is nothing to summarise.",
+    "llm_timeout": "The model did not answer in time.",
+    "llm_invalid_output": "The model returned an unusable answer.",
+    "llm_error": "The model call failed.",
+    "unknown": "Could not generate the brief."
   }
 }

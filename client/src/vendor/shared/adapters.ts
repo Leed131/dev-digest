@@ -61,6 +61,11 @@ export interface StructuredRequest<T> {
   maxTokens?: number;
   timeoutMs?: number;
   maxRetries?: number;
+  /**
+   * Transport-level retries (429/5xx/network) wrapped around each HTTP attempt.
+   * Default: the adapter's own policy. 0 = exactly one HTTP request per attempt.
+   */
+  transportRetries?: number;
 }
 
 export interface StructuredResult<T> {

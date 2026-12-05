@@ -62,6 +62,11 @@ export interface StructuredRequest<T> {
   timeoutMs?: number;
   maxRetries?: number;
   /**
+   * Transport-level retries (429/5xx/network) wrapped around each HTTP attempt.
+   * Default: the adapter's own policy. 0 = exactly one HTTP request per attempt.
+   */
+  transportRetries?: number;
+  /**
    * OpenRouter session id — groups related generations (e.g. all map-reduce
    * chunks of one review) into a session in the OpenRouter dashboard. Sent as
    * the `session_id` body field; ignored by providers that don't support it.
@@ -140,6 +145,15 @@ export interface CommitFilesPayload {
   files: CommitFile[];
 }
 
+/** A pull request associated with a commit (GitHub "list PRs for a commit"). */
+export interface CommitPull {
+  number: number;
+  title: string;
+  author: string;
+  /** ISO timestamp; null when the PR was closed without merging or is still open. */
+  merged_at: string | null;
+}
+
 export interface GitHubClient {
   listPullRequests(repo: RepoRef): Promise<PrMeta[]>;
   getPullRequest(repo: RepoRef, n: number): Promise<PrDetail>;
@@ -164,6 +178,10 @@ export interface GitHubClient {
   getIssue(repo: RepoRef, n: number): Promise<IssueMeta>;
   /** GET /user — for "posting as @user". */
   currentLogin(): Promise<string>;
+  /** SHAs of the most recent commits (default branch) touching `path`, newest first. */
+  listCommitShasForPath(repo: RepoRef, path: string, perPage: number): Promise<string[]>;
+  /** Pull requests associated with a commit (merged or not). */
+  listPullsForCommit(repo: RepoRef, sha: string): Promise<CommitPull[]>;
 }
 
 // ---------- Git (simple-git, heavy) ----------

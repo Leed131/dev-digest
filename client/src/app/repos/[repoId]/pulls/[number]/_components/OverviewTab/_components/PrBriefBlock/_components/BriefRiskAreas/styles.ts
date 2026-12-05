@@ -1,0 +1,36 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  wrap: { borderTop: "1px solid var(--border)", paddingTop: 14, marginTop: 4, minWidth: 0 } satisfies CSSProperties,
+  list: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 } satisfies CSSProperties,
+  row: {
+    border: "1px solid var(--border)",
+    borderRadius: 8,
+    background: "var(--bg-surface)",
+    padding: "8px 10px",
+    display: "flex",
+    flexDirection: "column",
+    gap: 4,
+    minWidth: 0,
+  } satisfies CSSProperties,
+  head: {
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    width: "100%",
+    minWidth: 0,
+    padding: 0,
+    border: "none",
+    background: "none",
+    cursor: "pointer",
+    textAlign: "left",
+    color: "var(--text-primary)",
+    fontSize: 13,
+  } satisfies CSSProperties,
+  sev: { fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", flexShrink: 0 } satisfies CSSProperties,
+  title: { flex: 1, minWidth: 0, fontWeight: 600 } satisfies CSSProperties,
+  chevron: { color: "var(--text-muted)", transition: "transform .12s", flexShrink: 0 } satisfies CSSProperties,
+  refs: { display: "flex", flexDirection: "column", gap: 2, paddingLeft: 22, minWidth: 0 } satisfies CSSProperties,
+  explanation: { margin: "4px 0 0", paddingLeft: 22, fontSize: 12.5, lineHeight: 1.5, color: "var(--text-secondary)" } satisfies CSSProperties,
+  none: { fontSize: 13, color: "var(--text-muted)" } satisfies CSSProperties,
+} as const;

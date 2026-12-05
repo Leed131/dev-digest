@@ -1,4 +1,4 @@
-import type { ApiAgent, ApiConventionsState, ApiPull, ApiRepo, ApiReview, ApiRunSummary, FetchLike } from '../src/api-client.js';
+import type { ApiAgent, ApiBlastRadius, ApiConventionsState, ApiPull, ApiRepo, ApiReview, ApiRunSummary, FetchLike } from '../src/api-client.js';
 
 /** In-memory stand-in for the DevDigest Fastify API (only the routes the MCP server calls). */
 export interface FakeState {
@@ -8,6 +8,8 @@ export interface FakeState {
   runs: Record<string, ApiRunSummary[]>;
   reviews: Record<string, ApiReview[]>;
   conventions: Record<string, ApiConventionsState>;
+  /** Blast radius per PR id; a missing entry answers 404 like the real API. */
+  blast: Record<string, ApiBlastRadius>;
   /** Called on POST /pulls/:id/review; return the created run. */
   onReview?: (prId: string, agentId: string) => ApiRunSummary;
   calls: string[];
@@ -25,6 +27,7 @@ export function baseState(): FakeState {
     runs: { p3: [] },
     reviews: { p3: [] },
     conventions: { r1: { conventions: [], last_scan_at: null } },
+    blast: {},
     calls: [],
   };
 }
@@ -45,6 +48,10 @@ export function fakeFetch(state: FakeState): FetchLike {
     if (method === 'GET' && path === '/repos') return json(state.repos);
     if (method === 'GET' && (m = path.match(/^\/repos\/([^/]+)\/pulls$/))) return json(state.pulls[m[1]!] ?? []);
     if (method === 'GET' && (m = path.match(/^\/repos\/([^/]+)\/conventions$/))) return json(state.conventions[m[1]!]);
+    if (method === 'GET' && (m = path.match(/^\/pulls\/([^/]+)\/blast$/))) {
+      const blast = state.blast[m[1]!];
+      return blast ? json(blast) : json({ error: { code: 'not_found', message: 'Pull request not found' } }, 404);
+    }
     if (method === 'GET' && (m = path.match(/^\/pulls\/([^/]+)\/runs$/))) return json(state.runs[m[1]!] ?? []);
     if (method === 'GET' && (m = path.match(/^\/pulls\/([^/]+)\/reviews$/))) return json(state.reviews[m[1]!] ?? []);
     if (method === 'POST' && (m = path.match(/^\/pulls\/([^/]+)\/review$/))) {
