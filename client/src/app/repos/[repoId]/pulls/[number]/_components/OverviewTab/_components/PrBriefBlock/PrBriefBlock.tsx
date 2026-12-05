@@ -116,7 +116,7 @@ export function PrBriefBlock({
         <section style={s.cell}>
           <SectionLabel icon="Target">{tp("intent.title")}</SectionLabel>
           <div style={s.box}>
-            <div style={s.grow}>{intent}</div>
+            <div>{intent}</div>
             {brief && !generating && (
               <BriefRiskAreas
                 risks={brief.risks}

@@ -49,5 +49,4 @@ export const s = {
   cell: { minWidth: 0, display: "flex", flexDirection: "column" } satisfies CSSProperties,
   /** Equal-height boxes; the blast map grows instead of hiding endpoints in a scroll. */
   box: { flex: 1, minHeight: 360, borderRadius: 8, display: "flex", flexDirection: "column", gap: 4 } satisfies CSSProperties,
-  grow: { flex: 1, display: "flex", flexDirection: "column" } satisfies CSSProperties,
 } as const;
