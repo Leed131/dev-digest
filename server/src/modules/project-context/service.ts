@@ -24,6 +24,9 @@ import {
 import { ProjectContextRepository, type RepoRow } from './repository.js';
 
 /** A document handed to the reviewer (`specs` slot of reviewer-core). */
+/** Public type for other modules (they must not import `helpers.ts` directly). */
+export type { PathSource };
+
 export interface RunContextDoc {
   path: string;
   content: string;

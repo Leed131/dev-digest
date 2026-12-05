@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { ContextDocPaths } from '@devdigest/shared';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
-import { ProjectContextService } from './service.js';
 
 const ContentQuery = z.object({ path: z.string().min(1).max(300) });
 
@@ -17,7 +16,8 @@ const ContentQuery = z.object({ path: z.string().min(1).max(300) });
  */
 export default async function projectContextRoutes(appBase: FastifyInstance) {
   const app = appBase.withTypeProvider<ZodTypeProvider>();
-  const service = new ProjectContextService(app.container);
+  // Composition root: the container owns the single service instance.
+  const service = app.container.projectContext;
 
   app.get('/repos/:id/context-docs', { schema: { params: IdParams } }, async (req) => {
     const { workspaceId } = await getContext(app.container, req);

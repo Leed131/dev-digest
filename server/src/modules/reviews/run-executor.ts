@@ -10,7 +10,7 @@ import { REVIEW_STRATEGY } from './constants.js';
 import { formatSkillBlock, formatUsd, prMeta, taskLine } from './helpers.js';
 import { loadDiff } from '../_shared/diff-loader.js';
 import type { IntentForReview } from '../intent/types.js';
-import type { PathSource } from '../project-context/helpers.js';
+import type { PathSource } from '../project-context/service.js';
 
 /** Thrown by a run when the user cancels it mid-flight (between map files). */
 export class RunCancelledError extends Error {
