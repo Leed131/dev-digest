@@ -3,6 +3,8 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { RepoInput } from '@devdigest/shared';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
+import { eq, sql } from 'drizzle-orm';
+import { pullRequests } from '../../db/schema.js';
 import { RepoService } from './service.js';
 
 /**
@@ -33,6 +35,19 @@ export default async function reposRoutes(appBase: FastifyInstance) {
   app.get('/repos', async (req) => {
     const { workspaceId } = await getContext(app.container, req);
     return service.list(workspaceId);
+  });
+
+  // Quick PR stats for the repo header.
+  app.get('/repos/:id/stats', { schema: { params: IdParams } }, async (req) => {
+    const rows = await app.container.db
+      .select({
+        total: sql<number>`count(*)::int`,
+        additions: sql<number>`coalesce(sum(${pullRequests.additions}), 0)::int`,
+        deletions: sql<number>`coalesce(sum(${pullRequests.deletions}), 0)::int`,
+      })
+      .from(pullRequests)
+      .where(eq(pullRequests.repoId, req.params.id));
+    return rows[0];
   });
 
   app.post('/repos/:id/refresh', { schema: { params: IdParams } }, async (req) => {
