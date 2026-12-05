@@ -7,6 +7,16 @@ import { TraceIntent } from './intent.js';
  * during the run; the full log is written once on completion.
  */
 
+/** One project-context document considered for a run (paths and sizes only, never text). */
+export const TraceSpecRead = z.object({
+  path: z.string(),
+  tokens: z.number().int().nonnegative(),
+  status: z.enum(['read', 'truncated', 'unavailable', 'omitted']),
+  source: z.enum(['agent', 'skill']),
+  skill: z.string().nullish(),
+});
+export type TraceSpecRead = z.infer<typeof TraceSpecRead>;
+
 export const RunEventKind = z.enum(['info', 'tool', 'result', 'error']);
 export type RunEventKind = z.infer<typeof RunEventKind>;
 
@@ -99,7 +109,7 @@ export const RunTrace = z.object({
   tool_calls: z.array(ToolCall),
   raw_output: z.string(),
   memory_pulled: z.array(MemoryPulled),
-  specs_read: z.array(z.string()),
+  specs_read: z.array(TraceSpecRead),
   log: z.array(RunLogLine),
   /** Intent classifier section (separate model call); absent on older traces. */
   intent: TraceIntent.nullish(),
