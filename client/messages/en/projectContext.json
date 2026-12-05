@@ -11,6 +11,7 @@
     "agent": "Order matters — earlier docs appear earlier in the assembled ## Project context block. Toggle to attach.",
     "skill": "Any agent using this skill inherits these documents."
   },
+  "repository": "Repository",
   "filterPlaceholder": "Filter documents…",
   "saving": "Saving…",
   "noRepo": "Select a repository to list its project documents.",

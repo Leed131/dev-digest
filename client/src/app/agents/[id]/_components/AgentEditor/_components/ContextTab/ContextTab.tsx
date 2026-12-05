@@ -5,16 +5,14 @@
 "use client";
 
 import React from "react";
-import { useTranslations } from "next-intl";
-import { EmptyState, SelectInput, Skeleton } from "@devdigest/ui";
+import { Skeleton } from "@devdigest/ui";
 import type { Agent } from "@devdigest/shared";
-import { ProjectContextList } from "@/components/project-context";
+import { ContextRepoPicker, ProjectContextList } from "@/components/project-context";
 import { useAgentContextDocs, useSetAgentContextDocs } from "@/lib/hooks/project-context";
 import { useActiveRepo } from "@/lib/repo-context";
 import { s } from "./styles";
 
 export function ContextTab({ agent }: { agent: Agent }) {
-  const t = useTranslations("agents");
   const { repos, activeRepo } = useActiveRepo();
   const { data, isLoading } = useAgentContextDocs(agent.id);
   const save = useSetAgentContextDocs(agent.id);
@@ -39,21 +37,10 @@ export function ContextTab({ agent }: { agent: Agent }) {
   };
 
   if (isLoading) return <Skeleton height={200} />;
-  if (repos.length === 0) return <EmptyState icon="FileText" title={t("context.noRepos")} />;
 
   return (
     <div style={s.wrap}>
-      <div style={s.picker}>
-        <span style={s.pickerLabel}>{t("context.repository")}</span>
-        <div style={s.pickerSelect}>
-          <SelectInput
-            value={repoId ?? ""}
-            onChange={setPicked}
-            options={repos.map((r) => ({ value: r.id, label: r.full_name }))}
-            mono={false}
-          />
-        </div>
-      </div>
+      {repos.length > 0 && <ContextRepoPicker repos={repos} value={repoId} onChange={setPicked} />}
       <ProjectContextList
         repoId={repoId}
         paths={paths}
