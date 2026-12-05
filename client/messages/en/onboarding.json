@@ -82,7 +82,7 @@
     "step": "Step {n}",
     "diagram": {
       "label": "Architecture diagram",
-      "edge": "{from} to {to}"
+      "edge": "{from} → {to}"
     },
     "sections": {
       "architecture": "Architecture overview",
@@ -109,6 +109,7 @@
         "no_clone": "no local clone is available",
         "llm_failed": "the AI call failed or returned invalid output"
       }
-    }
+    },
+    "noticesLabel": "Tour notices"
   }
 }

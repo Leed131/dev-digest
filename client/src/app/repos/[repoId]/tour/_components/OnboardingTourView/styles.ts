@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 
 /** Co-located styles for OnboardingTourView. */
 export const s = {
+  page: { display: "flex", gap: 32, padding: "32px 32px 48px", maxWidth: 1240, margin: "0 auto" } satisfies CSSProperties,
+  content: { flex: 1, minWidth: 0 } satisfies CSSProperties,
   center: { display: "grid", placeItems: "center", minHeight: "60vh", padding: 24 } satisfies CSSProperties,
   status: {
     display: "flex",

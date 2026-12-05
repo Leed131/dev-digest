@@ -10,21 +10,36 @@ import { AppShell } from "@/components/app-shell";
 import { RepoNotFound } from "@/components/repo-not-found";
 import { useGenerateOnboarding, useOnboarding } from "@/lib/hooks/onboarding";
 import { useResyncRepoIntel } from "@/lib/hooks/repo-intel";
-import { useActiveRepo, useRepoNotFound } from "@/lib/repo-context";
-import { isNotFoundError, repoShortName } from "./helpers";
+import { useRepoNotFound } from "@/lib/repo-context";
+import { isNotFoundError, visibleSections } from "./helpers";
+import { OnThisPage } from "./_components/OnThisPage";
+import { TourHeader } from "./_components/TourHeader";
+import { TourNotices } from "./_components/TourNotices";
+import { TourSections } from "./_components/TourSections";
 import { s } from "./styles";
 
 export function OnboardingTourView({ repoId, shared = false }: { repoId: string; shared?: boolean }) {
   const t = useTranslations("onboarding.tour");
-  const { repos } = useActiveRepo();
-  const repoNotFound = useRepoNotFound(repoId);
+    const repoNotFound = useRepoNotFound(repoId);
   const { data, isLoading, isError, error, refetch } = useOnboarding(repoId);
   const generate = useGenerateOnboarding(repoId);
   const resync = useResyncRepoIntel(repoId);
 
   const crumb = [{ label: t("crumb") }];
-  const repo = repos.find((r) => r.id === repoId);
+  const [linkCopied, setLinkCopied] = React.useState(false);
   const onGenerate = () => generate.mutate();
+  const onShare = () => {
+    const url = new URL(window.location.href);
+    url.search = "?view=shared";
+    url.hash = "";
+    void navigator.clipboard?.writeText(url.toString()).then(
+      () => {
+        setLinkCopied(true);
+        window.setTimeout(() => setLinkCopied(false), 2000);
+      },
+      () => undefined,
+    );
+  };
 
   let main: React.ReactNode;
   if (repoNotFound) {
@@ -80,11 +95,29 @@ export function OnboardingTourView({ repoId, shared = false }: { repoId: string;
       </>
     );
   } else {
-    main = (
-      <h1>{t.rich("heading", {
-          name: repoShortName(data.tour.repo_full_name || repo?.full_name || ""),
-          repo: (c) => <span>{c}</span>,
-        })}</h1>
+    const tour = data.tour;
+    return (
+      <AppShell crumb={crumb}>
+        <div style={s.page}>
+          <OnThisPage items={visibleSections(tour).map((sec) => ({ anchor: sec.anchor, title: t(sec.titleKey) }))} />
+          <main style={s.content}>
+            <TourHeader
+              tour={tour}
+              shared={shared}
+              regenerating={generate.isPending}
+              linkCopied={linkCopied}
+              onRegenerate={onGenerate}
+              onShare={onShare}
+            />
+            <TourNotices
+              tour={tour}
+              regenerating={generate.isPending}
+              error={generate.isError ? generate.error.message : null}
+            />
+            <TourSections tour={tour} />
+          </main>
+        </div>
+      </AppShell>
     );
   }
 
