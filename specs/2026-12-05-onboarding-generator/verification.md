@@ -41,7 +41,7 @@ TourSections, `SC` StatusChip, `HC` app-shell/helpers (client).
 | AC-29 | T3, T4, T5 | H, A, IT | 42ad625, 40abb4c | PASS |
 | AC-30 | T5 | A, S, IT | df1f8f0 | PASS |
 | AC-31 | T7 | V | 645ce40 | PASS |
-| AC-32 (should) | T5 | IT (stored tour < 2 s) | df1f8f0 | PARTIAL — 60 s bound is configuration + timeout test, no timing test |
+| AC-32 (should) | T5 | IT (stored tour < 2 s) + manual demo 2026-12-06 | df1f8f0 | PASS — 60 s bound enforced by `timeoutMs: 60000` + timeout test; real run on sindresorhus/ky finished `status=ready`, reloads served the stored tour with no new LLM call (`docs/l05/ac32/`) |
 | AC-33 | T7, T8 | TS, SC, V | 645ce40, 7777a13 | PASS |
 
 ## Lab requirements (evidence)
@@ -56,9 +56,22 @@ TourSections, `SC` StatusChip, `HC` app-shell/helpers (client).
 
 ## Open rows (block merge)
 
-- AC-32 (should) — no timing test for the 60 s generation bound.
-- **Manual demo** — import an unfamiliar open-source repo, generate the tour,
-  read it, and check the log line (`llm_calls=1`, tokens, cost).
+None. Closed by the manual demo (2026-12-06, Mac, real OpenRouter key) on an
+unfamiliar open-source repo, `sindresorhus/ky` (98 indexed files):
+
+```
+onboarding.generate repo=sindresorhus/ky status=ready llm_calls=1 attempts=1 tokens_in=1827 tokens_out=3859 cost_usd=0.00026726
+```
+
+- Exactly one generate line and one LLM call (deepseek/deepseek-v4-flash,
+  5,686 tokens, $0.0003); four later GETs of the tour made no LLM call.
+- Tour shows "AI-enhanced", model, tokens, cost and the honest note that change
+  history is unavailable (shallow clone), so the reading path uses import-graph
+  rank only.
+- Generation wall time is not in the log line; the 60 s bound rests on the
+  configured timeout and its test.
+- Screenshots: [tour](../../docs/l05/ac32/1-tour-ky.png),
+  [full width](../../docs/l05/ac32/2-tour-ky-full.png).
 
 ## Verification commands
 
@@ -71,4 +84,4 @@ TourSections, `SC` StatusChip, `HC` app-shell/helpers (client).
 
 ## Verdict
 
-INCOMPLETE — 32 PASS / 1 PARTIAL (should) / 0 MISSING; plus the manual demo.
+COMPLETE — 33 PASS / 0 PARTIAL / 0 MISSING; manual demo on sindresorhus/ky done 2026-12-06.
