@@ -36,7 +36,14 @@
       "items": "{count, plural, one {# item} other {# items}}",
       "none": "none",
       "skillsLoaded": "Skills loaded",
-      "skillTokens": "{count} tok"
+      "skillTokens": "{count} tok",
+      "specTokens": "{count} tok",
+      "viaSkill": "via {skill}",
+      "specStatus": {
+        "truncated": "truncated",
+        "unavailable": "unavailable",
+        "omitted": "omitted (cap)"
+      }
     },
     "stat": {
       "duration": "DURATION",
@@ -49,7 +56,7 @@
       "skills": "Skills (dynamic)",
       "memory": "Memory (dynamic)",
       "repoMap": "Repo skeleton — repo-intel (dynamic)",
-      "specs": "Project context (dynamic)",
+      "specs": "Project context — attached specs (untrusted)",
       "callers": "Callers of changed symbols — repo-intel (dynamic)",
       "user": "User / diff (dynamic)",
       "copy": "Copy",

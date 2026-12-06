@@ -68,12 +68,14 @@ flowchart TB
     pulls["pulls<br/>/pulls/:id · /pulls/:id/comments"]
     polling["polling<br/>/repos/:id/poll"]
     smartDiff["smart-diff<br/>/pulls/:id/smart-diff"]
+    blast["blast<br/>/pulls/:id/blast"]
   end
   subgraph Review["Review & runs"]
     reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id/(events|trace)"]
   end
   subgraph Agents["Agents"]
     agents["agents<br/>/agents · /agents/:id"]
+    projectContext["project-context<br/>/repos/:id/context-docs(/content) · /agents/:id/context-docs · /skills/:id/context-docs"]
   end
   subgraph Intel["Repo intelligence"]
     repoIntel["repo-intel<br/>/repos/:id/index-state · /resync"]
@@ -84,6 +86,46 @@ flowchart TB
   end
   HEALTH["/health (liveness) · /health/ready (DB ping → 200/503)"]
 ```
+
+### Project Context Folder routes
+
+No LLM call in any of them; documents are read from git (default-branch tip), never stored.
+
+| Route | Purpose |
+|-------|---------|
+| `GET /repos/:id/context-docs` | attachable docs `{path, name, folder, type, tokens≈bytes/4, used_by}` (max 500); `available:false` + `reason` when the tree can't be read |
+| `GET /repos/:id/context-docs/content?path=` | preview `{path, type, tokens, content}`; 404 outside the glob set or tree |
+| `GET\|PUT /agents/:id/context-docs` | ordered attached paths (`{paths}`, ≤ 50, de-duplicated, safe `.md` paths → else 422) + `inherited` docs from enabled skills |
+| `GET\|PUT /skills/:id/context-docs` | ordered attached paths |
+
+### Onboarding Generator routes
+
+Facts come deterministically from `container.repoIntel.getOnboardingFacts`
+(stack, scripts, ranked files, directory edges); the reading path is
+`pagerank × (1 + hotness)`, top 10. At most one structured LLM call per
+generation (`maxRetries: 0`, 60 s), feature model `onboarding`.
+
+| Route | Purpose |
+|-------|---------|
+| `GET /repos/:repoId/onboarding` | stored tour (`is_stale` derived from the index sha) + index info; never calls the LLM |
+| `POST /repos/:repoId/onboarding/generate` | build and store the tour; coalesced per workspace+repo; skeleton with `status` + `reason` when the index is degraded, there is no clone or the LLM call fails; logs `onboarding.generate … llm_calls=0\|1 … cost_usd=` |
+
+### PR Brief routes
+
+Facts are gathered with no model call: the PR row, the stored intent (never
+detected here), `container.blast`, `container.smartDiff` file stats and the
+Project Context documents of the agents that reviewed the PR (else the enabled
+agents). The prompt holds paths, roles and +/- counts only, never hunk bodies,
+and is trimmed to ≤ 7,500 tiktoken tokens (budget 8,000: specs → callers →
+description/intent → file stats → symbols). Exactly one structured call
+(`maxRetries: 0`, `transportRetries: 0`, 60 s, `maxTokens` 1500), feature model
+`risk_brief`. Output is grounded: refs outside PR files ∪ blast map are dropped.
+Spec: `specs/2026-12-05-pr-brief/`.
+
+| Route | Purpose |
+|-------|---------|
+| `GET /pulls/:id/brief` | stored brief from `pr_brief.json` (`stale` when the PR head moved) or `null`; never calls the LLM |
+| `POST /pulls/:id/brief` | generate and store; coalesced per workspace+PR; 404 other workspace, 422 `no_changed_files`, 502 `llm_timeout\|llm_invalid_output\|llm_error` (previous brief kept); logs `pr_brief.generate … llm_calls=1 … cost_usd= input_tokens= dropped_refs=` |
 
 ## Environment
 
@@ -100,6 +142,7 @@ flowchart TB
 | `DEVDIGEST_CLONE_DIR` | `./clones` | imported-repo checkouts (git-ignored) |
 | `LOG_LEVEL` | `info` (`silent` in test) | pino level |
 | `DEVDIGEST_PROMPT_LOG` | `summary` | `prompt.assembled` log event per prompt build: `off` / `summary` (section names, sources, chars, token estimates, model, provider, correlation ids) / `verbose` (adds a redacted 200-char preview of system/skill sections; ignored when `NODE_ENV=production` or `API_HOST` is not loopback). pino only — never in the Live Log, SSE or run trace; never PR text, linked sources, specs, diff or keys |
+| `DEVDIGEST_CONTEXT_GLOBS` | `**/{specs,docs,insights}/**/*.md` | Project Context Folder: which repo `.md` files can be attached to agents/skills. `;`-separated globs (`**`, `*`, `?`, `{a,b}`); setting it replaces the default |
 | `NODE_ENV` | `development` | `test` → silent logs + global rate-limit disabled |
 
 Secrets (API keys, `GITHUB_TOKEN`) are **not** part of `AppConfig` — they go

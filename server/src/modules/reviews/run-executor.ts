@@ -10,6 +10,7 @@ import { REVIEW_STRATEGY } from './constants.js';
 import { formatSkillBlock, formatUsd, prMeta, taskLine } from './helpers.js';
 import { loadDiff } from '../_shared/diff-loader.js';
 import type { IntentForReview } from '../intent/types.js';
+import type { PathSource } from '../project-context/service.js';
 
 /** Thrown by a run when the user cancels it mid-flight (between map files). */
 export class RunCancelledError extends Error {
@@ -202,6 +203,22 @@ export class ReviewRunExecutor {
       // too. Each becomes one "### Skill: <name>" block.
       const skills = await this.loadSkills(agent.id, runLog);
 
+      // Project context: documents attached to the agent / its skills, read at
+      // the PR base-branch tip. Logged here, before the trace snapshots the log
+      // buffer. Best-effort (never fails the run); no LLM call.
+      const projectContext = await this.container.projectContext
+        .resolveForRun({
+          repo,
+          baseBranch: pull.base,
+          agentPaths: agent.contextDocs,
+          skills: skills.docSources,
+          log: runLog,
+        })
+        .catch((err: unknown) => {
+          runLog.info(`Warning: project context failed to load (${(err as Error).message})`);
+          return { docs: [], omitted: [], trace: [] };
+        });
+
       // ---- Engine: assemble → single-pass → grounding -----------------------
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
       // the CI runner). The service owns only I/O: repo-intel context resolution
@@ -221,6 +238,9 @@ export class ReviewRunExecutor {
         // T3 — repo skeleton, same omit-when-empty contract.
         ...(repoMap ? { repoMap } : {}),
         ...(skills.blocks.length > 0 ? { skills: skills.blocks } : {}),
+        // Only when something is attached: no docs → prompt identical to before.
+        ...(projectContext.docs.length > 0 ? { specs: projectContext.docs } : {}),
+        ...(projectContext.omitted.length > 0 ? { specsOmitted: projectContext.omitted } : {}),
         // PR author's description/body — untrusted; assemblePrompt wraps +
         // truncates it. Omitted when the PR has no body.
         ...(pull.body ? { prDescription: pull.body } : {}),
@@ -344,7 +364,7 @@ export class ReviewRunExecutor {
         ],
         raw_output: outcome.raw,
         memory_pulled: [],
-        specs_read: [],
+        specs_read: projectContext.trace,
         // Persisted log = the run's FULL event buffer (incl. shared pre-work:
         // diff load + intent), not just events recorded inside this method.
         log: runLog.logFor(runId),
@@ -390,12 +410,14 @@ export class ReviewRunExecutor {
   private async loadSkills(
     agentId: string,
     runLog: RunLogger,
-  ): Promise<{ blocks: string[]; trace: TraceSkill[] }> {
+  ): Promise<{ blocks: string[]; trace: TraceSkill[]; docSources: PathSource[] }> {
     try {
       const links = await this.agents.promptSkills(agentId);
       const blocks: string[] = [];
       const trace: TraceSkill[] = [];
+      const docSources: PathSource[] = [];
       for (const { skill } of links) {
+        docSources.push({ skill: { id: skill.id, name: skill.name }, paths: skill.contextDocs });
         const block = formatSkillBlock(skill.name, skill.body);
         blocks.push(block);
         trace.push({
@@ -412,10 +434,10 @@ export class ReviewRunExecutor {
           : 'No skills enabled for this agent',
         { skills: trace },
       );
-      return { blocks, trace };
+      return { blocks, trace, docSources };
     } catch (err) {
       runLog.info(`skills: failed to load — ${(err as Error).message}`);
-      return { blocks: [], trace: [] };
+      return { blocks: [], trace: [], docSources: [] };
     }
   }
 

@@ -6,7 +6,7 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@devdigest/ui";
 import type { RunTrace, FindingRecord } from "@devdigest/shared";
-import { PROMPT_COLORS } from "../../constants";
+import { PROMPT_COLORS, SPEC_STATUS_COLORS } from "../../constants";
 import { formatSeconds, formatTokens } from "../../helpers";
 import { s } from "../../styles";
 import { formatUsd } from "@/lib/format-usd";
@@ -22,6 +22,9 @@ export function TraceBody({ trace, findings }: { trace: RunTrace; findings: Find
   // Skills that reached the prompt (absent on traces written before L02).
   const skills = trace.config.skills ?? [];
   const skillTokens = skills.reduce((n, sk) => n + sk.tokens, 0);
+  // Documents that reached the prompt (unavailable / cap-omitted ones did not).
+  const specsInPrompt = trace.specs_read.filter((sp) => sp.status === "read" || sp.status === "truncated");
+  const specTokens = specsInPrompt.reduce((n, sp) => n + sp.tokens, 0);
   return (
     <>
       <TraceSection icon="Settings" title={t("trace.configuration")}>
@@ -57,9 +60,19 @@ export function TraceBody({ trace, findings }: { trace: RunTrace; findings: Find
               {trace.specs_read.length === 0 ? (
                 <span style={s.specsNone}>{t("trace.config.none")}</span>
               ) : (
-                trace.specs_read.map((sp, i) => (
-                  <span key={i} className="mono" style={s.spec}>
-                    {sp}
+                trace.specs_read.map((sp) => (
+                  <span key={sp.path} data-testid={`trace-spec-${sp.path}`} style={s.specItem}>
+                    <span className="mono" style={s.spec}>
+                      {sp.path} · {t("trace.config.specTokens", { count: sp.tokens })}
+                    </span>
+                    {sp.source === "skill" && sp.skill && (
+                      <span style={s.specVia}>{t("trace.config.viaSkill", { skill: sp.skill })}</span>
+                    )}
+                    {sp.status !== "read" && (
+                      <Badge color={SPEC_STATUS_COLORS[sp.status].color} bg={SPEC_STATUS_COLORS[sp.status].bg}>
+                        {t(`trace.config.specStatus.${sp.status}`)}
+                      </Badge>
+                    )}
                   </span>
                 ))
               )}
@@ -161,14 +174,19 @@ export function TraceBody({ trace, findings }: { trace: RunTrace; findings: Find
             tokens={skills.length > 0 ? skillTokens : undefined}
           />
         )}
+        {trace.prompt_assembly.specs != null && (
+          <PromptBlock
+            label={t("trace.prompt.specs")}
+            text={trace.prompt_assembly.specs}
+            color={PROMPT_COLORS.specs}
+            tokens={specsInPrompt.length > 0 ? specTokens : undefined}
+          />
+        )}
         {trace.prompt_assembly.memory != null && (
           <PromptBlock label={t("trace.prompt.memory")} text={trace.prompt_assembly.memory} color={PROMPT_COLORS.memory} />
         )}
         {trace.prompt_assembly.repo_map != null && (
           <PromptBlock label={t("trace.prompt.repoMap")} text={trace.prompt_assembly.repo_map} color={PROMPT_COLORS.repoMap} />
-        )}
-        {trace.prompt_assembly.specs != null && (
-          <PromptBlock label={t("trace.prompt.specs")} text={trace.prompt_assembly.specs} color={PROMPT_COLORS.specs} />
         )}
         {trace.prompt_assembly.callers != null && (
           <PromptBlock label={t("trace.prompt.callers")} text={trace.prompt_assembly.callers} color={PROMPT_COLORS.callers} />

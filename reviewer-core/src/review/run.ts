@@ -9,7 +9,7 @@ import type {
   UnifiedDiff,
 } from '@devdigest/shared';
 import { Review as ReviewSchema } from '@devdigest/shared';
-import { assemblePrompt } from '../prompt.js';
+import { assemblePrompt, type ProjectContextDoc } from '../prompt.js';
 import type { PromptSection } from '../prompt-sections.js';
 import { groundFindings, groundingSummary } from '../grounding.js';
 import { applyIntentScope } from './scope.js';
@@ -61,7 +61,9 @@ export interface ReviewInput {
   /** Curated memory items. */
   memory?: string[];
   /** Project-context spec chunks (untrusted; delimiter-wrapped downstream). */
-  specs?: string[];
+  specs?: ProjectContextDoc[];
+  /** Paths of attached documents dropped by the context cap (one marker line in the prompt). */
+  specsOmitted?: string[];
   /**
    * Optional callers-of-changed-symbols digest (T1.3). Untrusted; rendered
    * before the diff section. Empty/undefined → section omitted.
@@ -159,6 +161,7 @@ export async function reviewPullRequest(input: ReviewInput): Promise<ReviewOutco
     skills: input.skills,
     memory: input.memory,
     specs: input.specs,
+    specsOmitted: input.specsOmitted,
     callers: input.callers,
     repoMap: input.repoMap,
     prDescription: input.prDescription,

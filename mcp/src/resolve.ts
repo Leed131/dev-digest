@@ -42,6 +42,12 @@ export function fromApiError(err: unknown, apiBase: string): ToolFailure | undef
         'If the API runs on another port, set DEVDIGEST_API_URL for devdigest-mcp.',
     );
   }
+  if (err.status === 404) {
+    return new ToolFailure(
+      `DevDigest could not find it: ${err.message}`,
+      'Re-check repo/pr; the PR must be listed by `gh pr list`.',
+    );
+  }
   if (err.status === 429) {
     return new ToolFailure(
       `DevDigest rate-limited the request: ${err.message}`,

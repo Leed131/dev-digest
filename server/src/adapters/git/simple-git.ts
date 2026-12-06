@@ -9,6 +9,7 @@ import type {
   UnifiedDiff,
   BlameLine,
   GitCommit,
+  GitTreeEntry,
 } from '@devdigest/shared';
 import { parseUnifiedDiff } from './diff-parser.js';
 
@@ -292,6 +293,52 @@ export class SimpleGitClient implements GitClient {
     }
     return g.raw(['show', spec]);
   }
+
+  async resolveBranch(repo: RepoRef, branch: string): Promise<string> {
+    // The branch name comes from PR data: reject anything that could be read as an
+    // option or as rev-syntax before it reaches git.
+    if (!isSafeBranchName(branch)) throw new Error('resolveBranch: unsafe branch name');
+    const g = this.git(repo);
+    for (const ref of [`refs/remotes/origin/${branch}`, `refs/heads/${branch}`]) {
+      try {
+        const out = (await g.raw(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])).trim();
+        if (/^[0-9a-f]{40}$/i.test(out)) return out;
+      } catch {
+        // try the next candidate
+      }
+    }
+    throw new Error(`resolveBranch: branch not found in the clone: ${branch}`);
+  }
+
+  async listFilesAt(repo: RepoRef, ref: string): Promise<GitTreeEntry[]> {
+    if (!/^[0-9a-f]{40}$/i.test(ref)) throw new Error('listFilesAt: ref must be a full commit sha');
+    const raw = await this.git(repo).raw(['ls-tree', '-r', '-l', '-z', ref]);
+    return parseLsTree(raw);
+  }
+}
+
+/** Branch name safe to pass to rev-parse: no leading `-`, no rev-syntax, whitespace or `..`. */
+function isSafeBranchName(branch: string): boolean {
+  if (!branch || branch.length > 255 || branch.startsWith('-')) return false;
+  if (/[\s:^~\\?*[\0]/.test(branch) || branch.includes('..') || branch.includes('@{')) return false;
+  return !branch.endsWith('/') && !branch.endsWith('.lock');
+}
+
+/** Parse `ls-tree -r -l -z`: `<mode> <type> <sha> <size>\t<path>` records, NUL-separated. */
+function parseLsTree(raw: string): GitTreeEntry[] {
+  const out: GitTreeEntry[] = [];
+  for (const rec of raw.split('\0')) {
+    const tab = rec.indexOf('\t');
+    if (tab < 0) continue;
+    const m = rec.slice(0, tab).trim().split(/\s+/);
+    const [mode, type, , size] = m;
+    // blobs only; mode 120000 is a symlink (never followed)
+    if (type !== 'blob' || mode === '120000') continue;
+    const n = Number(size);
+    if (!Number.isFinite(n)) continue;
+    out.push({ path: rec.slice(tab + 1), size: n });
+  }
+  return out;
 }
 
 /** Repo-relative path: no absolute path, no `..` segment, no NUL/newline/colon. */

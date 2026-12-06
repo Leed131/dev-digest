@@ -34,9 +34,11 @@ import type {
   BlastCallerRow,
   BlastChangedSymbol,
   BlastResult,
+  DegradedReason,
   FileRankRow,
   IndexResult,
   IndexState,
+  OnboardingFacts,
   RefRow,
   RepoIntel,
   RepoMapResult,
@@ -55,6 +57,16 @@ import {
 } from './constants.js';
 import { runFullIndex, type IndexPayload } from './pipeline/full.js';
 import { runIncremental } from './pipeline/incremental.js';
+import {
+  MAX_MANIFEST_CHARS,
+  MAX_README_CHARS,
+  aggregateDirEdges,
+  dedupeCommands,
+  extractReadmeCommands,
+  parseManifests,
+  pickManifestPaths,
+  pickReadmePath,
+} from './onboarding-facts.js';
 
 /**
  * GLOBALS allowlist — common JS/TS builtins + runtime that appear as bare
@@ -260,12 +272,16 @@ export class RepoIntelService implements RepoIntel {
       if (persistent) return persistent;
     }
 
+    // Flag off → say so explicitly; otherwise the ripgrep path is "no index".
+    const fallbackReason: DegradedReason = this.container.config.repoIntelEnabled
+      ? 'no_data'
+      : 'flag_off';
     const empty: BlastResult = {
       changedSymbols: [],
       callers: [],
       impactedEndpoints: [],
       degraded: true,
-      reason: 'no_data',
+      reason: fallbackReason,
     };
 
     const repo = await this.repo.getRepoBasics(repoId);
@@ -334,7 +350,7 @@ export class RepoIntelService implements RepoIntel {
       callers: callerRows,
       impactedEndpoints: [...endpoints],
       degraded: true,
-      reason: 'no_data',
+      reason: fallbackReason,
     };
   }
 
@@ -370,7 +386,7 @@ export class RepoIntelService implements RepoIntel {
       nameSet.add(s.name);
     }
     if (nameSet.size === 0) {
-      return { changedSymbols, callers: [], impactedEndpoints: [], degraded: false };
+      return { changedSymbols, callers: [], impactedEndpoints: [], ...partialFlag(state.status) };
     }
 
     // Resolved cross-file callers.
@@ -421,7 +437,7 @@ export class RepoIntelService implements RepoIntel {
       callers: callers.slice(0, MAX_CALLERS_PER_SYMBOL),
       impactedEndpoints: [...endpoints],
       factsByFile,
-      degraded: false,
+      ...partialFlag(state.status),
     };
   }
 
@@ -735,7 +751,100 @@ export class RepoIntelService implements RepoIntel {
     }
     return paths;
   }
+
+  /**
+   * Deterministic facts for the onboarding tour. Never throws: every part
+   * degrades to empty (no index → no ranked rows; no clone → no tree, README,
+   * stack or scripts, `treeError: 'no_clone'`).
+   */
+  async getOnboardingFacts(repoId: string): Promise<OnboardingFacts> {
+    const index = await this.getIndexState(repoId).catch(
+      (): IndexState => ({
+        repoId,
+        status: 'degraded',
+        filesIndexed: 0,
+        filesSkipped: 0,
+        durationMs: 0,
+        reason: 'no_data',
+        lastIndexedSha: '',
+        indexerVersion: INDEXER_VERSION,
+        updatedAt: new Date(0),
+        degraded: true,
+        degradedReason: 'no_data',
+      }),
+    );
+    const facts: OnboardingFacts = {
+      index,
+      ranked: [],
+      dirEdges: [],
+      endpoints: [],
+      tree: null,
+      treeSha: null,
+      treeError: null,
+      readme: null,
+      stack: [],
+      scripts: [],
+    };
+
+    if (this.container.config.repoIntelEnabled) {
+      try {
+        facts.ranked = await this.repo.getRankedRows(repoId, ONBOARDING_RANKED_LIMIT);
+        facts.dirEdges = aggregateDirEdges(await this.repo.getEdges(repoId));
+        const rows = await this.repo.getFileFacts(
+          repoId,
+          facts.ranked.slice(0, ONBOARDING_ENDPOINT_FILES).map((r) => r.path),
+        );
+        facts.endpoints = rows
+          .filter((r) => r.endpoints.length > 0)
+          .map((r) => ({ path: r.filePath, endpoints: r.endpoints }))
+          .sort((a, b) => a.path.localeCompare(b.path));
+      } catch {
+        // Unreadable index tables → empty rank parts; the caller reports the index state.
+        facts.ranked = [];
+        facts.dirEdges = [];
+        facts.endpoints = [];
+      }
+    }
+
+    // Tree + manifests: default-branch tip → listFilesAt. Both reject without a clone.
+    try {
+      const basics = await this.repo.getRepoBasics(repoId);
+      if (!basics) throw new Error('repo not found');
+      const ref: RepoRef = { owner: basics.owner, name: basics.name };
+      const sha = await this.container.git.resolveBranch(ref, basics.defaultBranch);
+      const tree = await this.container.git.listFilesAt(ref, sha);
+      facts.tree = tree;
+      facts.treeSha = sha;
+      const paths = tree.map((e) => e.path);
+      const manifests: Array<{ path: string; text: string }> = [];
+      for (const path of pickManifestPaths(paths)) {
+        const text = await this.container.git.readFileAt(ref, sha, path).catch(() => '');
+        if (text) manifests.push({ path, text: text.slice(0, MAX_MANIFEST_CHARS) });
+      }
+      const readmePath = pickReadmePath(paths);
+      const readme = readmePath
+        ? await this.container.git.readFileAt(ref, sha, readmePath).catch(() => '')
+        : '';
+      facts.readme = readme ? readme.slice(0, MAX_README_CHARS) : null;
+      const parsed = parseManifests(manifests, paths);
+      facts.stack = parsed.stack;
+      facts.scripts = dedupeCommands([
+        ...parsed.scripts,
+        ...(facts.readme ? extractReadmeCommands(facts.readme, readmePath ?? 'README.md') : []),
+      ]);
+    } catch {
+      facts.tree = null;
+      facts.treeSha = null;
+      facts.treeError = 'no_clone';
+    }
+    return facts;
+  }
 }
+
+/** Ranked rows fetched for the onboarding facts (the service re-ranks + caps). */
+const ONBOARDING_RANKED_LIMIT = 500;
+/** Ranked files whose endpoints are attached to the onboarding facts. */
+const ONBOARDING_ENDPOINT_FILES = 100;
 
 /** How many top-ranked files seed `getCriticalPaths` dependency chains. */
 const CRITICAL_PATH_ROOTS = 5;
@@ -797,4 +906,12 @@ function enclosingSymbolName(
 async function readClone(clonePath: string, file: string): Promise<string | null> {
   // S6 — containment-checked: a committed symlink can't read outside the clone.
   return readContainedFile(clonePath, file);
+}
+
+/**
+ * A `partial` index still serves real data, but some files were skipped
+ * (budget / size / parse errors), so callers may be missing — surface it.
+ */
+function partialFlag(status: string): Pick<BlastResult, 'degraded' | 'reason'> {
+  return status === 'partial' ? { degraded: true, reason: 'index_partial' } : { degraded: false };
 }

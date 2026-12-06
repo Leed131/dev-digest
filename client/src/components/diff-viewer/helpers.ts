@@ -36,3 +36,36 @@ export function parsePatch(patch: string | null | undefined): Line[] {
   }
   return out;
 }
+
+/** Ask the viewer to open `path` and scroll to `line` (right-side number). */
+export interface DiffFocus {
+  path: string;
+  /** Null = just open the file (no line known). */
+  line: number | null;
+  /** Fresh per request, so a second click on the same target scrolls again. */
+  nonce: number;
+}
+
+/** A line further than this from the requested one is not "near" it. */
+export const FOCUS_NEAREST_MAX_DISTANCE = 20;
+
+/**
+ * The right-side line number to scroll to for a requested `line`:
+ * the exact add/context line, else the nearest add/context line within
+ * FOCUS_NEAREST_MAX_DISTANCE, else null (= top of the file).
+ */
+export function resolveFocusLine(lines: Line[], line: number | null | undefined): number | null {
+  if (line == null || !Number.isFinite(line)) return null;
+  let best: number | null = null;
+  let bestDist = Infinity;
+  for (const ln of lines) {
+    if ((ln.kind !== "add" && ln.kind !== "ctx") || ln.newNo == null) continue;
+    const dist = Math.abs(ln.newNo - line);
+    if (dist === 0) return ln.newNo;
+    if (dist < bestDist) {
+      best = ln.newNo;
+      bestDist = dist;
+    }
+  }
+  return best != null && bestDist <= FOCUS_NEAREST_MAX_DISTANCE ? best : null;
+}

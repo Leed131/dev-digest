@@ -27,6 +27,7 @@ export function CodeLine({
   findings,
   lineFindings = [],
   allFindings = [],
+  highlighted = false,
 }: {
   ln: Line;
   path: string;
@@ -38,6 +39,8 @@ export function CodeLine({
   lineFindings?: FindingRecord[];
   /** All findings of the file (for the severity bar/label on covered lines). */
   allFindings?: FindingRecord[];
+  /** Briefly marks the line a deep link scrolled to. */
+  highlighted?: boolean;
 }) {
   const t = useTranslations("shell");
   const [hover, setHover] = React.useState(false);
@@ -67,8 +70,11 @@ export function CodeLine({
         style={{
           ...lineRowFor(ln.kind),
           ...(sevColor ? { boxShadow: `inset 3px 0 0 ${sevColor}` } : {}),
+          ...(highlighted ? { background: "var(--accent-bg)", outline: "1px solid var(--accent-text)" } : {}),
         }}
         data-severity={sev ?? undefined}
+        data-new-line={ln.kind !== "del" && ln.newNo != null ? ln.newNo : undefined}
+        data-highlighted={highlighted ? "true" : undefined}
       >
         <span className="mono tnum" style={{ ...s.lineNo, position: "relative" }}>
           {showAdd && target && (

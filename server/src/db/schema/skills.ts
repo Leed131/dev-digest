@@ -17,6 +17,8 @@ export const skills = pgTable('skills', {
   enabled: boolean('enabled').notNull().default(true),
   version: integer('version').notNull().default(1),
   evidenceFiles: jsonb('evidence_files').$type<string[]>(),
+  // Project Context Folder: ordered repo-relative .md paths (paths only, never text).
+  contextDocs: jsonb('context_docs').$type<string[]>().notNull().default([]),
   createdAt: now(),
 });
 

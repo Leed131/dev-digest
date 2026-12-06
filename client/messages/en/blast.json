@@ -3,16 +3,64 @@
     "symbols": "symbols",
     "callers": "callers",
     "endpoints": "endpoints",
-    "crons": "cron/jobs"
+    "crons": "cron"
   },
   "view": {
-    "tree": "tree",
-    "graph": "graph"
+    "tree": "Tree",
+    "graph": "Graph",
+    "ariaLabel": "Blast radius view"
   },
   "callerCount": "{count} callers",
+  "showMore": "Show {count} more",
+  "showLess": "Show less",
   "noDownstream": "{count} changed symbol(s), no downstream callers found.",
+  "noCallers": "No callers found for: {symbols}",
+  "endpointsLabel": "Endpoints",
+  "cronsLabel": "Cron jobs",
+  "unattributedEndpoints": "Impacted endpoints (not attributed to a symbol)",
+  "loading": "Loading blast radius…",
+  "error": "Could not load the blast radius.",
+  "resync": "Resync",
+  "resyncing": "Resyncing…",
+  "degraded": {
+    "badge": "Index incomplete",
+    "reason": {
+      "flag_off": "Repo intelligence is turned off, so only a quick text search was used.",
+      "index_failed": "The last index run failed, so no callers could be read.",
+      "index_partial": "The repo is only partly indexed, so some callers may be missing.",
+      "repo_too_large": "The repo is too large to index fully, so some callers may be missing.",
+      "no_data": "There is no index yet. Results come from a quick text search and may be incomplete."
+    }
+  },
   "graph": {
     "empty": "No downstream callers to graph.",
-    "ariaLabel": "Blast radius graph"
+    "ariaLabel": "Blast radius graph",
+    "more": "+{count} more",
+    "legend": {
+      "symbol": "changed symbol",
+      "callers": "callers",
+      "endpoints": "endpoints affected"
+    },
+    "expand": "Open full-screen graph",
+    "fullscreenTitle": "Blast radius graph",
+    "hint": "Hover a node to highlight its path; click to pin it. Esc closes.",
+    "columns": {
+      "symbol": "{count, plural, one {# symbol} other {# symbols}}",
+      "caller": "{count, plural, one {# caller} other {# callers}}",
+      "endpoint": "{count, plural, one {# endpoint} other {# endpoints}}",
+      "cron": "{count, plural, one {# cron} other {# crons}}"
+    },
+    "legendFull": {
+      "symbol": "Changed symbol",
+      "caller": "Caller",
+      "endpoint": "Endpoint",
+      "cron": "Cron / job"
+    }
+  },
+  "priorPrs": {
+    "title": "Prior PRs touching these files",
+    "by": "{author} · {date}",
+    "empty": "No earlier merged PRs touched these files.",
+    "touched": "Touched: {files}{more, plural, =0 {} other {, +# more}}"
   }
 }
