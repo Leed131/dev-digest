@@ -11,6 +11,8 @@
     "ariaLabel": "Blast radius view"
   },
   "callerCount": "{count} callers",
+  "showMore": "Show {count} more",
+  "showLess": "Show less",
   "noDownstream": "{count} changed symbol(s), no downstream callers found.",
   "noCallers": "No callers found for: {symbols}",
   "endpointsLabel": "Endpoints",

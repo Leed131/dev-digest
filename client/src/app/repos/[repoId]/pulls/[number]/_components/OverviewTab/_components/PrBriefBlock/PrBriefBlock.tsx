@@ -55,82 +55,96 @@ export function PrBriefBlock({
   const banner = latest && latest.verdict ? latest : null;
   const regenerate = () => generate.mutate();
 
+  const refresh = brief ? (
+    <IconBtn icon="RefreshCw" label={t("refresh")} size={26} onClick={regenerate} />
+  ) : null;
+  const notes = brief ? <BriefNotes brief={brief} onRegenerate={regenerate} /> : null;
+  let top: React.ReactNode;
+  if (isLoading || generating) {
+    top = (
+      <div style={s.card} data-testid="brief-skeleton" role="status" aria-live="polite" aria-busy="true" aria-label={t("generating")}>
+        <div style={s.skeleton}>
+          <Skeleton height={14} />
+          <Skeleton height={14} width="80%" />
+        </div>
+      </div>
+    );
+  } else if (banner) {
+    top = (
+      <div data-testid={brief ? "brief-summary" : undefined}>
+        <VerdictBanner
+          verdict={banner.verdict as Verdict}
+          summary={brief ? brief.summary : banner.summary}
+          score={banner.score}
+          findingsCount={banner.findings.length}
+          blockers={banner.findings.filter((f) => f.severity === "CRITICAL" && !f.dismissed_at).length}
+          costUsd={banner.cost_usd}
+          tokensIn={banner.tokens_in}
+          tokensOut={banner.tokens_out}
+          // Once a brief exists, the cost line is the brief's own cost (design, AC-39).
+          costSlot={
+            brief ? (
+              <span data-testid="brief-cost">
+                <BriefCost brief={brief} />
+              </span>
+            ) : undefined
+          }
+          action={refresh}
+        >
+          {notes}
+          {!brief && <GenerateCta onGenerate={regenerate} inline />}
+        </VerdictBanner>
+      </div>
+    );
+  } else if (brief) {
+    top = (
+      <div style={s.card} data-testid="brief-summary">
+        <div style={s.summaryRow}>
+          <p style={s.summary}>{brief.summary}</p>
+          {refresh}
+        </div>
+        {notes}
+        <div style={s.foot} data-testid="brief-cost">
+          <BriefCost brief={brief} />
+        </div>
+      </div>
+    );
+  } else {
+    top = <GenerateCta onGenerate={regenerate} />;
+  }
+
   return (
     <div style={s.stack}>
       <section style={s.top}>
         <SectionLabel icon="FileText">{t("title")}</SectionLabel>
-        {banner && (
-          <VerdictBanner
-            verdict={banner.verdict as Verdict}
-            summary={banner.summary}
-            score={banner.score}
-            findingsCount={banner.findings.length}
-            blockers={banner.findings.filter((f) => f.severity === "CRITICAL" && !f.dismissed_at).length}
-            agentName={banner.agent_name}
-            costUsd={banner.cost_usd}
-            tokensIn={banner.tokens_in}
-            tokensOut={banner.tokens_out}
-          />
-        )}
-        {brief && (
-          <div style={s.refresh(!!banner && banner.score != null)}>
-            <IconBtn icon="RefreshCw" label={t("refresh")} size={26} onClick={regenerate} />
+        {generate.isError && (
+          <div role="alert" style={s.error} data-testid="brief-error">
+            <span>{t(`error.${briefErrorReason(generate.error)}`)}</span>
+            <Button kind="ghost" size="sm" icon="RefreshCw" onClick={regenerate}>
+              {t("retry")}
+            </Button>
           </div>
         )}
-
-        {isLoading || generating ? (
-          <div style={s.card} data-testid="brief-skeleton" role="status" aria-live="polite" aria-busy="true" aria-label={t("generating")}>
-            <div style={s.skeleton}>
-              <Skeleton height={14} />
-              <Skeleton height={14} width="80%" />
-            </div>
-          </div>
-        ) : (
-          <>
-            {generate.isError && (
-              <div role="alert" style={s.error} data-testid="brief-error">
-                <span>{t(`error.${briefErrorReason(generate.error)}`)}</span>
-                <Button kind="ghost" size="sm" icon="RefreshCw" onClick={regenerate}>
-                  {t("retry")}
-                </Button>
-              </div>
-            )}
-            {brief ? (
-              <BriefSummary brief={brief} onRegenerate={regenerate} />
-            ) : (
-              <div style={s.card} data-testid="brief-empty">
-                <span style={s.title}>{t("generate")}</span>
-                <span style={s.muted}>{t("generateHint")}</span>
-                <div>
-                  <Button kind="secondary" size="sm" icon="RefreshCw" onClick={regenerate}>
-                    {t("generate")}
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
-        )}
+        {top}
       </section>
 
       <div style={s.grid}>
-        <section style={s.cell}>
+        <section style={s.panel} aria-label={tp("intent.title")}>
           <SectionLabel icon="Target">{tp("intent.title")}</SectionLabel>
-          <div style={s.box}>
-            <div>{intent}</div>
-            {brief && !generating && (
-              <BriefRiskAreas
-                risks={brief.risks}
-                prPaths={prPaths}
-                repoFullName={repoFullName}
-                headSha={headSha}
-                onOpenFile={onOpenFile}
-              />
-            )}
-          </div>
+          {intent}
+          {brief && !generating && (
+            <BriefRiskAreas
+              risks={brief.risks}
+              prPaths={prPaths}
+              repoFullName={repoFullName}
+              headSha={headSha}
+              onOpenFile={onOpenFile}
+            />
+          )}
         </section>
-        <section style={s.cell}>
+        <section style={s.panel} aria-label={tp("blast.title")}>
           <SectionLabel icon="GitBranch">{tp("blast.title")}</SectionLabel>
-          <div style={s.box}>{blast}</div>
+          {blast}
         </section>
       </div>
 
@@ -147,10 +161,52 @@ export function PrBriefBlock({
   );
 }
 
-function BriefSummary({ brief, onRegenerate }: { brief: PrBriefRecord; onRegenerate: () => void }) {
+function GenerateCta({ onGenerate, inline = false }: { onGenerate: () => void; inline?: boolean }) {
+  const t = useTranslations("brief");
+  const body = (
+    <>
+      {!inline && <span style={s.title}>{t("generate")}</span>}
+      <span style={s.muted}>{t("generateHint")}</span>
+      <div>
+        <Button kind="secondary" size="sm" icon="Sparkles" onClick={onGenerate}>
+          {t("generate")}
+        </Button>
+      </div>
+    </>
+  );
+  return inline ? (
+    <div style={s.inlineCta} data-testid="brief-empty">
+      {body}
+    </div>
+  ) : (
+    <div style={s.card} data-testid="brief-empty">
+      {body}
+    </div>
+  );
+}
+
+function BriefCost({ brief }: { brief: PrBriefRecord }) {
+  const t = useTranslations("brief");
+  return brief.cost_usd != null ? (
+    <RunCostBadge
+      variant="usage"
+      costUsd={brief.cost_usd}
+      tokensIn={brief.tokens_in}
+      tokensOut={brief.tokens_out}
+      title={t("cost.title")}
+      ariaLabel={(cost) => t("cost.aria", { cost })}
+    />
+  ) : (
+    <span className="mono" style={s.muted} title={t("cost.title")}>
+      {t("cost.unknown")}
+    </span>
+  );
+}
+
+function BriefNotes({ brief, onRegenerate }: { brief: PrBriefRecord; onRegenerate: () => void }) {
   const t = useTranslations("brief");
   return (
-    <div style={s.card} data-testid="brief-summary">
+    <>
       {brief.stale && (
         <div role="status" style={s.notice} data-testid="brief-stale">
           <span>{t("stale")}</span>
@@ -159,30 +215,13 @@ function BriefSummary({ brief, onRegenerate }: { brief: PrBriefRecord; onRegener
           </Button>
         </div>
       )}
-      <p style={s.summary}>{brief.summary}</p>
       {brief.missing.length > 0 && (
         <span style={s.muted} data-testid="brief-missing">
           {t("missing.prefix")}:{" "}
           {brief.missing.map((m) => `${t(`missing.item.${m.item}`)} — ${missingReason(t, m.reason)}`).join(", ")}
         </span>
       )}
-      <div style={s.foot} data-testid="brief-cost">
-        {brief.cost_usd != null ? (
-          <RunCostBadge
-            variant="usage"
-            costUsd={brief.cost_usd}
-            tokensIn={brief.tokens_in}
-            tokensOut={brief.tokens_out}
-            title={t("cost.title")}
-            ariaLabel={(cost) => t("cost.aria", { cost })}
-          />
-        ) : (
-          <span className="mono" style={s.muted} title={t("cost.title")}>
-            {t("cost.unknown")}
-          </span>
-        )}
-      </div>
-    </div>
+    </>
   );
 }
 

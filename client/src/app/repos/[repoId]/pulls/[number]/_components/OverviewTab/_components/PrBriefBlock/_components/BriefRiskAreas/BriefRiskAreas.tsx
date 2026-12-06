@@ -1,6 +1,6 @@
-/* BriefRiskAreas — the "Risk areas" list: one expandable row per risk
-   (severity icon + severity text so colour is not the only signal, title, file
-   chips; the explanation shows on expand). */
+/* BriefRiskAreas — the "Risk areas" list as in the design: one compact chip per
+   risk (icon by kind, coloured by severity, with the severity as screen-reader
+   text; title; file:line links) and a chevron that expands the explanation. */
 "use client";
 
 import React from "react";
@@ -10,11 +10,24 @@ import type { Risk } from "@devdigest/shared";
 import { BriefFileLink } from "../BriefFileLink";
 import { s } from "./styles";
 
-const SEVERITY_STYLE: Record<Risk["severity"], { color: string; icon: IconName }> = {
-  high: { color: SEV.CRITICAL.c, icon: "AlertOctagon" },
-  medium: { color: SEV.WARNING.c, icon: "AlertTriangle" },
-  low: { color: SEV.INFO.c, icon: "Info" },
+const SEVERITY_COLOR: Record<Risk["severity"], string> = {
+  high: SEV.CRITICAL.c,
+  medium: SEV.WARNING.c,
+  low: SEV.INFO.c,
 };
+
+/** Icon by the model's free-form `kind`; severity drives the colour. */
+function kindIcon(kind: string): IconName {
+  const k = kind.toLowerCase();
+  if (/secur|auth|secret|inject/.test(k)) return "Shield";
+  if (/depend|package|supply/.test(k)) return "Boxes";
+  if (/perf|latency|n\+1/.test(k)) return "Zap";
+  if (/data|migrat|schema/.test(k)) return "Database";
+  if (/test/.test(k)) return "FlaskConical";
+  if (/compat|break|api|contract/.test(k)) return "GitBranch";
+  if (/config|env/.test(k)) return "Settings";
+  return "AlertTriangle";
+}
 
 function RiskRow({
   risk,
@@ -32,43 +45,53 @@ function RiskRow({
   const t = useTranslations("brief");
   const [open, setOpen] = React.useState(false);
   const panelId = React.useId();
-  const sev = SEVERITY_STYLE[risk.severity];
-  const SevIcon = Icon[sev.icon];
+  const color = SEVERITY_COLOR[risk.severity];
+  const KindIcon = Icon[kindIcon(risk.kind)];
   return (
     <li style={s.row} data-testid="brief-risk" data-severity={risk.severity}>
-      <button
-        type="button"
-        style={s.head}
-        aria-expanded={open}
-        aria-controls={panelId}
-        title={open ? t("risks.collapse") : t("risks.expand")}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <SevIcon size={14} style={{ color: sev.color, flexShrink: 0 }} aria-hidden />
-        <span style={{ ...s.sev, color: sev.color }}>{t(`risks.severity.${risk.severity}`)}</span>
-        <span style={s.title}>{risk.title}</span>
-        <Icon.ChevronDown
-          size={14}
-          style={{ ...s.chevron, transform: open ? "rotate(180deg)" : "none" }}
-          aria-hidden
-        />
-      </button>
-      {risk.file_refs.length > 0 && (
-        <div style={s.refs}>
-          {risk.file_refs.map((ref, i) => (
-            <BriefFileLink
-              key={`${ref.file}:${ref.start_line ?? ""}:${i}`}
-              file={ref.file}
-              startLine={ref.start_line}
-              endLine={ref.end_line}
-              inDiff={prPaths.has(ref.file)}
-              repoFullName={repoFullName}
-              headSha={headSha}
-              onOpenFile={onOpenFile}
-            />
-          ))}
+      <div style={s.chip(open)}>
+        <div style={s.body}>
+          <div style={s.titleLine}>
+            <KindIcon size={14} style={{ color, flexShrink: 0 }} aria-hidden />
+            {/* Severity as text for assistive tech; colour is not the only signal. */}
+            <span style={s.srOnly}>{t(`risks.severity.${risk.severity}`)}</span>
+            <span style={s.title} title={t(`risks.severity.${risk.severity}`)}>
+              {risk.title}
+            </span>
+          </div>
+          {risk.file_refs.length > 0 && (
+            <div style={s.refs}>
+              {risk.file_refs.map((ref, i) => (
+                <BriefFileLink
+                  key={`${ref.file}:${ref.start_line ?? ""}:${i}`}
+                  file={ref.file}
+                  startLine={ref.start_line}
+                  endLine={ref.end_line}
+                  inDiff={prPaths.has(ref.file)}
+                  repoFullName={repoFullName}
+                  headSha={headSha}
+                  onOpenFile={onOpenFile}
+                />
+              ))}
+            </div>
+          )}
         </div>
-      )}
+        <button
+          type="button"
+          style={s.toggle}
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={`${open ? t("risks.collapse") : t("risks.expand")}: ${risk.title}`}
+          title={open ? t("risks.collapse") : t("risks.expand")}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <Icon.ChevronDown
+            size={14}
+            style={{ ...s.chevron, transform: open ? "rotate(180deg)" : "none" }}
+            aria-hidden
+          />
+        </button>
+      </div>
       {open && (
         <p id={panelId} style={s.explanation}>
           {risk.explanation}

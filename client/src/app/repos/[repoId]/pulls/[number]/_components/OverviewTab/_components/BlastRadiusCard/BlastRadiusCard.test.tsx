@@ -206,6 +206,22 @@ describe("BlastRadiusCard", () => {
     expect(screen.getAllByTestId("blast-caller-link")).toHaveLength(1);
   });
 
+  it("caps long caller and endpoint lists until Show more", () => {
+    const callers = Array.from({ length: 9 }, (_, i) => ({ name: `c${i}`, file: `src/c${i}.ts`, line: i + 1 }));
+    const endpoints = Array.from({ length: 6 }, (_, i) => `GET /e${i}`);
+    blastState.data = {
+      ...base,
+      downstream: [{ ...base.downstream[0]!, callers, endpoints_affected: endpoints }],
+    };
+    renderCard();
+    expect(screen.getAllByTestId("blast-caller-link")).toHaveLength(6);
+    expect(screen.getByTestId("blast-endpoints")).not.toHaveTextContent("GET /e5");
+    fireEvent.click(screen.getByRole("button", { name: "Show 5 more" }));
+    expect(screen.getAllByTestId("blast-caller-link")).toHaveLength(9);
+    expect(screen.getByTestId("blast-endpoints")).toHaveTextContent("GET /e5");
+    expect(screen.getByRole("button", { name: "Show less" })).toBeInTheDocument();
+  });
+
   it("shows the neutral empty state without a degraded badge", () => {
     blastState.data = { ...base, downstream: [], summary: "x" };
     renderCard();

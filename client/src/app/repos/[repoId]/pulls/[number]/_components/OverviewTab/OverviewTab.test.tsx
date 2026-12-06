@@ -157,6 +157,6 @@ describe("OverviewTab", () => {
     renderTab([review]);
     expect(screen.getByText("Request changes")).toBeInTheDocument();
     expect(screen.getByText("Invalid durations silently disable the timeout.")).toBeInTheDocument();
-    expect(screen.getByText("Make LLM timeouts configurable via env. It is a demo PR.")).toBeInTheDocument();
+    expect(screen.getByText(/Make LLM timeouts configurable via env\. It is a demo PR\./)).toBeInTheDocument();
   });
 });

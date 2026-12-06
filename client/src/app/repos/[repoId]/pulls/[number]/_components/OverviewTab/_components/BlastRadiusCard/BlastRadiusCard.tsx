@@ -25,9 +25,11 @@ interface BlastRadiusCardProps {
   repoId: string;
   repoFullName: string | null;
   headSha: string | null;
+  /** Render without its own border/background when a parent panel draws the card. */
+  bare?: boolean;
 }
 
-export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRadiusCardProps) {
+export function BlastRadiusCard({ prId, repoId, repoFullName, headSha, bare = false }: BlastRadiusCardProps) {
   const t = useTranslations("blast");
   const { data: blast, isLoading, isError, refetch } = useBlastRadius(prId);
   const resync = useResyncRepoIntel(repoId);
@@ -61,14 +63,14 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
 
   if (isLoading) {
     return (
-      <div style={s.card} data-testid="blast-card">
+      <div style={bare ? s.bare : s.card} data-testid="blast-card">
         <p style={s.muted}>{t("loading")}</p>
       </div>
     );
   }
   if (isError || !blast) {
     return (
-      <div style={s.card} data-testid="blast-card">
+      <div style={bare ? s.bare : s.card} data-testid="blast-card">
         <p style={s.error}>{t("error")}</p>
       </div>
     );
@@ -79,9 +81,10 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
   const noCallers = symbolsWithoutCallers(blast);
   const symOf = (name: string) => blast.changed_symbols.find((c) => c.name === name);
   const resyncing = resync.isPending || polling;
+  const cardStyle = bare ? s.bare : s.card;
 
   return (
-    <div style={s.card} data-testid="blast-card">
+    <div style={cardStyle} data-testid="blast-card">
       <div style={s.stats}>
         {(["symbols", "callers", "endpoints", "crons"] as const).map((k) => {
           const StatIcon = Icon[STAT_ICONS[k]];
@@ -96,7 +99,6 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
             </span>
           );
         })}
-        <span style={s.spacer} />
         <div style={s.toggle} role="group" aria-label={t("view.ariaLabel")} data-testid="blast-view-toggle">
           {(["tree", "graph"] as const).map((v) => (
             <button

@@ -33,8 +33,8 @@ export function OverviewTab({ prId, repoId, repoFullName, headSha, pr, reviews, 
       repoFullName={repoFullName}
       headSha={headSha}
       onOpenFile={onOpenFile}
-      intent={<IntentCard prId={prId} />}
-      blast={<BlastRadiusCard prId={prId} repoId={repoId} repoFullName={repoFullName} headSha={headSha} />}
+      intent={<IntentCard prId={prId} compact />}
+      blast={<BlastRadiusCard prId={prId} repoId={repoId} repoFullName={repoFullName} headSha={headSha} bare />}
     />
   );
 }
