@@ -25,3 +25,19 @@ Independent reviews already run on this branch: architecture-reviewer (fix loop,
 reviewer-core typecheck ✓ · unit 93/93 ✓ · server typecheck ✓ · server unit + `.it` 430/430 ✓ (Docker Postgres up; `GIT_CONFIG_*`/`GIT_SSL_CAINFO` of the cloud sandbox unset) · client typecheck ✓ · client 256/256 ✓ · e2e, mcp not touched.
 
 ## Verdict: READY
+
+## Follow-up review — 2026-12-06: Onboarding tour Markdown + file counts
+
+Diff: `TourSections` renders architecture prose with the shared `Markdown` (was a backtick-only splitter), `normalizeProse` helper, header/caption counts (`TourHeader`, `TourNotices`, `onboarding.json`), one prompt line in `onboarding.system.md`, tests, client INSIGHTS.
+
+| Surface | Skills applied | Result |
+|---|---|---|
+| client tour components + helpers | client-ui-architecture (helper stays in the route's `helpers.ts`, strings in `messages/en`), react-best-practices | OK |
+| untrusted LLM text in the DOM | security | OK — `@devdigest/ui` `Markdown` (react-markdown, no raw HTML, `safeUrlTransform`, images inert) is the hardened renderer already used for findings and context docs |
+| server prompt | — | text only; onboarding + prompt tests 51/51 (Postgres `.it` ran) |
+
+Findings: 0 CRITICAL · 0 WARNING · 1 SUGGESTION (`normalizeProse` only splits bullets that start with bold `**`; plain ` - item` runs stay inline — acceptable, the prompt now asks for line breaks).
+
+Gates: client typecheck ✓ · client 332/332 ✓ · server onboarding/prompt 51/51 ✓.
+
+Verdict: READY
