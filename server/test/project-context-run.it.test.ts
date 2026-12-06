@@ -79,15 +79,7 @@ d('project context in a review run (Testcontainers pg)', () => {
     const res = await app.inject({ method: 'POST', url: `/pulls/${prId}/review`, payload: { agentId } });
     const runId = res.json().runs[0].run_id as string;
     await waitForPrRuns(pg.handle.db, prId, { expected: 1 });
-    // The run row turns `done` before the run_traces document is written
-    // (run-executor saves the trace right after completeAgentRun), so on a slow
-    // runner the first GET can land in between. Poll for the trace itself.
-    const deadline = Date.now() + 10_000;
-    for (;;) {
-      const res = await app.inject({ method: 'GET', url: `/runs/${runId}/trace` });
-      if (res.statusCode === 200 || Date.now() > deadline) return res.json();
-      await new Promise((r) => setTimeout(r, 25));
-    }
+    return (await app.inject({ method: 'GET', url: `/runs/${runId}/trace` })).json();
   }
 
   const promptOf = (llm: MockLLMProvider) =>
