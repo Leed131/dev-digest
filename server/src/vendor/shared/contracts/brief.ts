@@ -25,6 +25,10 @@ export const BlastCaller = z.object({
   name: z.string(),
   file: z.string(),
   line: z.number().int(),
+  /** Endpoints ("METHOD /path") registered in the caller's file, when known. */
+  endpoints: z.array(z.string()).optional(),
+  /** Cron schedules / jobs registered in the caller's file, when known. */
+  crons: z.array(z.string()).optional(),
 });
 export type BlastCaller = z.infer<typeof BlastCaller>;
 
@@ -36,10 +40,26 @@ export const DownstreamImpact = z.object({
 });
 export type DownstreamImpact = z.infer<typeof DownstreamImpact>;
 
+/** Why the blast data is degraded (mirrors repo-intel's DegradedReason). */
+export const BlastDegradedReason = z.enum([
+  'flag_off',
+  'index_failed',
+  'index_partial',
+  'repo_too_large',
+  'no_data',
+]);
+export type BlastDegradedReason = z.infer<typeof BlastDegradedReason>;
+
 export const BlastRadius = z.object({
   changed_symbols: z.array(ChangedSymbol),
   downstream: z.array(DownstreamImpact),
   summary: z.string(),
+  // Additive + optional so older payloads still parse.
+  degraded: z.boolean().optional(),
+  reason: BlastDegradedReason.optional(),
+  /** Flat, de-duplicated union of impacted endpoints ("METHOD /path"). */
+  impacted_endpoints: z.array(z.string()).optional(),
+  limits: z.object({ max_callers_per_symbol: z.number().int() }).optional(),
 });
 export type BlastRadius = z.infer<typeof BlastRadius>;
 

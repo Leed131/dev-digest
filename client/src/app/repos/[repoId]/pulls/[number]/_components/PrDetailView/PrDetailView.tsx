@@ -135,7 +135,15 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: strin
 
       <div style={s.body}>
         {tab === "overview" && (
-          <OverviewTab prId={prId} pr={pr} reviews={runs} onRunStart={() => setTab("findings")} />
+          <OverviewTab
+            prId={prId}
+            repoId={repoId}
+            repoFullName={repoFullName}
+            headSha={pr.head_sha}
+            pr={pr}
+            reviews={runs}
+            onRunStart={() => setTab("findings")}
+          />
         )}
 
         {tab === "findings" && (

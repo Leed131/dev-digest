@@ -1,8 +1,8 @@
 /* OverviewTab — the design's compact layout: the PR brief full width, then a
    two-column grid of equal-height boxes, Intent (left) and Blast radius
    (right). The raw PR description is not repeated here (the brief and intent
-   summarise it; GitHub has the full text). Blast radius is a placeholder until
-   the repo map (L04) exposes it. */
+   summarise it; GitHub has the full text). Blast radius is read from the
+   repo-intel index by BlastRadiusCard (no LLM call). */
 "use client";
 
 import React from "react";
@@ -11,17 +11,22 @@ import { SectionLabel } from "@devdigest/ui";
 import type { PrDetail, ReviewRecord } from "@devdigest/shared";
 import { IntentCard } from "../IntentCard";
 import { PrBriefCard } from "./_components/PrBriefCard";
+import { BlastRadiusCard } from "./_components/BlastRadiusCard";
 import { s } from "./styles";
 
 interface OverviewTabProps {
   prId: string | null;
+  repoId: string;
+  /** For GitHub caller links; plain text when unknown. */
+  repoFullName: string | null;
+  headSha: string | null;
   pr: Pick<PrDetail, "title" | "status" | "files">;
   reviews: ReviewRecord[];
   /** Fired when a review is started from the brief (switches to Agent runs). */
   onRunStart?: () => void;
 }
 
-export function OverviewTab({ prId, pr, reviews, onRunStart }: OverviewTabProps) {
+export function OverviewTab({ prId, repoId, repoFullName, headSha, pr, reviews, onRunStart }: OverviewTabProps) {
   const t = useTranslations("prReview");
   return (
     <div style={s.stack}>
@@ -41,11 +46,8 @@ export function OverviewTab({ prId, pr, reviews, onRunStart }: OverviewTabProps)
           </section>
           <section style={s.cell}>
             <SectionLabel icon="GitBranch">{t("blast.title")}</SectionLabel>
-            <div style={s.box} data-testid="blast-placeholder">
-              <div style={s.placeholder}>
-                <span style={s.placeholderTitle}>{t("blast.emptyTitle")}</span>
-                <span style={s.placeholderBody}>{t("blast.emptyBody")}</span>
-              </div>
+            <div style={s.box}>
+              <BlastRadiusCard prId={prId} repoId={repoId} repoFullName={repoFullName} headSha={headSha} />
             </div>
           </section>
         </div>
