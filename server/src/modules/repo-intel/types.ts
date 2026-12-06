@@ -169,4 +169,53 @@ export interface RepoIntel {
     opts?: { exclude?: string[] },
   ): Promise<string[]>;
   getCriticalPaths(repoId: string): Promise<string[][]>;
+
+  // --- Onboarding tour facts (deterministic, no LLM) ----------------------
+  /**
+   * Everything the onboarding tour needs in one read: index state, ranked rows
+   * (pagerank + hotness), top-level directory edges, endpoints, the default
+   * branch tree, README text, and the stack + command candidates parsed from
+   * manifests. NEVER throws; unavailable parts come back empty.
+   */
+  getOnboardingFacts(repoId: string): Promise<OnboardingFacts>;
+}
+
+// ---------------------------------------------------------------------------
+// Onboarding facts (facade method `getOnboardingFacts`).
+// ---------------------------------------------------------------------------
+
+export interface OnboardingRankedRow {
+  path: string;
+  pagerank: number;
+  /** 0 under Option B (shallow clone) — see pipeline/rank.ts. */
+  hotness: number;
+}
+
+export interface OnboardingDirEdge {
+  from: string;
+  to: string;
+  /** Number of file-level import edges collapsed into this directory edge. */
+  weight: number;
+}
+
+/** A command found in a manifest/README. The LLM may only pick from these. */
+export interface CommandCandidate {
+  command: string;
+  /** Repo-relative file the command came from (e.g. `package.json`). */
+  source: string;
+}
+
+export interface OnboardingFacts {
+  index: IndexState;
+  ranked: OnboardingRankedRow[];
+  dirEdges: OnboardingDirEdge[];
+  endpoints: Array<{ path: string; endpoints: string[] }>;
+  /** Default-branch tree; null when it could not be listed (see `treeError`). */
+  tree: Array<{ path: string; size: number }> | null;
+  /** Full sha the tree was listed at (the default-branch tip). */
+  treeSha: string | null;
+  treeError: 'no_clone' | null;
+  readme: string | null;
+  stack: string[];
+  scripts: CommandCandidate[];
 }

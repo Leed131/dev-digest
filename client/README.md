@@ -25,6 +25,8 @@ Routes (`src/app/**/page.tsx`) and the API surface each leans on (via
 flowchart TD
   ROOT["/"] -->|"useRepos → GET /repos"| PULLS["/repos/:repoId/pulls<br/>PR list"]
   ONB["/onboarding<br/>add repo"] -->|"POST /repos"| API[("Fastify API")]
+  TOUR["/repos/:repoId/tour<br/>Onboarding Tour"] -->|"GET /repos/:id/onboarding · POST …/generate"| API
+  CTX["/repos/:repoId/context<br/>Project Context (view-only)"] -->|"GET /repos/:id/context-docs(/content)"| API
   PULLS --> PR["/pulls/:number<br/>review detail<br/>(overview · diff · findings)"]
 
   AGENTS["/agents"] --> AGENT["/agents/:id<br/>editor (config)"]
@@ -32,9 +34,17 @@ flowchart TD
 
   PULLS -->|"GET /repos/:id/pulls · /repos/:id/index-state"| API
   PR -->|"GET /pulls/:id · /reviews · /pulls/:id/comments<br/>POST /pulls/:id/review · /findings/:id/(accept|dismiss)"| API
+  PR -->|"Overview: GET/POST /pulls/:id/brief · /intent · /blast"| API
   AGENTS -->|"/agents · /agents/:id"| API
   SETTINGS -->|"/settings · /providers"| API
 ```
+
+PR Overview (`?tab=overview`) is composed by `PrBriefBlock`: verdict banner
+(latest review) + brief summary, Intent with Risk areas | Blast radius, then
+Review focus. The brief is generated only on click (`useGenerateBrief`,
+`retry: false`). A risk or focus item opens Files changed with
+`?tab=diff&file=<path>&line=<n>`; the shared diff viewer takes a generic
+`focus` prop that opens the role group and file and scrolls to the line.
 
 Cross-cutting chrome lives in `src/components/app-shell` (nav, breadcrumbs,
 `g`-then-key shortcuts). Pages are thin; feature logic sits in colocated

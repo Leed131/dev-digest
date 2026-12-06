@@ -83,6 +83,7 @@ CI is path-filtered per module (`.github/workflows/*.yml`).
 
 ## Read when
 
+- Starting a new feature (SDD: spec → plan → run-plan → verify) → [.claude/agents/README.md](.claude/agents/README.md), specs in [specs/](specs/README.md)
 - Changing the review pipeline / prompt blocks → [docs/agent-prompts/README.md](docs/agent-prompts/README.md)
 - Adding or debugging tests / CI → [TESTING.md](TESTING.md)
 - Setting up from zero / troubleshooting the stack → [README.md](README.md)

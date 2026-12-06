@@ -19,6 +19,8 @@ Reusable AI skills that provide specialized knowledge and workflows. Canonical l
 | [client-ui-architecture](client-ui-architecture/SKILL.md) | Frontend | v1.1.0 · Where client files go: App Router placement (safe colocation, `_private`, route groups), naming, shared components, hooks, tests; sources in its README |
 | [server-onion-architecture](server-onion-architecture/SKILL.md) | Backend | v1.1.0 · Onion layers for Fastify + Drizzle + Zod: route → service → repository via the container; adapters only at the edge; sources in its README |
 | [pr-self-review](pr-self-review/SKILL.md) | Shared | v2.0.0 · `/pr-self-review` over the branch diff, routed to each surface's skills; a hook blocks PR create/push/merge while a CRITICAL remains |
+| [run-plan](run-plan/SKILL.md) | Shared | v1.0.0 · `/run-plan <plan.md>` executes an approved SDD plan: implementer per task (1 commit, AC-IDs in message) → test-writer ∥ architecture-reviewer → plan-verifier matrix |
+| [workflow-retro](workflow-retro/SKILL.md) | Shared | v1.0.0 · `/workflow-retro [deep]` after a pipeline run: tokens, cache read, tool calls, duration, concurrency per agent (nested in deep mode) → concrete actions + `docs/retros/ledger.md` |
 | [engineering-insights](engineering-insights/SKILL.md) | Shared | After a coding task, append non-obvious findings to the module's INSIGHTS.md (file:line + date) |
 
 ## What Are Skills?

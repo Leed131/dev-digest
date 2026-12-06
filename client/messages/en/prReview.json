@@ -225,23 +225,7 @@
       "unknown": "Could not derive the intent. Check that the API is running and that the classifier model and API key in Settings are valid."
     }
   },
-  "brief": {
-    "title": "PR brief",
-    "risk": {
-      "high": "High Risk",
-      "medium": "Medium Risk",
-      "low": "Low Risk",
-      "unknown": "Risk not assessed"
-    },
-    "shape": "{files, plural, one {# file} other {# files}} changed (+{additions} −{deletions})",
-    "roleCount": "{count} {role}",
-    "notReviewed": "Review not run yet",
-    "reviewed": "{count, plural, =0 {Reviewed · no open findings} one {Reviewed · # open finding} other {Reviewed · # open findings}}",
-    "refresh": "Refresh the brief (re-detect intent)"
-  },
   "blast": {
-    "title": "Blast radius",
-    "emptyTitle": "Not available yet",
-    "emptyBody": "Changed symbols, their callers and affected endpoints appear here once the repo map is built (lesson L04)."
+    "title": "Blast radius"
   }
 }

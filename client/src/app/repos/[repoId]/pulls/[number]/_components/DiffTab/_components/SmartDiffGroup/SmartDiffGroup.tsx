@@ -6,7 +6,7 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
 import type { PrFile, SmartDiffRole } from "@devdigest/shared";
-import { DiffViewer, type DiffCommentApi, type DiffFindingApi } from "@/components/diff-viewer";
+import { DiffViewer, type DiffCommentApi, type DiffFindingApi, type DiffFocus } from "@/components/diff-viewer";
 import { COLLAPSED_ROLES, ROLE_COLORS } from "../../constants";
 import { s } from "./styles";
 
@@ -17,6 +17,7 @@ export function SmartDiffGroup({
   showCounter,
   commenting,
   findings,
+  focus,
 }: {
   role: SmartDiffRole;
   files: PrFile[];
@@ -26,9 +27,16 @@ export function SmartDiffGroup({
   showCounter: boolean;
   commenting: DiffCommentApi;
   findings: DiffFindingApi;
+  /** Opens this group when the focused file belongs to it. */
+  focus?: DiffFocus;
 }) {
   const t = useTranslations("prReview");
-  const [open, setOpen] = React.useState(!COLLAPSED_ROLES.includes(role));
+  const hasFocus = !!focus && files.some((f) => f.path === focus.path);
+  const focusNonce = focus?.nonce;
+  const [open, setOpen] = React.useState(!COLLAPSED_ROLES.includes(role) || hasFocus);
+  React.useEffect(() => {
+    if (hasFocus) setOpen(true);
+  }, [hasFocus, focusNonce]);
   return (
     <div style={s.wrap} data-testid={`group-${role}`}>
       <button
@@ -55,7 +63,7 @@ export function SmartDiffGroup({
         )}
         <span style={s.count}>{t("smartDiff.filesCount", { count: files.length })}</span>
       </button>
-      {open && <DiffViewer files={files} commenting={commenting} findings={findings} />}
+      {open && <DiffViewer files={files} commenting={commenting} findings={findings} focus={focus} />}
     </div>
   );
 }

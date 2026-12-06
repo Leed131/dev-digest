@@ -59,14 +59,34 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: strin
 
   const tab = search.get("tab") ?? "overview";
   const traceRunId = search.get("trace");
-  const setParam = (key: string, val: string | null) => {
+  const setParams = (updates: Record<string, string | null>) => {
     const sp = new URLSearchParams(search.toString());
-    if (val == null) sp.delete(key);
-    else sp.set(key, val);
+    for (const [key, val] of Object.entries(updates)) {
+      if (val == null) sp.delete(key);
+      else sp.set(key, val);
+    }
     const qs = sp.toString();
     router.replace(`/repos/${repoId}/pulls/${number}${qs ? `?${qs}` : ""}`);
   };
-  const setTab = (next: string) => setParam("tab", next);
+  const setParam = (key: string, val: string | null) => setParams({ [key]: val });
+  // ?file/?line only mean something on the diff tab: leaving it clears them.
+  const setTab = (next: string) =>
+    setParams(next === "diff" ? { tab: next } : { tab: next, file: null, line: null });
+
+  // Deep link into Files changed (?tab=diff&file=&line=). Every request gets a
+  // fresh nonce so clicking the same item twice scrolls twice.
+  const [focusNonce, setFocusNonce] = React.useState(0);
+  const openFile = (path: string, line?: number) => {
+    setFocusNonce((n) => n + 1);
+    setParams({ tab: "diff", file: path, line: line != null ? String(line) : null });
+  };
+  const focusFile = search.get("file");
+  const focusLineParam = Number(search.get("line"));
+  const focusLine = Number.isInteger(focusLineParam) && focusLineParam > 0 ? focusLineParam : null;
+  const diffFocus = React.useMemo(
+    () => (focusFile ? { path: focusFile, line: focusLine, nonce: focusNonce } : undefined),
+    [focusFile, focusLine, focusNonce],
+  );
 
   // Reviews come newest-first; each is its own run (grouped into accordions).
   const runs = React.useMemo(() => reviews ?? [], [reviews]);
@@ -135,7 +155,15 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: strin
 
       <div style={s.body}>
         {tab === "overview" && (
-          <OverviewTab prId={prId} pr={pr} reviews={runs} onRunStart={() => setTab("findings")} />
+          <OverviewTab
+            prId={prId}
+            repoId={repoId}
+            repoFullName={repoFullName}
+            headSha={pr.head_sha}
+            pr={pr}
+            reviews={runs}
+            onOpenFile={openFile}
+          />
         )}
 
         {tab === "findings" && (
@@ -163,6 +191,7 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: strin
             files={pr.files}
             reviews={runs}
             canComment={pr.status === "open"}
+            focus={diffFocus}
           />
         )}
       </div>

@@ -39,7 +39,10 @@ export function fingerprint() {
     if (existsSync(realIndex)) copyFileSync(realIndex, tmpIndex);
     const env = { GIT_INDEX_FILE: tmpIndex };
     git(['add', '-A'], env); // temp index only: the real index is untouched
-    const diff = git(['diff', '--cached', '--binary', base], env);
+    // Blob ids instead of the patch text: same fingerprint semantics, and a
+    // branch that carries large binaries (e.g. a demo video) no longer
+    // overflows maxBuffer (ENOBUFS).
+    const diff = git(['diff', '--cached', '--raw', '--full-index', '--no-renames', base], env);
     return { base, hash: createHash('sha256').update(diff).digest('hex'), empty: diff.length === 0 };
   } finally {
     rmSync(tmpIndex, { force: true });

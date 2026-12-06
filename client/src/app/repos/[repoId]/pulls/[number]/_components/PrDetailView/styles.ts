@@ -6,7 +6,7 @@ export const s = {
     display: "flex",
     flexDirection: "column",
     gap: 16,
-    maxWidth: 1080,
+    maxWidth: 1280,
     margin: "0 auto",
   } satisfies CSSProperties,
   body: {
@@ -14,7 +14,7 @@ export const s = {
     display: "flex",
     flexDirection: "column",
     gap: 24,
-    maxWidth: 1080,
+    maxWidth: 1280,
     margin: "0 auto",
   } satisfies CSSProperties,
 } as const;

@@ -17,6 +17,7 @@ export {
   wrapUntrusted,
   INTENT_SCOPE_RULE,
   type PromptParts,
+  type ProjectContextDoc,
   type AssembledPrompt,
 } from './prompt.js';
 export {

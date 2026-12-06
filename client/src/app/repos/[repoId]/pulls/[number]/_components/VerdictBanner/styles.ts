@@ -52,4 +52,5 @@ export const s = {
     color: "var(--text-muted)",
     letterSpacing: "0.04em",
   } satisfies CSSProperties,
+  action: { flexShrink: 0, alignSelf: "flex-start" } satisfies CSSProperties,
 } as const;

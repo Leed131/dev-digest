@@ -37,5 +37,80 @@
     "emptyCta": "Add repository",
     "redirecting": "Taking you to your repository…",
     "open": "Open {name}"
+  },
+  "tour": {
+    "crumb": "Onboarding Tour",
+    "heading": "Onboarding for <repo>{name}</repo>",
+    "meta": "Generated from index of {files} files · last refreshed {when}",
+    "metaOfTotal": "Generated from index of {files} of {total} files · last refreshed {when}",
+    "basedOn": "Based on top {considered} of {total} indexed files",
+    "regenerate": "Regenerate",
+    "regenerating": "Regenerating…",
+    "shareLink": "Share link",
+    "linkCopied": "Link copied",
+    "onThisPage": "ON THIS PAGE",
+    "onThisPageLabel": "On this page",
+    "loading": "Loading the onboarding tour…",
+    "generating": "Generating the tour… this can take up to a minute.",
+    "loadError": "Couldn’t load the onboarding tour",
+    "generateError": "Couldn’t generate the tour: {message}",
+    "notFound": {
+      "title": "Tour not found",
+      "body": "This repository doesn’t exist in your workspace, or the link isn’t shared with you."
+    },
+    "empty": {
+      "title": "No onboarding tour yet",
+      "body": "Generate a guided tour of this repository: architecture, critical paths, how to run it locally, a reading path and first tasks.",
+      "cta": "Generate tour",
+      "sharedBody": "No tour has been generated for this repository yet."
+    },
+    "noIndex": {
+      "title": "Index this repository first",
+      "body": "The tour is built from the repository index, and this repository has none yet.",
+      "cta": "Index repository",
+      "indexing": "Indexing…"
+    },
+    "stale": "This tour was generated from an older commit than the current index. Regenerate to refresh it.",
+    "hotnessUnavailable": "Change history is unavailable (shallow clone), so the reading order uses import-graph rank only.",
+    "grounded": "{count, plural, one {grounded in # file} other {grounded in # files}}",
+    "collapse": "Collapse {section}",
+    "expand": "Expand {section}",
+    "open": "Open",
+    "openFile": "Open {path} on GitHub",
+    "copy": "Copy command",
+    "copied": "Copied",
+    "copyLabel": "Copy command {n}",
+    "step": "Step {n}",
+    "diagram": {
+      "label": "Architecture diagram",
+      "edge": "{from} → {to}"
+    },
+    "sections": {
+      "architecture": "Architecture overview",
+      "criticalPaths": "Critical paths",
+      "runLocally": "How to run locally",
+      "readingPath": "Guided reading path",
+      "firstTasks": "First tasks"
+    },
+    "emptySection": "Nothing to show for this section.",
+    "status": {
+      "label": "Tour status",
+      "ready": "AI-enhanced",
+      "skeleton_index_degraded": "Deterministic · index degraded",
+      "skeleton_llm_failed": "Deterministic · AI step failed",
+      "readyDetail": "{model} · {tokens} tokens · {cost}",
+      "costUnknown": "cost unknown",
+      "reason": "Reason: {reason}",
+      "reasons": {
+        "index_degraded": "the repository index is degraded",
+        "index_partial": "the repository index is partial",
+        "index_failed": "the repository index failed",
+        "index_none": "the repository has no index",
+        "no_stack_or_scripts": "no stack or scripts were detected",
+        "no_clone": "no local clone is available",
+        "llm_failed": "the AI call failed or returned invalid output"
+      }
+    },
+    "noticesLabel": "Tour notices"
   }
 }
