@@ -18,12 +18,16 @@ export function TourNotices({
   error: string | null;
 }) {
   const t = useTranslations("onboarding.tour");
-  const partial = tour.files_total > 0 && tour.files_considered < tour.files_total;
+  // N of the INDEXED files (the ranking runs over the index), so the caption
+  // agrees with the header's "index of X files"; fall back to the tree size
+  // when nothing is indexed.
+  const pool = tour.files_indexed > 0 ? tour.files_indexed : tour.files_total;
+  const partial = pool > 0 && tour.files_considered < pool;
   return (
     <div style={s.wrap} aria-label={t("noticesLabel")}>
       <StatusChip tour={tour} />
       {partial && (
-        <div style={s.note}>{t("basedOn", { considered: tour.files_considered, total: tour.files_total })}</div>
+        <div style={s.note}>{t("basedOn", { considered: tour.files_considered, total: pool.toLocaleString("en-US") })}</div>
       )}
       {!tour.hotness_available && <div style={s.note}>{t("hotnessUnavailable")}</div>}
       {tour.is_stale && (

@@ -34,7 +34,13 @@ export function TourHeader({
           })}
         </h1>
         <p style={s.meta}>
-          {t("meta", { files: tour.files_indexed.toLocaleString("en-US"), when: relativeTime(tour.generated_at) })}
+          {tour.files_total > tour.files_indexed
+            ? t("metaOfTotal", {
+                files: tour.files_indexed.toLocaleString("en-US"),
+                total: tour.files_total.toLocaleString("en-US"),
+                when: relativeTime(tour.generated_at),
+              })
+            : t("meta", { files: tour.files_indexed.toLocaleString("en-US"), when: relativeTime(tour.generated_at) })}
         </p>
       </div>
       <div style={s.actions}>

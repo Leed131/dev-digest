@@ -26,14 +26,13 @@ export function relativeTime(iso: string, now: number = Date.now()): string {
   return rtf.format(Math.round(diffSec / 86400), "day");
 }
 
-export type TextPart = { text: string; code: boolean };
-
-/** Split prose on `inline code` spans (backticks); everything else is plain text. */
-export function splitInlineCode(text: string): TextPart[] {
-  return text
-    .split(/(`[^`\n]+`)/g)
-    .filter((p) => p.length > 0)
-    .map((p) => (p.length > 2 && p.startsWith("`") && p.endsWith("`") ? { text: p.slice(1, -1), code: true } : { text: p, code: false }));
+/**
+ * Prepare LLM architecture prose for the Markdown renderer. Models sometimes
+ * put a bullet list on one line ("intro. - **Stack**: … - **Entry**: …"),
+ * which Markdown would show as raw text; start each such bullet on its own line.
+ */
+export function normalizeProse(text: string): string {
+  return text.replace(/[ \t]+-[ \t]+(?=\*\*)/g, "\n- ").replace(/^(?!- )([^\n]+)\n- /, "$1\n\n- ");
 }
 
 /** Group diagram nodes into left-to-right columns by their depth from the sources. */

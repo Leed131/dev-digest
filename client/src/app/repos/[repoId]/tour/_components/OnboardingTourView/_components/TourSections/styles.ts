@@ -3,14 +3,6 @@ import type { CSSProperties } from "react";
 export const s = {
   stack: { display: "flex", flexDirection: "column", gap: 20 } satisfies CSSProperties,
   prose: { margin: 0, fontSize: 15, lineHeight: 1.7, color: "var(--text-secondary)" } satisfies CSSProperties,
-  code: {
-    fontFamily: "var(--font-mono, monospace)",
-    fontSize: "0.92em",
-    padding: "1px 6px",
-    borderRadius: 5,
-    background: "var(--bg-hover, rgba(255,255,255,.06))",
-    color: "var(--accent)",
-  } satisfies CSSProperties,
   list: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 } satisfies CSSProperties,
   readingRow: { display: "flex", gap: 12, alignItems: "flex-start" } satisfies CSSProperties,
   badge: {

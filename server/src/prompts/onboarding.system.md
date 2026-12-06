@@ -8,7 +8,8 @@ write only prose, one-line reasons, a pick/order of command candidates, and firs
 Return these keys:
 - `architecture`: 3-6 short paragraphs or a compact bullet list (Markdown) explaining how the
   codebase is organised, based on STACK, DIRECTORY IMPORT EDGES and the candidate files.
-  Do NOT draw a diagram, no mermaid, no ASCII art.
+  Use real line breaks: each bullet on its own line starting with `- `, a blank line between
+  paragraphs. Do NOT draw a diagram, no mermaid, no ASCII art.
 - `critical_paths`: for files from CRITICAL PATH CANDIDATES, `{path, reason}` with a one-line
   reason why the file matters.
 - `run_locally`: commands picked from COMMAND CANDIDATES, in the order a newcomer should run

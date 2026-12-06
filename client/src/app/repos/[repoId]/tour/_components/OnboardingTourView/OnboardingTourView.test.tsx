@@ -97,11 +97,17 @@ describe("OnboardingTourView states", () => {
 
   it("AC-16: states 'based on top N of M files' when files were excluded", () => {
     setup({ data: { tour: makeTour(), index: INDEX } });
-    expect(screen.getByText("Based on top 50 of 12450 files")).toBeTruthy();
+    expect(screen.getByText("Based on top 50 of 12,450 indexed files")).toBeTruthy();
+  });
+
+  it("AC-2, AC-16: header and caption agree when the tree has more files than the index", () => {
+    setup({ data: { tour: makeTour({ files_considered: 10, files_indexed: 98, files_total: 115 }), index: INDEX } });
+    expect(screen.getByText(/Generated from index of 98 of 115 files · last refreshed/)).toBeTruthy();
+    expect(screen.getByText("Based on top 10 of 98 indexed files")).toBeTruthy();
   });
 
   it("AC-16: no caption when every file was considered", () => {
-    setup({ data: { tour: makeTour({ files_considered: 40, files_total: 40 }), index: INDEX } });
+    setup({ data: { tour: makeTour({ files_considered: 40, files_total: 40, files_indexed: 40 }), index: INDEX } });
     expect(screen.queryByText(/Based on top/)).toBeNull();
   });
 

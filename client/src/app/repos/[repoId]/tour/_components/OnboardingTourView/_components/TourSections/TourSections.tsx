@@ -5,7 +5,8 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import type { OnboardingTour } from "@devdigest/shared";
-import { splitInlineCode, visibleSections } from "../../helpers";
+import { Markdown } from "@devdigest/ui";
+import { normalizeProse, visibleSections } from "../../helpers";
 import { CommandList } from "../CommandList";
 import { DirDiagram } from "../DirDiagram";
 import { FileRow } from "../FileRow";
@@ -22,17 +23,9 @@ export function TourSections({ tour }: { tour: OnboardingTour }) {
       case "architecture":
         return (
           <>
-            <p style={s.prose}>
-              {splitInlineCode(sections.architecture.prose).map((p, i) =>
-                p.code ? (
-                  <code key={i} style={s.code}>
-                    {p.text}
-                  </code>
-                ) : (
-                  <React.Fragment key={i}>{p.text}</React.Fragment>
-                ),
-              )}
-            </p>
+            <div style={s.prose}>
+              <Markdown>{normalizeProse(sections.architecture.prose)}</Markdown>
+            </div>
             <DirDiagram diagram={sections.architecture.diagram} />
           </>
         );

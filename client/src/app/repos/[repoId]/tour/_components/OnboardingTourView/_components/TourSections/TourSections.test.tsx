@@ -42,6 +42,17 @@ describe("TourSections", () => {
     expect(within(arch).getByText("client → server.ts")).toBeTruthy();
   });
 
+  it("AC-12: architecture prose renders Markdown, including a bullet list written on one line", () => {
+    const tour = makeTour();
+    tour.sections.architecture.prose = "Ky is a tiny HTTP client. - **Stack**: TypeScript - **Entry point**: `source/index.ts`";
+    wrap(<TourSections tour={tour} />);
+    const arch = document.getElementById("architecture-overview")!;
+    expect(within(arch).queryByText(/\*\*/)).toBeNull();
+    expect(within(arch).getByText("Stack").tagName).toBe("STRONG");
+    expect(within(arch).getAllByRole("listitem").length).toBeGreaterThanOrEqual(2);
+    expect(within(arch).getByText("source/index.ts").tagName).toBe("CODE");
+  });
+
   it("AC-11, AC-28: critical paths list a reason and an Open link to the blob at the head sha", () => {
     wrap(<TourSections tour={makeTour()} />);
     const section = document.getElementById("critical-paths")!;
