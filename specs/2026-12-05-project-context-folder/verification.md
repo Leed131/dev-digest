@@ -30,7 +30,7 @@ run = `project-context-run.it`, pc = `project-context.it`, PCL =
 | AC-18 | Truncation recorded (should) | T5, T7, T11 | ac / ac.it "AC-18", RunTraceDrawer | 8d78b65, 18c6b98, 850a4dc | PASS | |
 | AC-19 | Read at base branch tip | T4, T7 | run "(AC-19)", `git-resolve-list` | 39b6a43, 18c6b98 | PASS | |
 | AC-20 | Repo-relative paths, workspace-wide agent | T7 | ac / ac.it "AC-20" | 18c6b98, 1ad22cf | PASS | |
-| AC-21 | Reviewer cites the invariant document | manual | ac.it "AC-21 (prerequisite)" | — | PARTIAL | manual demo with a real LLM not run yet |
+| AC-21 | Reviewer cites the invariant document | manual | ac.it "AC-21 (prerequisite)" + manual demo | PR #52, PR #53 | PASS | 2026-12-06 real LLM (deepseek-v4-flash): CRITICAL at `server/src/modules/repos/routes.ts:37-47` cites INV-1; trace Specs read `docs/architecture-invariants.md · 343 tok` — `docs/l05/ac21/` |
 | AC-22 | Inherited rows (should) | T6, T9 | pc, ContextTab, PCL | bab6d65, 1be09f9 | PASS | |
 | AC-23 | `used_by` count (should) | T6, T8 | pc, PCL | bab6d65, da60f90 | PASS | |
 | AC-24 | Count + token total (should) | T8, T9 | PCL, ContextTab | da60f90, 1be09f9 | PASS | |
@@ -44,10 +44,17 @@ run = `project-context-run.it`, pc = `project-context.it`, PCL =
 
 ## Open rows (block merge)
 
-- **AC-21** — run the manual demo: commit `docs/architecture-invariants.md`
-  ("module `api/` must not import `db/` directly") to a test repo, attach it
-  in the agent's Context tab, open a PR where `api/x.ts` imports `db/`, run
-  the review, confirm a finding cites the path and the trace shows Specs read.
+None. AC-21 closed by the manual demo (2026-12-06):
+`docs/architecture-invariants.md` (INV-1) merged to `main` in PR #52 and
+attached in the General Reviewer's Context tab; review of the violating demo
+PR #53 (deepseek/deepseek-v4-flash, $0.0003, one LLM call) returned a CRITICAL
+finding at `server/src/modules/repos/routes.ts:37-47` that cites INV-1; the
+trace shows Specs read `docs/architecture-invariants.md · 343 tok`.
+Note: the finding cites the document by its rule ID ("architecture invariant
+INV-1") rather than the literal file path; INV-1 exists only in that document,
+which is the single entry in Specs read, so the citation is unambiguous.
+Screenshots: [finding](../../docs/l05/ac21/1-finding-inv1.png),
+[trace](../../docs/l05/ac21/2-trace-specs-read.png).
 
 ## Verification commands
 
@@ -67,4 +74,4 @@ run = `project-context-run.it`, pc = `project-context.it`, PCL =
 
 ## Verdict
 
-INCOMPLETE — 30 PASS / 1 PARTIAL / 0 MISSING (incl. amendment AC-28–AC-31). Merge after the AC-21 demo.
+COMPLETE — 31 PASS / 0 PARTIAL / 0 MISSING (incl. amendment AC-28–AC-31; AC-21 by manual demo 2026-12-06).
