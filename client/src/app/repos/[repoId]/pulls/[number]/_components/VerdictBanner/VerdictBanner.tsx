@@ -18,8 +18,11 @@ export function VerdictBanner({
   blockers,
   agentName,
   costUsd,
+  costSlot,
   tokensIn,
   tokensOut,
+  action,
+  children,
 }: {
   verdict: Verdict;
   summary: string | null;
@@ -29,8 +32,14 @@ export function VerdictBanner({
   agentName?: string | null;
   /** Usage of the run behind this verdict; the cost line is hidden when unknown. */
   costUsd?: number | null;
+  /** Replaces the run cost line (e.g. a brief's own cost, with its own labels). */
+  costSlot?: React.ReactNode;
   tokensIn?: number | null;
   tokensOut?: number | null;
+  /** Optional control shown top-right, before the score (e.g. the brief refresh icon). */
+  action?: React.ReactNode;
+  /** Optional lines under the summary (e.g. brief notices). */
+  children?: React.ReactNode;
 }) {
   const t = useTranslations("prReview");
   const m = VERDICT_META[verdict] ?? VERDICT_META.comment;
@@ -54,12 +63,16 @@ export function VerdictBanner({
           )}
         </div>
         {summary && <p style={s.summary}>{summary}</p>}
+        {children}
       </div>
+      {action && <div style={s.action}>{action}</div>}
       {score != null && (
         <div style={s.scoreCol}>
           <CircularScore score={score} size={52} stroke={5} />
           <span style={s.scoreLabel}>{t("verdict.prScore")}</span>
-          {costUsd != null && (
+          {costSlot ? (
+            <div style={s.costLine}>{costSlot}</div>
+          ) : costUsd != null && (
             <div style={s.costLine}>
               <RunCostBadge
                 variant="usage"

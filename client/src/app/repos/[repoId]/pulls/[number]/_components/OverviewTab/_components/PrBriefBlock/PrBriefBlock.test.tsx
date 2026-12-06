@@ -152,13 +152,21 @@ describe("PrBriefBlock", () => {
     expect(screen.getByTestId("brief-missing")).toHaveTextContent("Blast radius — not available");
   });
 
-  it("AC-31: the banner shows the latest review (verdict, findings, blockers, summary, score)", () => {
+  it("AC-31: the banner shows the latest review (verdict, findings, blockers, score) with the brief's summary", () => {
     briefState.data = record;
     renderBlock([review]);
     expect(screen.getByText("Request changes")).toBeInTheDocument();
     expect(screen.getByText(/2 findings/)).toHaveTextContent("1 blocker");
-    expect(screen.getByText("Two blockers before merge.")).toBeInTheDocument();
+    expect(within(screen.getByTestId("brief-summary")).getByText(record.summary)).toBeInTheDocument();
+    expect(screen.queryByText("Two blockers before merge.")).not.toBeInTheDocument();
     expect(screen.getByText("61")).toBeInTheDocument();
+  });
+
+  it("AC-31: without a brief the banner shows the review summary and an inline Generate", () => {
+    briefState.data = null;
+    renderBlock([review]);
+    expect(screen.getByText("Two blockers before merge.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Generate/ })).toBeInTheDocument();
   });
 
   it("AC-32: the banner is hidden without a review", () => {

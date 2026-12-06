@@ -3,7 +3,6 @@ import type { CSSProperties } from "react";
 export const s = {
   stack: { display: "flex", flexDirection: "column", gap: 22 } satisfies CSSProperties,
   top: { position: "relative", display: "flex", flexDirection: "column", gap: 12 } satisfies CSSProperties,
-  refresh: (shifted: boolean): CSSProperties => ({ position: "absolute", top: 10, right: shifted ? 92 : 10, zIndex: 1 }),
   card: {
     border: "1px solid var(--border)",
     borderRadius: 8,
@@ -13,7 +12,7 @@ export const s = {
     flexDirection: "column",
     gap: 10,
   } satisfies CSSProperties,
-  summary: { margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--text-primary)" } satisfies CSSProperties,
+  summary: { flex: 1, margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--text-primary)" } satisfies CSSProperties,
   foot: { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", justifyContent: "flex-end" } satisfies CSSProperties,
   muted: { fontSize: 12.5, color: "var(--text-muted)", lineHeight: 1.5 } satisfies CSSProperties,
   title: { fontSize: 14, fontWeight: 600, color: "var(--text-secondary)" } satisfies CSSProperties,
@@ -46,7 +45,17 @@ export const s = {
     gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
     gap: 16,
   } satisfies CSSProperties,
-  cell: { minWidth: 0, display: "flex", flexDirection: "column" } satisfies CSSProperties,
-  /** Equal-height boxes; the blast map grows instead of hiding endpoints in a scroll. */
-  box: { flex: 1, minHeight: 360, borderRadius: 8, display: "flex", flexDirection: "column", gap: 4 } satisfies CSSProperties,
+  /** Bordered card per column; the section label sits inside it (design). */
+  panel: {
+    minWidth: 0,
+    display: "flex",
+    flexDirection: "column",
+    gap: 12,
+    padding: "16px 18px",
+    borderRadius: 10,
+    border: "1px solid var(--border)",
+    background: "var(--bg-elevated)",
+  } satisfies CSSProperties,
+  summaryRow: { display: "flex", alignItems: "flex-start", gap: 12 } satisfies CSSProperties,
+  inlineCta: { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 6 } satisfies CSSProperties,
 } as const;
