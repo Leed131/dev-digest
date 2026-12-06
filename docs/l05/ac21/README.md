@@ -6,8 +6,8 @@ Setup: `docs/architecture-invariants.md` (INV-1: route files must not import the
 
 ## 1. Project Context page — the `.md` files the repo offers
 
-`/repos/:repoId/context` lists the docs matched by the glob (`**/{specs,docs,insights}/**/*.md`) on the default branch, with preview, token counts and "Used by N agents". View-only.
-This screenshot was taken before the clone synced the new `main`, so it shows 30 files (20,730 tokens) and `architecture-invariants.md` is not in it yet; after the sync the list has 31 files (see step 2).
+`/repos/:repoId/context` lists the docs matched by the glob (`**/{specs,docs,insights}/**/*.md`) on the default branch — 31 files, 21,094 tokens — with a preview, token counts and "Used by N agents". View-only.
+Here `architecture-invariants.md` is selected: the INV-1 rule is visible in the preview and the header says "Used by 1 agent" (attached in step 2).
 
 ![Project Context page](0-project-context-page.png)
 

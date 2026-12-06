@@ -47,3 +47,5 @@ Verdict: READY
 Diff: `docs/l05/ac21/README.md` rewritten as a 4-step story; two screenshots added (`0-project-context-page.png`, `0b-agent-context-attached.png`), cropped to the DevDigest window (no desktop, chats or bookmarks). Docs only, English, no code or contracts touched; gates unchanged since the previous follow-up (client 332/332, server 51/51 onboarding/prompt, CI green on 9882428).
 
 Findings: 0 CRITICAL · 0 WARNING · 0 SUGGESTION. Verdict: READY
+
+Follow-up 2026-12-06 (later): step-1 screenshot replaced with the post-sync capture (31 files, `architecture-invariants.md` selected, "Used by 1 agent"), cropped to the DevDigest window; caption updated. Docs only — 0 CRITICAL. Verdict: READY
