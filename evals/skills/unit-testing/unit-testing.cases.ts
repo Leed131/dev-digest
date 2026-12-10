@@ -24,7 +24,8 @@ ${fence("stale-review.ts")}`,
       "every expect(...) line is directly preceded by a // comment that states the expected behaviour",
     ],
     grounding: ["isReviewStale", "expect("],
-    threshold: 0.75,
+    // Own case: the answer MUST contain all 4 practices (L06 step 2), so any miss fails it.
+    threshold: 1.0,
     maxTurns: 4,
   },
   {
