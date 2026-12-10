@@ -21,6 +21,7 @@ import { loadDiff } from "./diff-loader.js";
 import { IntentService } from "../intent/service.js";
 import { resolveSpecPaths } from "../project-context/injection.js";
 import { readDocument } from "../project-context/documents.js";
+import { resolveSkillBodies } from "../_shared/skill-bodies.js";
 
 /** Thrown by a run when the user cancels it mid-flight (between map files). */
 export class RunCancelledError extends Error {
@@ -294,17 +295,7 @@ export class ReviewRunExecutor {
       const linkedSkills = await this.container.agentsRepo.linkedSkills(
         agent.id,
       );
-      const skillBodies = linkedSkills
-        .filter((s) => s.skill.enabled)
-        .map((s) => {
-          // Skills from untrusted external sources (URL / community) are
-          // delimiter-wrapped so their body cannot act as injected instructions.
-          const untrustedSources = ["imported_url", "community"];
-          if (untrustedSources.includes(s.skill.source)) {
-            return `<untrusted source="skill:${s.skill.source}">\n${s.skill.body.replaceAll("</untrusted>", "<\\/untrusted>")}\n</untrusted>`;
-          }
-          return s.skill.body;
-        });
+      const skillBodies = resolveSkillBodies(linkedSkills);
       if (skillBodies.length > 0) {
         runLog.info(
           `Skills: ${skillBodies.length} skill(s) attached to prompt`,
