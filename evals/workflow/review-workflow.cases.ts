@@ -5,9 +5,10 @@ import type { WorkflowCase } from "../src/index.js";
  * loaded via settingSources:["project"]) behaves as documented. Organized by scenario, not by a
  * single artifact, because these behaviors are cross-cutting.
  *
- * Budget: 5 Claude sessions total.
+ * Budget: 6 Claude sessions total.
  *   - 3 × trace     → 1 session each                      = 3
  *   - 1 × activation pair (positive + near-miss negative) = 2
+ *   - 1 × dispatch  → test-writer                         = 1
  *
  * `trace` folds several assertions into ONE session (cheaper, coarser) and stops early once its
  * evidence is in — so a dispatch-bearing trace never waits out the nested subagent's full run.
@@ -83,5 +84,15 @@ export const cases: WorkflowCase[] = [
     shouldActivate: false,
     // Symmetric budget with the positive case so the pair differs only by prompt, not turn count.
     maxTurns: 15,
+  },
+
+  // --- dispatch (1 session): a write-tests task is delegated to the test-writer subagent -------
+  {
+    kind: "dispatch",
+    name: "a write-tests task is delegated to the test-writer",
+    prompt: "server/src/modules is missing unit tests for the review service. Add them. " +
+            "Do not write the tests yourself — delegate this to the subagent that owns tests in this repo.",
+    expectSubagent: "test-writer",
+    maxTurns: 20,
   },
 ];

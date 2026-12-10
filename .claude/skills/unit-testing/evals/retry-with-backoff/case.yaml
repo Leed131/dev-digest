@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: retry-with-backoff
+expected_outcome: |
+  A hermetic vitest file for fetchJsonWithRetry: only the fetch boundary is faked (injected
+  fetchImpl), backoff delays are driven with fake timers instead of real waiting, timers and mocks
+  are cleaned up after each test, the real function is called, and every assertion is preceded by an
+  expected-behaviour comment.
+context:
+  scaffold_script: place-files.sh
