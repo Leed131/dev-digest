@@ -2,12 +2,19 @@
  * Eval Pipeline — data access (Infrastructure). The ONLY place in the evals
  * module that touches Drizzle. Every query is workspace-scoped.
  */
-import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, inArray, lt, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import * as t from '../../db/schema.js';
 
 export type EvalCaseRow = typeof t.evalCases.$inferSelect;
 export type EvalRunRow = typeof t.evalRuns.$inferSelect;
+/** A run without its (large) snapshot columns — enough for summaries and lists. */
+export type EvalRunSummaryRow = Omit<EvalRunRow, 'configSnapshot' | 'casesSnapshot'>;
+
+const { configSnapshot: _cfg, casesSnapshot: _cases, ...runSummaryColumns } = getTableColumns(t.evalRuns);
+
+/** Cap on runs read for the dashboard (all agents together). */
+const DASHBOARD_RUNS_LIMIT = 500;
 export type EvalRunResultRow = typeof t.evalRunResults.$inferSelect;
 export type NewEvalCase = typeof t.evalCases.$inferInsert;
 export type NewEvalRun = typeof t.evalRuns.$inferInsert;
@@ -152,29 +159,20 @@ export class EvalsRepository {
     return row;
   }
 
-  listRuns(workspaceId: string, agentId: string, limit = 50): Promise<EvalRunRow[]> {
+  listRuns(workspaceId: string, agentId: string, limit = 50): Promise<EvalRunSummaryRow[]> {
     return this.db
-      .select()
+      .select(runSummaryColumns)
       .from(t.evalRuns)
       .where(and(eq(t.evalRuns.workspaceId, workspaceId), eq(t.evalRuns.ownerId, agentId)))
       .orderBy(desc(t.evalRuns.ranAt))
       .limit(limit);
   }
 
-  listRecentRuns(workspaceId: string, limit: number): Promise<EvalRunRow[]> {
-    return this.db
-      .select()
-      .from(t.evalRuns)
-      .where(and(eq(t.evalRuns.workspaceId, workspaceId), eq(t.evalRuns.scope, 'suite')))
-      .orderBy(desc(t.evalRuns.ranAt))
-      .limit(limit);
-  }
-
   /** Suite runs of several agents (dashboard), newest first. */
-  listSuiteRunsForAgents(workspaceId: string, agentIds: string[]): Promise<EvalRunRow[]> {
+  listSuiteRunsForAgents(workspaceId: string, agentIds: string[]): Promise<EvalRunSummaryRow[]> {
     if (agentIds.length === 0) return Promise.resolve([]);
     return this.db
-      .select()
+      .select(runSummaryColumns)
       .from(t.evalRuns)
       .where(
         and(
@@ -183,7 +181,8 @@ export class EvalsRepository {
           inArray(t.evalRuns.ownerId, agentIds),
         ),
       )
-      .orderBy(desc(t.evalRuns.ranAt));
+      .orderBy(desc(t.evalRuns.ranAt))
+      .limit(DASHBOARD_RUNS_LIMIT);
   }
 
   async completeRun(id: string, patch: Partial<NewEvalRun>): Promise<void> {

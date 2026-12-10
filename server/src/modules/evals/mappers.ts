@@ -13,7 +13,7 @@ import {
   type EvalRunDetail,
   type EvalRunSummary,
 } from '@devdigest/shared';
-import type { EvalCaseRow, EvalRunResultRow, EvalRunRow } from './repository.js';
+import type { EvalCaseRow, EvalRunResultRow, EvalRunRow, EvalRunSummaryRow } from './repository.js';
 
 const iso = (d: Date | null | undefined): string | null => (d ? d.toISOString() : null);
 
@@ -44,7 +44,7 @@ export function toCaseSnapshot(row: EvalCaseRow): EvalCaseSnapshot {
   });
 }
 
-export function toRunSummary(row: EvalRunRow, agentName?: string | null): EvalRunSummary {
+export function toRunSummary(row: EvalRunSummaryRow, agentName?: string | null): EvalRunSummary {
   return {
     id: row.id,
     agent_id: row.ownerId,

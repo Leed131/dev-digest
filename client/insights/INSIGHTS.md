@@ -83,6 +83,8 @@ See also: `insights/gotchas.md` for known quirks at project start.
 
 ## Recurring Errors & Fixes
 
+2026-12-10 — A modal rendered inside FindingCard looked half-transparent once the finding was accepted: the card dims itself with `opacity` for judged findings, and opacity applies to all descendants (a fixed-position child cannot escape it). Render such modals through `createPortal(…, document.body)`. Also: vendor `IconBtn` has no `disabled` prop, and the pencil icon is `Edit`, not `Pencil`. Files: client/src/app/repos/[repoId]/pulls/[number]/_components/FindingCard/TurnIntoEvalCase.tsx.
+
 2026-06-17 — `git add` on paths with square brackets (Next.js dynamic routes like `[repoId]`, `[number]`) fails in zsh with "no matches found: client/src/app/repos/[repoId]/..." — zsh glob-expands brackets before git sees them. Fix: always quote such paths: `git add "client/src/app/repos/[repoId]/pulls/..."`. ref: client/src/app/repos/[repoId]/pulls/constants.ts:1
 
 2026-06-20 — `src/lib/hooks/reviews.ts` imports `notify` directly via `from "../toast"` (sibling relative path), NOT through any barrel. When moving `toast.tsx` into `lib/contexts/`, updating only `app/` consumers is not enough — files inside `lib/hooks/` have their own direct imports. Always grep inside `lib/hooks/*.ts` when relocating lib files. Fix: change to `from "../contexts/toast"`. ref: client/src/lib/hooks/reviews.ts:8

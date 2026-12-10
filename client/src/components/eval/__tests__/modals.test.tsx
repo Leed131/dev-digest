@@ -82,7 +82,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   createMock.mockResolvedValue({ id: "case-1" });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("EvalCaseModal", () => {
   it("confirming a dismissed-finding draft saves it as active (must_not_flag)", async () => {
@@ -104,6 +107,7 @@ describe("EvalCaseModal", () => {
     expect(save).not.toBeDisabled();
     fireEvent.change(screen.getByLabelText("caseModal.expected"), { target: { value: "[{" } });
     expect(save).toBeDisabled();
+    fireEvent.click(save);
     expect(createMock).not.toHaveBeenCalled();
   });
 

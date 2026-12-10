@@ -63,7 +63,7 @@ export const EvalCaseUpsert = z.object({
   input_diff: z.string().min(1).max(EVAL_CASE_MAX_DIFF_BYTES),
   expectations: EvalExpectations,
   status: EvalCaseStatus.default('active'),
-  source_finding_id: z.string().nullish(),
+  source_finding_id: z.string().uuid().nullish(),
   notes: z.string().max(2000).nullish(),
 });
 export type EvalCaseUpsert = z.infer<typeof EvalCaseUpsert>;

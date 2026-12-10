@@ -104,7 +104,6 @@ export class EvalRunner {
         tokensIn += outcome.tokensIn;
         tokensOut += outcome.tokensOut;
         cost = cost == null || outcome.costUsd == null ? null : cost + outcome.costUsd;
-        scored.push({ status: score.status, score, outcome: caseOutcome });
         await store.insertResult({
           runId,
           caseId: c.id,
@@ -120,6 +119,8 @@ export class EvalRunner {
           durationMs: now() - caseStart,
           error: null,
         });
+        // Only after the row is stored, so a failed insert is not counted twice.
+        scored.push({ status: score.status, score, outcome: caseOutcome });
       } catch (err) {
         logger?.warn({ runId, case: c.name, err: (err as Error).message }, 'eval: case failed');
         scored.push({ status: 'error' });

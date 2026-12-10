@@ -31,6 +31,8 @@ See also: `insights/gotchas.md` for known quirks at project start.
 
 ## Codebase Patterns
 
+2026-12-10 — Eval Pipeline (L06): a run copies its cases and the agent config into `eval_runs.cases_snapshot/config_snapshot` in the SAME transaction as the run insert, and the background `EvalRunner` reads only those snapshots — that is what makes runs reproducible while users keep editing cases. Scoring (`modules/evals/scoring.ts`) is a pure module whose only import is `@devdigest/shared`; a test asserts the import list, which is a cheap, durable "no LLM in scoring" guard. List/dashboard queries must project away the snapshot jsonb columns (`getTableColumns` minus snapshots) — they can hold 50 × 200 KB diffs per run. Files: server/src/modules/evals/{repository,runner,scoring}.ts.
+
 2026-06-30 — `assertInsideCloneForWrite` (path-guard.ts) uses `realpath` on the **parent directory** when the target file does not yet exist — this allows creating a brand-new file inside the clone while still blocking a symlinked parent. The key: `fs.realpath(resolved)` throws ENOENT → catch → `realpath(path.dirname(resolved))` instead. `assertInsideClone` (for reads) requires the file to already exist; it will throw ValidationError with the ENOENT code if the file is absent. ref: server/src/modules/project-context/path-guard.ts:52
 
 2026-06-30 — The `assertContained` guard uses `realTarget.startsWith(realRoot + path.sep)` (NOT a bare prefix like `realRoot`). The `path.sep` suffix is mandatory: without it `/clone-root-extra/file` would pass when `realRoot` is `/clone-root`. Both `realRoot` and `realTarget` must be realpath-expanded before comparison or a symlink at any segment can still escape. ref: server/src/modules/project-context/path-guard.ts:115
@@ -56,6 +58,8 @@ See also: `insights/gotchas.md` for known quirks at project start.
 2026-06-17 — `nullish()` (not `nullable()` or `optional()`) is the convention for optional DTO fields in `platform.ts`. Use `z.number().nullish()` for fields that may be absent from older DB rows — accepts both `null` and `undefined` from Drizzle. ref: server/src/vendor/shared/contracts/platform.ts:157
 
 ## Tool & Library Notes
+
+2026-12-10 — `drizzle-kit generate` stops with "Interactive prompts require a TTY" when a column is added to a table that already has rows in snapshots (it asks rename-vs-create). In a non-TTY shell, feed it Enter presses through `script`: `(for i in $(seq 1 40); do sleep 0.7; printf '\r'; done) | timeout 60 script -qfc "pnpm db:generate" /dev/null` — the default choice is "create column". Always read the generated SQL afterwards. Files: server/src/db/migrations/0012_safe_rictor.sql.
 
 2026-06-30 — When `meta/0010_snapshot.json` is absent, `pnpm db:generate` diffs against snapshot 0009 and re-emits every column added by migration 0010 (e.g. `threat_level`) alongside the genuinely new columns. Fix: manually remove the already-applied column lines from the generated SQL before committing. The `meta/_journal.json` and the new snapshot are still correct — only the `.sql` file needs the spurious lines stripped. ref: server/src/db/migrations/0011_loud_banshee.sql:1
 

@@ -61,7 +61,7 @@ function StatusIcon({ c }: { c: EvalCaseListItem }) {
     return <Icon.CheckCircle size={20} style={{ color: "var(--ok)" }} aria-label={t("tab.status.passed")} />;
   if (st === "failed" || st === "error")
     return <Icon.XCircle size={20} style={{ color: "var(--crit)" }} aria-label={t(`tab.status.${st}`)} />;
-  return <span style={s.dot} aria-label={t("tab.status.never")} />;
+  return <span role="img" style={s.dot} aria-label={t("tab.status.never")} />;
 }
 
 export function EvalsTab({ agent }: { agent: Agent }) {
@@ -69,6 +69,12 @@ export function EvalsTab({ agent }: { agent: Agent }) {
   const runs = useEvalRuns(agent.id);
   const running = !!runs.data?.some((r) => r.status === "running");
   const cases = useEvalCases(agent.id, running);
+  // One more refresh when a run finishes, so the last case results show up.
+  const wasRunning = React.useRef(running);
+  React.useEffect(() => {
+    if (wasRunning.current && !running) void cases.refetch();
+    wasRunning.current = running;
+  }, [running, cases]);
   const start = useStartEvalRun();
   const del = useDeleteEvalCase();
   const [modal, setModal] = React.useState<EvalCaseModalMode | null>(null);
@@ -90,7 +96,7 @@ export function EvalsTab({ agent }: { agent: Agent }) {
       { onError: (e) => notify.error((e as Error).message) },
     );
   const remove = (c: EvalCaseListItem) => {
-    if (window.confirm(t("tab.deleteConfirm", { name: c.name }))) del.mutate(c.id);
+    if (window.confirm(t("tab.deleteConfirm", { name: c.name }))) del.mutate(c.id, { onError: (e) => notify.error((e as Error).message) });
   };
 
   return (
@@ -134,7 +140,7 @@ export function EvalsTab({ agent }: { agent: Agent }) {
       <div style={s.casesHead}>
         <h2 style={s.h2}>{t("tab.cases")}</h2>
         {withResult.length > 0 && (
-          <span style={s.passing(passing === withResult.length)}>
+          <span style={s.passing(passing === runnable.length)}>
             {t("tab.passing", { passed: passing, total: runnable.length })}
           </span>
         )}

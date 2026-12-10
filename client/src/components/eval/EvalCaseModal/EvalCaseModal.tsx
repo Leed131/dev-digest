@@ -12,6 +12,7 @@ import { Button, Icon, Modal, Toggle } from "@devdigest/ui";
 import type { EvalCaseDraft, EvalCaseListItem, EvalCaseSource, EvalCaseUpsertBody } from "@devdigest/shared";
 import { useCreateEvalCase, useStartEvalRun, useUpdateEvalCase } from "@/lib/hooks/evals";
 import { ApiError } from "@/lib/api";
+import { notify } from "@/lib/contexts/toast";
 import { expectationSkeleton, money, parseExpectations } from "../helpers";
 import { s } from "./styles";
 
@@ -101,7 +102,11 @@ export function EvalCaseModal({
         mode.kind === "edit"
           ? await update.mutateAsync({ caseId: mode.item.id, body })
           : await create.mutateAsync({ agentId: init.agentId, body });
-      if (runOnSave) run.mutate({ agentId: init.agentId, body: { scope: "case", case_id: saved.id } });
+      if (runOnSave)
+        run.mutate(
+          { agentId: init.agentId, body: { scope: "case", case_id: saved.id } },
+          { onError: (e) => notify.error((e as Error).message) },
+        );
       onSaved?.(saved.id);
       onClose();
     } catch (e) {
@@ -111,7 +116,10 @@ export function EvalCaseModal({
 
   const runNow = () => {
     if (mode.kind !== "edit") return;
-    run.mutate({ agentId: init.agentId, body: { scope: "case", case_id: mode.item.id } });
+    run.mutate(
+      { agentId: init.agentId, body: { scope: "case", case_id: mode.item.id } },
+      { onError: (e) => notify.error((e as Error).message) },
+    );
   };
 
   const addSkeleton = () => {

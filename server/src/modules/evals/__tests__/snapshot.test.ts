@@ -9,7 +9,7 @@ import type { EvalRunRow, NewEvalRun, NewEvalRunResult } from '../repository.js'
 const diff = (path: string) =>
   [`diff --git a/${path} b/${path}`, '--- /dev/null', `+++ b/${path}`, '@@ -0,0 +1,3 @@', '+a', '+b', '+c'].join('\n');
 
-const live: EvalCaseSnapshot[] = [
+const makeLive = (): EvalCaseSnapshot[] => [
   { id: '1', name: 'one', input_diff: diff('a.ts'), expectations: [{ kind: 'must_find', file: 'a.ts', start_line: 2, end_line: 2 }] },
   { id: '2', name: 'two', input_diff: diff('b.ts'), expectations: [{ kind: 'must_find', file: 'b.ts', start_line: 3, end_line: 3 }] },
 ];
@@ -45,7 +45,10 @@ function fakeStore(snapshot: EvalCaseSnapshot[]) {
 }
 
 describe('eval run works on a frozen snapshot of cases', () => {
+  // The runner reads only the run's stored snapshot; the end-to-end check
+  // (service + Postgres) is in test/evals.it.test.ts.
   it('editing / deleting / adding a case after the run started does not change the run', async () => {
+    const live = makeLive();
     const snapshot = buildSnapshot(live);
     const versionAtStart = datasetVersion(snapshot);
     const { store, results, completed } = fakeStore(snapshot);

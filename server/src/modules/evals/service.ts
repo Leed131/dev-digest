@@ -214,6 +214,8 @@ export class EvalsService {
     const agent = await this.agentOrThrow(workspaceId, agentId);
     const scope = body.scope ?? 'suite';
     if (scope === 'case' && !body.case_id) throw new ValidationError('case_id is required for a case run');
+    // Reap runs orphaned by a crash so they do not block a new run forever.
+    await this.repo.failStaleRuns(new Date(Date.now() - EVAL_STALE_RUN_MS));
     if (await this.repo.runningRunFor(agent.id)) {
       throw new ConflictError('An eval run is already running for this agent');
     }

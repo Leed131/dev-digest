@@ -16,7 +16,7 @@ import { s } from "./styles";
 function AgentRow({ a, onOpen }: { a: EvalAgentOverview; onOpen: () => void }) {
   const t = useTranslations("eval");
   const r = a.last_run;
-  const trend = a.recall_trend.map((v) => v ?? 0);
+  const trend = a.recall_trend.filter((v): v is number => v != null);
   const sub = !r
     ? t("dashboard.neverRun", { n: a.cases_active })
     : r.status === "running"

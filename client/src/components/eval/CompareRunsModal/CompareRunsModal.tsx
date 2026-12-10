@@ -63,9 +63,13 @@ function CompareBody({ a, b, onClose }: { a: EvalRunDetail; b: EvalRunDetail; on
 
   const doPromote = async () => {
     if (!window.confirm(t("compare.promoteConfirm", { v: newRun.prompt_version }))) return;
-    const res = await promote.mutateAsync(newRun.id);
-    notify.success(t("compare.promoted", { v: newRun.prompt_version, now: res.version }));
-    onClose();
+    try {
+      const res = await promote.mutateAsync(newRun.id);
+      notify.success(t("compare.promoted", { v: newRun.prompt_version, now: res.version }));
+      onClose();
+    } catch (e) {
+      notify.error((e as Error).message);
+    }
   };
 
   return (
