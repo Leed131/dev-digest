@@ -1,6 +1,6 @@
 ---
 name: unit-testing
-description: DevDigest rules for hermetic unit tests (plain *.test.ts, vitest) in server/, reviewer-core/ and client/. ALWAYS invoke before writing or editing a *.test.ts unit test — fixed clock, cleanup after each test, mock only I/O boundaries, FakeLlmProvider for LLM calls, no snapshots of dynamic output, an expected-behaviour comment before every assertion. Not for *.it.test.ts integration tests.
+description: DevDigest rules for hermetic unit tests (plain *.test.ts, vitest) in server/, reviewer-core/ and client/. ALWAYS invoke before writing or editing a *.test.ts unit test — fixed clock, cleanup after each test, mock only I/O boundaries, FakeLlmProvider for LLM calls, no snapshots of dynamic output. Not for *.it.test.ts integration tests.
 ---
 
 # Unit testing (DevDigest)
@@ -60,7 +60,6 @@ describe("isExpired", () => {
 
   it("treats a token issued 2 hours ago with a 1 hour TTL as expired", () => {
     const issuedAt = new Date("2026-01-15T10:00:00Z");
-    // a token past its TTL must be reported as expired
     expect(isExpired(issuedAt, 60 * 60 * 1000)).toBe(true);
   });
 });
