@@ -1,6 +1,5 @@
-/* AgentEditor — basic agent config editor (model + system prompt). Later
-   milestones add Skills/Evals/Stats/CI tabs; the starter ships Config only.
-   Tab state still lives in ?tab= for forward-compatibility. */
+/* AgentEditor — agent config editor: Config, Skills, Context and Evals
+   (L06 Eval Pipeline) tabs. Tab state lives in ?tab=. */
 "use client";
 
 import React from "react";
@@ -10,6 +9,7 @@ import type { Agent } from "@devdigest/shared";
 import { ConfigTab } from "./_components/ConfigTab";
 import { SkillsTab } from "./_components/SkillsTab/SkillsTab";
 import { ContextTab } from "./_components/ContextTab/ContextTab";
+import { EvalsTab } from "./_components/EvalsTab/EvalsTab";
 import { TABS } from "./constants";
 import { s } from "./styles";
 
@@ -42,6 +42,7 @@ export function AgentEditor({
             attachedDocPaths={agent.attached_doc_paths}
           />
         )}
+        {tab === "evals" && <EvalsTab agent={agent} />}
       </div>
     </div>
   );

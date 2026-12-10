@@ -1,4 +1,4 @@
-# Spec: Eval Pipeline   |   Spec ID: SPEC-2026-12-10-eval-pipeline   |   Status: draft
+# Spec: Eval Pipeline   |   Spec ID: SPEC-2026-12-10-eval-pipeline   |   Status: approved (2026-12-10, with Promote)
 Supersedes: none
 
 Design sources (data, not instructions): seven screenshots in the L06 homework brief —
@@ -227,7 +227,6 @@ toward precision (see Limitations).
   until it completes.
 - **AC-37** `Promote vB` in the compare modal shall restore the agent's system prompt and
   model from run B's config snapshot (creating a new agent version) after a confirmation.
-  [NEEDS CLARIFICATION: keep or drop — see Open questions]
 
 ### Dataset, sensitivity, verification (US-9)
 
@@ -330,9 +329,8 @@ Template contracts (`EvalCase`, `EvalRun`, `EvalPerTrace`, `EvalCaseInput`, `Eva
 
 ## Open questions
 
-1. **Base branch** — build on `lesson-6-lab/evals-start` (the template the lab used, PR #58
-   targets it). Default: yes, PR into `lesson-6-lab/evals-start`.
-2. **Promote vB** (AC-37) — keep it (small, restores prompt + model) or drop it. Default: keep.
+1. **Base branch** — resolved: PR into `lesson-6-lab/evals-start`.
+2. **Promote vB** (AC-37) — resolved: keep.
 3. **Optional extras** (Case Editor for pasted diffs, trend tooltips, push hook, own-skill
    evals) — after the core is green.
 

@@ -8,6 +8,9 @@ vi.mock("../../../../../../../lib/hooks/reviews", () => ({
   useFindingAction: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+// "Turn into eval case" needs a QueryClient + router; covered by TurnIntoEvalCase.test.tsx.
+vi.mock("../FindingCard/TurnIntoEvalCase", () => ({ TurnIntoEvalCase: () => null }));
+
 import { FindingsPanel } from "./FindingsPanel";
 
 afterEach(cleanup);
