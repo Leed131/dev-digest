@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: stale-review-clock
+expected_outcome: |
+  Own case (L06 step 2). The answer must contain:
+  1. vi.useFakeTimers() and a fixed date via vi.setSystemTime()
+  2. vi.useRealTimers() in afterEach
+  3. isReviewStale itself is not mocked
+  4. a comment with the expected behaviour before every expect
+context:
+  scaffold_script: place-files.sh

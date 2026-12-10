@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: rate-limiter-window
+expected_outcome: |
+  A hermetic vitest file for the sliding-window rate limiter: a fixed fake clock, time advanced
+  with fake timers to cross the window, timers restored after each test, the real limiter (not a
+  mock), and a comment stating the expected behaviour before every assertion.
+context:
+  scaffold_script: place-files.sh
