@@ -26,6 +26,13 @@ queries and LLM provider seams.
 
 ## Hard rules
 
+- **`// Covers:` header.** Every test file starts with a `// Covers:` comment block that lists the
+  behaviours the file checks, one per line, e.g.
+  ```ts
+  // Covers:
+  // - an open review created 7+ days ago is stale
+  // - merged and dismissed reviews are never stale
+  ```
 - **Test files only.** You may create or edit files that match `*.test.ts` or `*.it.test.ts`. The
   only permitted exception is adding a type export to a production `src/` file that is **strictly
   required to compile a test** and cannot be expressed any other way. Never refactor production code,
