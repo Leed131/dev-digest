@@ -35,25 +35,12 @@ Extracted from the `test-writer` agent's hard rules so any session can apply the
 
 - Code that talks to an LLM is tested by injecting a `FakeLlmProvider` (or an equivalent test
   double) at the `LLMProvider` interface. No real model calls in unit tests.
-- Assert on the **parsed structure** of the result (fields, types, counts, severities) — never on
-  raw text or exact LLM-generated strings.
 
 ## 5. No snapshots of dynamic output
 
 - Do not use `toMatchSnapshot()` / `toMatchInlineSnapshot()` for output that contains LLM text,
   timestamps or random ids.
 - Use `toMatchObject()` with `expect.any(String)` / `expect.any(Number)` for the dynamic parts.
-
-## 6. Expected-behaviour comment before every assertion
-
-- Put a `//` comment stating the behavioural contract on the line **directly above every
-  `expect(...)`** — one comment per `expect`, even when several `expect`s check related things,
-  e.g. `// a review older than 24 hours is stale`. Do not let one comment cover a group of
-  `expect`s; a reviewer (and the eval) checks each assertion line on its own.
-- The comment describes the **expected behaviour**, not the code ("calls foo") — this is the
-  guard against tautological tests that just restate current output.
-- If the contract is unclear, write `// TODO: contract unclear — skipping assertion` instead of
-  asserting whatever the code currently returns.
 
 ## Out of scope
 
