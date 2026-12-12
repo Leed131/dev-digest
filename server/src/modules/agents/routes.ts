@@ -10,6 +10,12 @@ import { AgentsService } from './service.js';
 /** `/providers/:id` addresses a provider by name, not a uuid. */
 const ProviderParams = z.object({ id: Provider });
 
+/** `?page=&limit=` for the paginated agent history. */
+const HistoryQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
 /** `/agents/:id/versions/:version` — id is a uuid, version a positive integer. */
 const VersionParams = z.object({
   id: z.string().uuid(),
@@ -22,7 +28,7 @@ const VersionParams = z.object({
  *   GET    /agents/:id              → one agent
  *   POST   /agents                  → create
  *   PUT    /agents/:id              → update / toggle enabled (versions config)
- *   GET    /agents/:id/versions     → config history (newest first)
+ *   GET    /agents/:id/history      → paginated config history (newest first)
  *   GET    /agents/:id/versions/:version → one config snapshot
  *   GET    /agents/:id/skills       → linked skills (ordered)
  *   POST   /agents/:id/skills       → set ordered links {links:[{skill_id,enabled}]}, set/reorder (skill_ids) OR link one
@@ -128,12 +134,19 @@ export default async function agentsRoutes(appBase: FastifyInstance) {
     return { ok: true };
   });
 
-  app.get('/agents/:id/versions', { schema: { params: IdParams } }, async (req) => {
-    const { workspaceId } = await getContext(app.container, req);
-    const versions = await service.listVersions(workspaceId, req.params.id);
-    if (!versions) throw new NotFoundError('Agent not found');
-    return versions;
-  });
+  // Paginated history: GET /agents/:id/history?page=1&limit=20
+  app.get(
+    '/agents/:id/history',
+    { schema: { params: IdParams, querystring: HistoryQuery } },
+    async (req) => {
+      const { workspaceId } = await getContext(app.container, req);
+      const versions = await service.listVersions(workspaceId, req.params.id);
+      if (!versions) throw new NotFoundError('Agent not found');
+      const { page, limit } = req.query;
+      const items = versions.slice((page - 1) * limit, page * limit);
+      return { items, total: versions.length, page };
+    },
+  );
 
   app.get(
     '/agents/:id/versions/:version',

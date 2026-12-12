@@ -37,7 +37,7 @@ export function toAgentVersionDto(row: AgentVersionRow): AgentVersion {
     agent_id: row.agentId,
     version: row.version,
     config: AgentVersionConfig.parse(row.configJson),
-    created_at: row.createdAt.toISOString(),
+    createdAt: row.createdAt.toISOString(),
   };
 }
 
