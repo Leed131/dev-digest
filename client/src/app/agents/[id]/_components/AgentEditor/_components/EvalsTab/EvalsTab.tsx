@@ -1,5 +1,6 @@
 /* EvalsTab — AgentEditor → Evals (design 5): latest eval metrics with deltas,
-   the agent's eval cases with their last result, run / edit / delete. */
+   the agent's eval cases with their last result, run / edit / delete, and the
+   run history with "compare two runs" (same modal as the dashboard). */
 "use client";
 
 import React from "react";
@@ -15,7 +16,9 @@ import {
 } from "@/lib/hooks/evals";
 import { notify } from "@/lib/contexts/toast";
 import {
+  CompareRunsModal,
   EvalCaseModal,
+  RunsTable,
   METRIC_COLOR,
   caseChip,
   deltaPts,
@@ -78,6 +81,10 @@ export function EvalsTab({ agent }: { agent: Agent }) {
   const start = useStartEvalRun();
   const del = useDeleteEvalCase();
   const [modal, setModal] = React.useState<EvalCaseModalMode | null>(null);
+  const [selected, setSelected] = React.useState<string[]>([]);
+  const [comparing, setComparing] = React.useState(false);
+  const toggleRun = (id: string) =>
+    setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur.slice(-1), id]));
 
   const { latest, previous } = latestPair(runs.data ?? []);
   const list = cases.data ?? [];
@@ -102,6 +109,9 @@ export function EvalsTab({ agent }: { agent: Agent }) {
   return (
     <div style={s.wrap}>
       {modal && <EvalCaseModal mode={modal} onClose={() => setModal(null)} />}
+      {comparing && selected.length === 2 && (
+        <CompareRunsModal runIds={[selected[0]!, selected[1]!]} onClose={() => setComparing(false)} />
+      )}
 
       <div style={s.sectionHead}>
         <span style={s.sectionLabel}>
@@ -195,6 +205,21 @@ export function EvalsTab({ agent }: { agent: Agent }) {
           </div>
         ))}
       </div>
+
+      {(runs.data?.length ?? 0) > 0 && (
+        <>
+          <div style={s.casesHead}>
+            <h2 style={s.h2}>{t("detail.recentRuns")}</h2>
+            {selected.length > 0 && <span style={s.caseSub}>{t("detail.selected", { n: selected.length })}</span>}
+            <span style={{ marginLeft: "auto" }} title={selected.length === 2 ? undefined : t("detail.compareHint")}>
+              <Button kind="primary" icon="GitMerge" disabled={selected.length !== 2} onClick={() => setComparing(true)}>
+                {t("detail.compare")}
+              </Button>
+            </span>
+          </div>
+          <RunsTable runs={runs.data ?? []} selectable selected={selected} onToggle={toggleRun} />
+        </>
+      )}
     </div>
   );
 }
