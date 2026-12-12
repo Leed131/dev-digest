@@ -2,7 +2,9 @@
  * Eval Pipeline — mechanical scoring (Domain, pure).
  *
  * No I/O, no LLM, no framework imports: a finding satisfies an expectation iff
- * the normalized file paths are equal AND the inclusive line ranges overlap.
+ * the normalized file paths are equal AND the inclusive line ranges overlap
+ * AND — for a must_find that names a category — the finding has that category.
+ * (A must_not_flag is location-only: anything reported there is a false positive.)
  * Limitations of this rule are documented in specs/eval-pipeline.md
  * ("Scoring limitations").
  */
@@ -32,10 +34,16 @@ export function overlaps(aStart: number, aEnd: number, bStart: number, bEnd: num
 }
 
 export function matches(finding: EvalScoredFinding, exp: EvalExpectation): boolean {
-  return (
+  const sameSpot =
     normalizePath(finding.file) === normalizePath(exp.file) &&
-    overlaps(finding.start_line, finding.end_line, exp.start_line, exp.end_line)
-  );
+    overlaps(finding.start_line, finding.end_line, exp.start_line, exp.end_line);
+  if (!sameSpot) return false;
+  // Location alone let an off-topic comment ("missing JSDoc") count as the
+  // expected SSRF finding, so a wrong prompt could even raise recall.
+  if (exp.kind === 'must_find' && exp.category) {
+    return finding.category === exp.category;
+  }
+  return true;
 }
 
 /** Per-case scoring input: grounded findings + the dropped (invalid citation) ones. */

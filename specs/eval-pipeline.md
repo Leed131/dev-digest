@@ -24,7 +24,8 @@ model, prompt version and cost, so two runs are only compared when that comparis
 meaningful.
 
 Scoring is **mechanical**: an expectation is anchored to `file:line`, so a match is
-"same file + overlapping line range" computed by code. No LLM-as-judge participates in the
+"same file + overlapping line range" computed by code; a `must_find` that names a
+`category` also requires the finding to have that category. No LLM-as-judge participates in the
 base metrics; a judged "explanation quality" score, if ever added, is a separate metric
 (non-goal here).
 
@@ -93,7 +94,11 @@ toward precision (see Limitations).
    drift inside a case cannot happen; but a case built from an old PR does not follow later
    code. A new case is needed when the code moves.
 2. **Location ≠ meaning** — a finding on the right lines about a *different* problem still
-   counts as a match. Recall can be over-stated.
+   counts as a match. Recall can be over-stated. Found in the sensitivity test
+   (2026-12-12): a "style reviewer" prompt *raised* recall 57% → 63% because "missing JSDoc"
+   on the SSRF lines matched. Mitigation: a `must_find` with a `category` now also requires
+   the finding's category to match. Same-category findings about another problem still
+   match; `must_not_flag` stays location-only on purpose.
 3. **Wide ranges** — a finding citing `1-500` overlaps everything. Mitigated by grounding
    (must lie in a hunk) but not eliminated.
 4. **Unlabeled findings** are ignored by precision. A noisy agent that floods unlabeled

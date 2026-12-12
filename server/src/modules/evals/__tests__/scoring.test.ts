@@ -38,6 +38,20 @@ describe('scoring — match rule (same file + overlapping lines)', () => {
     expect(matches(f('src/config.ts', 13, 14), exp)).toBe(false); // right file, wrong lines
     expect(matches(f('src/other.ts', 12), exp)).toBe(false); // right lines, wrong file
   });
+
+  it('a must_find with a category needs a finding of that category (off-topic comment does not count)', () => {
+    const exp = { kind: 'must_find' as const, file: 'src/hook.ts', start_line: 5, end_line: 9, category: 'security' as const };
+    expect(matches(f('src/hook.ts', 6), exp)).toBe(true);
+    expect(matches({ ...f('src/hook.ts', 6), category: 'docs' as never, title: 'Missing JSDoc' }, exp)).toBe(false);
+    expect(matches({ ...f('src/hook.ts', 6), category: null }, exp)).toBe(false);
+    // no category in the expectation → location only
+    expect(matches({ ...f('src/hook.ts', 6), category: 'style' as never }, { ...exp, category: undefined })).toBe(true);
+  });
+
+  it('must_not_flag stays location-only: any finding there is a false positive', () => {
+    const exp = { kind: 'must_not_flag' as const, file: 'src/a.ts', start_line: 1, end_line: 3, category: 'security' as const };
+    expect(matches({ ...f('src/a.ts', 2), category: 'style' as never }, exp)).toBe(true);
+  });
 });
 
 describe('scoring — case and run metrics', () => {
