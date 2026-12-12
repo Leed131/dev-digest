@@ -21,13 +21,21 @@ export function LineChart({
   h = 200,
   yMin = 0.6,
   yMax = 1.0,
+  curve = "monotone",
+  endDot = false,
 }: {
   series: ChartSeries[];
   w?: number;
   h?: number;
   yMin?: number;
   yMax?: number;
+  /** Line interpolation; "linear" keeps short histories from overshooting. */
+  curve?: "monotone" | "linear";
+  /** Mark the latest point of each series with a dot. */
+  endDot?: boolean;
 }) {
+  const ticks: number[] = [];
+  for (let v = yMin; v <= yMax + 1e-9; v += 0.1) ticks.push(Math.round(v * 10) / 10);
   const n = series[0]?.data.length ?? 0;
   const rows = Array.from({ length: n }, (_, i) => {
     const row: Record<string, number> = { i };
@@ -44,6 +52,7 @@ export function LineChart({
           <XAxis dataKey="i" hide />
           <YAxis
             domain={[yMin, yMax]}
+            ticks={ticks}
             tick={{ fontSize: 12, fill: "var(--text-muted)" }}
             tickFormatter={(v: number) => v.toFixed(1)}
             axisLine={false}
@@ -53,11 +62,20 @@ export function LineChart({
           {series.map((s) => (
             <Line
               key={s.name}
-              type="monotone"
+              type={curve}
               dataKey={s.name}
               stroke={s.color}
               strokeWidth={2}
-              dot={false}
+              dot={
+                endDot
+                  ? (p: { cx?: number; cy?: number; index?: number }) =>
+                      p.index === n - 1 && p.cx != null && p.cy != null ? (
+                        <circle key={`${s.name}-end`} cx={p.cx} cy={p.cy} r={4} fill={s.color} />
+                      ) : (
+                        <g key={`${s.name}-${p.index}`} />
+                      )
+                  : false
+              }
               isAnimationActive={false}
             />
           ))}

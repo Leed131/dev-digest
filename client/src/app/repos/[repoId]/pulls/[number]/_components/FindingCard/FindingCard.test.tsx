@@ -3,6 +3,9 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { FindingRecord } from "@devdigest/shared";
 import messages from "../../../../../../../../messages/en/prReview.json";
+// "Turn into eval case" needs a QueryClient + router; covered by TurnIntoEvalCase.test.tsx.
+vi.mock("../FindingCard/TurnIntoEvalCase", () => ({ TurnIntoEvalCase: () => null }));
+
 import { FindingCard } from "./FindingCard";
 
 afterEach(cleanup);

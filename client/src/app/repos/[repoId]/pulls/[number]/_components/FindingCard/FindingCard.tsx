@@ -1,6 +1,6 @@
 /* FindingCard — ported from findings.jsx (createElement → TSX).
    Severity icon+label, category, file:line, confidence, markdown rationale +
-   suggestion, accept/dismiss actions. Accept/dismiss reflect persisted
+   suggestion, accept/dismiss actions and "Turn into eval case" (L06). Accept/dismiss reflect persisted
    timestamps. */
 "use client";
 
@@ -22,6 +22,7 @@ import { SEV_COLOR, SEV_COLOR_FALLBACK } from "./constants";
 import { lineLabel } from "./helpers";
 import { githubBlobUrl } from "../../../../../../../lib/utils/githubUrls";
 import { s } from "./styles";
+import { TurnIntoEvalCase } from "./TurnIntoEvalCase";
 
 export function FindingCard({
   f,
@@ -109,6 +110,7 @@ export function FindingCard({
             >
               {t("finding.dismiss")}
             </Button>
+            <TurnIntoEvalCase f={f} />
           </div>
         </div>
       )}

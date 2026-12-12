@@ -81,8 +81,10 @@ export default async function skillsRoutes(appBase: FastifyInstance) {
     "/skills/import-url",
     { schema: { body: ImportUrlBody } },
     async (req, reply) => {
-      const { workspaceId } = await getContext(app.container, req);
+      // Validate + fetch the URL first: an SSRF / non-HTTPS rejection must not
+      // depend on the database being reachable.
       const body = await app.container.webFetch.fetch(req.body.url);
+      const { workspaceId } = await getContext(app.container, req);
 
       // Layer 1: instant regex scan — blocks obvious injection immediately.
       const regexResult = regexScan(body);
