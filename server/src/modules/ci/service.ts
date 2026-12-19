@@ -20,6 +20,7 @@ import {
   CI_BRANCH,
   COMMIT_MESSAGE,
   DEFAULT_RUNNER_DIST_DIR,
+  DEVDIGEST_DIR,
   MAX_ARCHIVE_BYTES,
   OPENROUTER_NOTICE,
   PR_TITLE,
@@ -28,7 +29,14 @@ import {
 } from './constants.js';
 import { buildFileSet, readRunnerBundle, uniqueSlugs } from './files.js';
 import { deriveRunStatus, slugify, toCiRunDto, toInstallationDto, toRepoRef } from './helpers.js';
-import { REASON_NO_ARTIFACT, REASON_TOO_LARGE, checkArtifact, extractResultJson } from './ingest.js';
+import {
+  REASON_DOWNLOAD_FAILED,
+  REASON_NO_ARTIFACT,
+  REASON_TOO_LARGE,
+  checkArtifact,
+  extractResultJson,
+  type CheckResult,
+} from './ingest.js';
 import { buildManifestYaml, manifestHash } from './manifest.js';
 import { CiRepository, type CiAgent, type CiRepoInfo, type InstallationRecord, type RecordCiRun } from './repository.js';
 import { buildWorkflowYaml, validateWorkflowText } from './workflow.js';
@@ -47,7 +55,9 @@ interface Prepared {
 
 const PR_BODY =
   'Adds the DevDigest CI review (agent manifest, skills, bundled runner and a GitHub Actions workflow).\n\n' +
-  'Before merging, add the `OPENROUTER_API_KEY` secret under Settings → Secrets and variables → Actions.';
+  'Before merging, add the `OPENROUTER_API_KEY` secret under Settings → Secrets and variables → Actions.\n\n' +
+  'The reviewer always runs from the base branch, so a PR cannot change its own reviewer. On this PR the ' +
+  'workflow therefore exits with a "No DevDigest config on base yet" notice; reviews start once it is merged.';
 
 /**
  * Export-to-CI + CI Runs orchestration. No SQL here (CiRepository) and no
@@ -84,6 +94,8 @@ export class CiService {
         base: p.repo.defaultBranch,
         message: COMMIT_MESSAGE,
         files: files.map((f) => ({ path: f.path, contents: f.contents })),
+        // Drop agents/skills from an earlier export that are not in this file set.
+        prune: [`${DEVDIGEST_DIR}/agents`, `${DEVDIGEST_DIR}/skills`],
       });
       const existing = await gh.findOpenPr(ref, CI_BRANCH);
       prUrl =
@@ -180,7 +192,7 @@ export class CiService {
   ): Promise<{ ingested: number; rejected: number }> {
     const ref = toRepoRef(install.repo);
     const runs = await gh.listWorkflowRuns(ref, WORKFLOW_FILE, { perPage: SYNC_RUNS_PER_INSTALL });
-    const known = await this.repo.knownRunAttempts(runs.map((r) => r.id));
+    const known = await this.repo.knownRunAttempts(install.id, runs.map((r) => r.id));
     const counts = { ingested: 0, rejected: 0 };
 
     for (const run of runs) {
@@ -200,29 +212,42 @@ export class CiService {
         ranAt: new Date(run.updated_at),
         githubUrl: run.html_url,
       };
-      const outcome = await this.evaluateRun(gh, ref, run, install.agentSlug);
-      if (outcome.ok) {
-        const a = outcome.data;
-        await this.repo.recordCiRun({
-          ...base,
-          status: deriveRunStatus(a.findings_count, a.gate_triggered || a.verdict === 'request_changes'),
-          commitSha: a.commit_sha,
-          verdict: a.verdict,
-          findingsCount: a.findings_count,
-          critical: a.critical ?? null,
-          warning: a.warning ?? null,
-          suggestion: a.suggestion ?? null,
-          blockers: a.blockers,
-          costUsd: a.cost_usd,
-          durationMs: a.duration_ms ?? null,
-          failureReason: null,
-        });
-        counts.ingested++;
-      } else {
-        // AC-38: failed, reason, no counts, never the rejected content.
-        await this.repo.recordCiRun({ ...base, ...failedRun(outcome.reason) });
-        counts.rejected++;
+      // AC-38: each run is isolated — a bad artifact, a failed / oversized download
+      // or a failed write is recorded as a failed run with a fixed reason and never
+      // aborts the rest of the installation.
+      let reason: string;
+      try {
+        const outcome = await this.evaluateRun(gh, ref, run, install.agentSlug);
+        if (outcome.ok) {
+          const a = outcome.data;
+          await this.repo.recordCiRun({
+            ...base,
+            status: deriveRunStatus(a.findings_count, a.gate_triggered || a.verdict === 'request_changes'),
+            commitSha: a.commit_sha,
+            verdict: a.verdict,
+            findingsCount: a.findings_count,
+            critical: a.critical ?? null,
+            warning: a.warning ?? null,
+            suggestion: a.suggestion ?? null,
+            blockers: a.blockers,
+            costUsd: a.cost_usd,
+            durationMs: a.duration_ms ?? null,
+            failureReason: null,
+          });
+          counts.ingested++;
+          continue;
+        }
+        reason = outcome.reason;
+      } catch {
+        reason = REASON_DOWNLOAD_FAILED;
       }
+      // AC-38: failed, reason, no counts, never the rejected content.
+      try {
+        await this.repo.recordCiRun({ ...base, ...failedRun(reason) });
+      } catch {
+        // Recording the failure itself failed — skip this run; the next sync retries it.
+      }
+      counts.rejected++;
     }
     return counts;
   }
@@ -232,7 +257,7 @@ export class CiService {
     ref: { owner: string; name: string },
     run: WorkflowRunMeta,
     agentSlug: string,
-  ) {
+  ): Promise<CheckResult> {
     const artifacts = await gh.listRunArtifacts(ref, run.id);
     const artifact = artifacts.find((a) => a.name === ARTIFACT_NAME && !a.expired);
     if (!artifact) return { ok: false as const, reason: REASON_NO_ARTIFACT };

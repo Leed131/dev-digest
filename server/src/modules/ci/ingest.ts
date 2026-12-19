@@ -11,6 +11,7 @@ import { readZipEntry, ZipError } from './zip.js';
 
 export const REASON_NO_ARTIFACT = 'no result artifact';
 export const REASON_TOO_LARGE = 'artifact rejected: too large';
+export const REASON_DOWNLOAD_FAILED = 'artifact rejected: download failed';
 
 export type ExtractResult = { ok: true; json: unknown } | { ok: false; reason: string };
 

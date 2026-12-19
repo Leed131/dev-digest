@@ -279,6 +279,9 @@ export const CiRun = z.object({
 });
 export type CiRun = z.infer<typeof CiRun>;
 
+/** Upper bound for counts/durations in a pulled CI artifact (untrusted input; fits Postgres integer). */
+const MAX_ARTIFACT_INT = 1_000_000_000;
+
 /**
  * The artifact shape uploaded by the CI action (`devdigest-result.json`).
  * Pulled back by the studio on sync to populate `ci_runs` (L06). The newer
@@ -286,20 +289,20 @@ export type CiRun = z.infer<typeof CiRun>;
  * by the ingest cross-check.
  */
 export const CiResultArtifact = z.object({
-  findings_count: z.number().int(),
-  critical: z.number().int().nullish(),
-  warning: z.number().int().nullish(),
-  suggestion: z.number().int().nullish(),
-  cost_usd: z.number().nullable(),
-  duration_ms: z.number().int().nullish(),
-  agent: z.string(),
-  version: z.string().nullish(),
-  pr_number: z.number().int().nullish(),
-  repository_id: z.number().int().optional(),
-  repository: z.string().optional(),
+  findings_count: z.number().int().min(0).max(MAX_ARTIFACT_INT),
+  critical: z.number().int().min(0).max(MAX_ARTIFACT_INT).nullish(),
+  warning: z.number().int().min(0).max(MAX_ARTIFACT_INT).nullish(),
+  suggestion: z.number().int().min(0).max(MAX_ARTIFACT_INT).nullish(),
+  cost_usd: z.number().min(0).max(MAX_ARTIFACT_INT).nullable(),
+  duration_ms: z.number().int().min(0).max(MAX_ARTIFACT_INT).nullish(),
+  agent: z.string().max(200),
+  version: z.string().max(100).nullish(),
+  pr_number: z.number().int().min(0).max(MAX_ARTIFACT_INT).nullish(),
+  repository_id: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+  repository: z.string().max(300).optional(),
   commit_sha: z.string().regex(/^[0-9a-f]{40}$/).optional(),
   verdict: Verdict.optional(),
-  blockers: z.number().int().optional(),
+  blockers: z.number().int().min(0).max(MAX_ARTIFACT_INT).optional(),
   gate_triggered: z.boolean().optional(),
 });
 export type CiResultArtifact = z.infer<typeof CiResultArtifact>;
