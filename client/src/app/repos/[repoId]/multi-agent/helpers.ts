@@ -1,5 +1,6 @@
 /* Pure helpers for the Multi-Agent Review page (no React, no I/O). */
 import type { AgentColumn, RunEstimate } from "@devdigest/shared";
+import { NEW_RUN_PARAM } from "./constants";
 
 export interface EstimateTotals {
   /** Max of the selected agents' average durations (seconds, rounded). */
@@ -60,10 +61,20 @@ export function elapsedSeconds(sinceIso: string, now: number): number {
   return Number.isNaN(t) ? 0 : Math.max(0, Math.floor((now - t) / 1000));
 }
 
-/** Configure-step URL query pre-filled with a PR and agents. */
-export function configureQuery(prId: string, agentIds: string[]): string {
+/**
+ * Configure-step URL query ("Start new review"), pre-filled with a PR and
+ * agents. Always carries new=1 so the page shows Configure instead of the
+ * repo's latest run.
+ */
+export function configureQuery(prId: string | null, agentIds: string[]): string {
   const sp = new URLSearchParams();
-  sp.set("pr", prId);
+  sp.set(NEW_RUN_PARAM, "1");
+  if (prId) sp.set("pr", prId);
   if (agentIds.length > 0) sp.set("agents", agentIds.join(","));
   return sp.toString();
+}
+
+/** Results URL of one multi-agent run. */
+export function runHref(repoId: string, runId: string): string {
+  return `/repos/${repoId}/multi-agent?run=${encodeURIComponent(runId)}`;
 }

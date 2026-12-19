@@ -1,5 +1,5 @@
-/* ResultsView — Multi-Agent Review results for ?run=<id>: header (PR, totals,
-   Columns/Tabs switch, "Configure run"), the selected mode, "Where agents
+/* ResultsView — Multi-Agent Review results for one run: header (PR, totals,
+   "Recent runs" switcher, Columns/Tabs switch, "Start new review"), the selected mode, "Where agents
    disagree", and the PR page's Run Trace drawer (imported in place) for
    ?trace=<runId>. Polls every 5 s while any column is running. */
 "use client";
@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, ErrorState, Skeleton } from "@devdigest/ui";
+import type { RepoMultiAgentRunSummary } from "@devdigest/shared";
 import { useMultiAgentRun } from "@/lib/hooks/multiAgent";
 import { ApiError } from "@/lib/api";
 import RunTraceDrawer from "@/app/repos/[repoId]/pulls/[number]/_components/RunTraceDrawer";
@@ -19,16 +20,20 @@ import { ColumnsView } from "./ColumnsView";
 import { TabsView } from "./TabsView";
 import { RunTerminalWatcher } from "./RunTerminalWatcher";
 import { DisagreementBlock } from "./DisagreementBlock";
+import { RecentRunsSwitcher } from "./RecentRunsSwitcher";
 
 export function ResultsView({
   repoId,
   runId,
   traceRunId,
+  recentRuns,
   onOpenTrace,
   onCloseTrace,
 }: {
   repoId: string;
   runId: string;
+  /** The repo's recent multi-agent runs (header switcher). */
+  recentRuns: RepoMultiAgentRunSummary[];
   traceRunId: string | null;
   onOpenTrace: (runId: string) => void;
   onCloseTrace: () => void;
@@ -81,7 +86,8 @@ export function ResultsView({
             {run.pr_number != null ? `${t("results.prLabel", { number: run.pr_number })} ` : ""}
             {run.pr_title ?? ""}
           </h1>
-          <div style={s.row}>
+          <div style={{ ...s.row, gap: 8 }}>
+            <RecentRunsSwitcher repoId={repoId} runs={recentRuns} currentRunId={run.id} />
             <div role="group" aria-label={t("results.viewMode")} style={s.switch}>
               {VIEW_MODES.map((m) => (
                 <button
@@ -97,10 +103,11 @@ export function ResultsView({
             </div>
             <Button
               size="sm"
-              icon="Settings"
+              kind="secondary"
+              icon="Plus"
               onClick={() => router.push(`/repos/${repoId}/multi-agent?${configureQuery(run.pr_id, agentIds)}`)}
             >
-              {t("results.configureRun")}
+              {t("results.startNew")}
             </Button>
           </div>
         </div>

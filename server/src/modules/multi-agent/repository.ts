@@ -3,6 +3,7 @@ import type {
   AgentColumnFinding,
   Finding,
   MultiAgentRunSummary,
+  RepoMultiAgentRunSummary,
   RunEstimate,
 } from '@devdigest/shared';
 import type { Db } from '../../db/client.js';
@@ -164,6 +165,49 @@ export class MultiAgentRepository {
       .orderBy(desc(t.multiAgentRuns.ranAt), desc(t.multiAgentRuns.id))
       .limit(limit);
     return rows.map((r) => ({ id: r.id, ran_at: r.ranAt.toISOString(), agent_count: Number(r.agentCount) }));
+  }
+
+  /** True when the repo exists in the workspace. */
+  async repoExists(workspaceId: string, repoId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: t.repos.id })
+      .from(t.repos)
+      .where(and(eq(t.repos.id, repoId), eq(t.repos.workspaceId, workspaceId)));
+    return !!row;
+  }
+
+  /** Newest multi-agent runs across a repo's PRs, with their PR and linked agent-run counts. */
+  async listForRepo(workspaceId: string, repoId: string, limit: number): Promise<RepoMultiAgentRunSummary[]> {
+    const rows = await this.db
+      .select({
+        id: t.multiAgentRuns.id,
+        ranAt: t.multiAgentRuns.ranAt,
+        prId: t.pullRequests.id,
+        prNumber: t.pullRequests.number,
+        prTitle: t.pullRequests.title,
+        agentCount: count(t.agentRuns.id),
+      })
+      .from(t.multiAgentRuns)
+      .innerJoin(t.pullRequests, eq(t.pullRequests.id, t.multiAgentRuns.prId))
+      .leftJoin(t.agentRuns, eq(t.agentRuns.multiAgentRunId, t.multiAgentRuns.id))
+      .where(and(eq(t.multiAgentRuns.workspaceId, workspaceId), eq(t.pullRequests.repoId, repoId)))
+      .groupBy(
+        t.multiAgentRuns.id,
+        t.multiAgentRuns.ranAt,
+        t.pullRequests.id,
+        t.pullRequests.number,
+        t.pullRequests.title,
+      )
+      .orderBy(desc(t.multiAgentRuns.ranAt), desc(t.multiAgentRuns.id))
+      .limit(limit);
+    return rows.map((r) => ({
+      id: r.id,
+      ran_at: r.ranAt.toISOString(),
+      agent_count: Number(r.agentCount),
+      pr_id: r.prId,
+      pr_number: r.prNumber,
+      pr_title: r.prTitle,
+    }));
   }
 
   /**

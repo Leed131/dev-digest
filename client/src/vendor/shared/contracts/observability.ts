@@ -10,6 +10,7 @@ import { FindingRecord } from './review-api';
  *   - MultiAgentRun        GET /multi-agent-runs/:id (a multi-agent run is
  *                          started via POST /pulls/:id/review {agentIds})
  *   - MultiAgentRunSummary GET /pulls/:id/multi-agent-runs (recent runs)
+ *   - RepoMultiAgentRunSummary GET /repos/:id/multi-agent-runs (recent runs across the repo's PRs)
  *   - RunEstimate(s)       GET /run-estimates (per-agent duration/cost hints)
  *   - AgentColumn          one agent's column in the multi-agent view
  *   - Conflict / ConflictTake  cross-agent finding groups and each agent's take
@@ -102,6 +103,14 @@ export const MultiAgentRunSummary = z.object({
   agent_count: z.number().int(),
 });
 export type MultiAgentRunSummary = z.infer<typeof MultiAgentRunSummary>;
+
+/** A recent multi-agent run of a repo (any of its PRs), with its PR. */
+export const RepoMultiAgentRunSummary = MultiAgentRunSummary.extend({
+  pr_id: z.string(),
+  pr_number: z.number().int(),
+  pr_title: z.string(),
+});
+export type RepoMultiAgentRunSummary = z.infer<typeof RepoMultiAgentRunSummary>;
 
 /** Per-agent estimate from its last successful local runs (any PR). */
 export const RunEstimate = z.object({
