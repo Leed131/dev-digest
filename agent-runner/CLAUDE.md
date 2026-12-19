@@ -22,7 +22,9 @@ agent-runner/
 ## What This Package Does
 
 1. Reads the checked-in `.devdigest/agents/<slug>.yaml` manifest and `.devdigest/skills/*.md` from
-   the target repo's working tree (validated against `AgentManifest` before use).
+   `$DEVDIGEST_DIR` — the workflow points it at a checkout of the PR's **base** commit so a PR can
+   never swap its own reviewer (validated against `AgentManifest` before use). No config on base
+   (the first export PR) → exit 0 with a notice.
 2. Assembles the PR diff + PR body/title from CI context and runs them through the same
    `reviewer-core` pipeline a local studio run uses (`assemblePrompt` / `wrapUntrusted` /
    `groundFindings` / deterministic verdict).

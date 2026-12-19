@@ -87,6 +87,11 @@ export interface RunCiFailure {
 
 export type RunCiResult = RunCiSuccess | RunCiFailure;
 
+/** Title + body as one untrusted blob (wrapped by reviewer-core's `wrapUntrusted`). */
+export function prDescriptionWithTitle(title: string, body: string): string {
+  return title ? `Title: ${title}\n\n${body}` : body;
+}
+
 export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
   const readFile = deps.readFile ?? readFileSync;
   const readDir = deps.readDir ?? readdirSync;
@@ -129,8 +134,10 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
       llm: deps.llm,
       strategy: manifest.strategy,
       skills,
-      prDescription: ctx.body,
-      task: `Review PR #${ctx.prNumber}: ${ctx.title}`,
+      // The PR title is author-controlled: it travels only inside the wrapped
+      // (untrusted) PR-description channel, never in the trusted task string.
+      prDescription: prDescriptionWithTitle(ctx.title, ctx.body),
+      task: `Review PR #${ctx.prNumber}`,
     });
     const durationMs = now() - start;
 

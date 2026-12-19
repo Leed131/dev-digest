@@ -9,13 +9,24 @@ import { RunnerError } from './errors.js';
  * studio resolves slugs to DB rows before calling the same engine (AC-36
  * parity: both callers hand the engine already-resolved bodies).
  */
+const SKILL_SLUG = /^[a-z0-9][a-z0-9-]*$/;
+
 export function loadSkillBodies(
   devdigestDir: string,
   slugs: readonly string[],
   readFile: typeof readFileSync = readFileSync,
 ): string[] {
+  const skillsDir = path.resolve(devdigestDir, 'skills');
   return slugs.map((slug) => {
-    const skillPath = path.join(devdigestDir, 'skills', `${slug}.md`);
+    // Slugs come from the (untrusted) manifest: allow only plain slugs and make
+    // sure the resolved path cannot escape `skills/` (no `../`, no absolute paths).
+    if (!SKILL_SLUG.test(slug)) {
+      throw new RunnerError(`Invalid skill slug ${JSON.stringify(slug)} — expected ${SKILL_SLUG}`);
+    }
+    const skillPath = path.resolve(skillsDir, `${slug}.md`);
+    if (path.dirname(skillPath) !== skillsDir) {
+      throw new RunnerError(`Skill slug ${JSON.stringify(slug)} resolves outside ${skillsDir}`);
+    }
     try {
       return readFile(skillPath, 'utf8') as unknown as string;
     } catch (err) {
