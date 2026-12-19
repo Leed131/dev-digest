@@ -17,6 +17,8 @@ import type {
   OpenPrPayload,
   CommitFilesPayload,
   IssueMeta,
+  WorkflowRunMeta,
+  RunArtifactMeta,
   GitClient,
   CloneOptions,
   UnifiedDiff,
@@ -126,6 +128,12 @@ export interface MockGitHubOptions {
   login?: string;
   /** Existing inline review comments returned by listReviewComments. */
   comments?: PrReviewComment[];
+  /** Completed workflow runs returned by listWorkflowRuns (any repo/workflow). */
+  workflowRuns?: WorkflowRunMeta[];
+  /** Artifacts per run id returned by listRunArtifacts. */
+  artifacts?: Record<number, RunArtifactMeta[]>;
+  /** Zip bytes per artifact id returned by downloadArtifact. */
+  artifactZips?: Record<number, Uint8Array>;
 }
 
 export class MockGitHubClient implements GitHubClient {
@@ -133,6 +141,8 @@ export class MockGitHubClient implements GitHubClient {
   public openedPrs: OpenPrPayload[] = [];
   public committed: CommitFilesPayload[] = [];
   public createdComments: CreateReviewCommentInput[] = [];
+  /** Artifact ids passed to downloadArtifact, in call order. */
+  public downloaded: number[] = [];
 
   constructor(private opts: MockGitHubOptions = {}) {}
 
@@ -237,6 +247,26 @@ export class MockGitHubClient implements GitHubClient {
 
   async currentLogin(): Promise<string> {
     return this.opts.login ?? 'mock-user';
+  }
+
+  async listWorkflowRuns(
+    _repo: RepoRef,
+    _workflowFile: string,
+    opts: { perPage: number },
+  ): Promise<WorkflowRunMeta[]> {
+    return (this.opts.workflowRuns ?? []).slice(0, opts.perPage);
+  }
+
+  async listRunArtifacts(_repo: RepoRef, runId: number): Promise<RunArtifactMeta[]> {
+    return this.opts.artifacts?.[runId] ?? [];
+  }
+
+  async downloadArtifact(_repo: RepoRef, artifactId: number, maxBytes: number): Promise<Uint8Array> {
+    this.downloaded.push(artifactId);
+    const zip = this.opts.artifactZips?.[artifactId];
+    if (!zip) throw new Error(`mock: no artifact ${artifactId}`);
+    if (zip.byteLength > maxBytes) throw new Error(`mock: artifact ${artifactId} too large`);
+    return zip;
   }
 }
 
