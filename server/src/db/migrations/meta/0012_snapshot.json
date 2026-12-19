@@ -1,5 +1,5 @@
 {
-  "id": "5ed9d21a-d4b5-43ca-bd51-505ea428dd25",
+  "id": "897e6724-72e6-47af-8400-afaf83f91b0b",
   "prevId": "e1d27221-cd6d-407b-a47a-c23d33e338ae",
   "version": "7",
   "dialect": "postgresql",
@@ -2743,10 +2743,11 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "ci_runs_github_run_id_uq": {
-          "name": "ci_runs_github_run_id_uq",
+        "ci_runs_installation_run_uq": {
+          "name": "ci_runs_installation_run_uq",
           "nullsNotDistinct": false,
           "columns": [
+            "ci_installation_id",
             "github_run_id"
           ]
         }

@@ -23,4 +23,4 @@ ALTER TABLE "ci_runs" ADD CONSTRAINT "ci_runs_agent_run_id_agent_runs_id_fk" FOR
 CREATE INDEX "ci_runs_installation_idx" ON "ci_runs" USING btree ("ci_installation_id");--> statement-breakpoint
 CREATE INDEX "ci_runs_agent_run_idx" ON "ci_runs" USING btree ("agent_run_id");--> statement-breakpoint
 ALTER TABLE "ci_installations" ADD CONSTRAINT "ci_installations_agent_repo_uq" UNIQUE("agent_id","repo");--> statement-breakpoint
-ALTER TABLE "ci_runs" ADD CONSTRAINT "ci_runs_github_run_id_uq" UNIQUE("github_run_id");
+ALTER TABLE "ci_runs" ADD CONSTRAINT "ci_runs_installation_run_uq" UNIQUE("ci_installation_id","github_run_id");

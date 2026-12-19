@@ -190,13 +190,15 @@ export class CiRepository {
     return row!;
   }
 
-  /** github_run_id → stored run_attempt, for the given run ids. */
-  async knownRunAttempts(githubRunIds: number[]): Promise<Map<number, number>> {
+  /** github_run_id → stored run_attempt, for the given run ids of ONE installation. */
+  async knownRunAttempts(installationId: string, githubRunIds: number[]): Promise<Map<number, number>> {
     if (githubRunIds.length === 0) return new Map();
     const rows = await this.db
       .select({ id: t.ciRuns.githubRunId, attempt: t.ciRuns.runAttempt })
       .from(t.ciRuns)
-      .where(inArray(t.ciRuns.githubRunId, githubRunIds));
+      .where(
+        and(eq(t.ciRuns.ciInstallationId, installationId), inArray(t.ciRuns.githubRunId, githubRunIds)),
+      );
     return new Map(rows.filter((r) => r.id !== null).map((r) => [r.id!, r.attempt ?? 0]));
   }
 
@@ -216,7 +218,9 @@ export class CiRepository {
   }
 
   /**
-   * AC-36/AC-37: in ONE transaction, upsert `ci_runs` keyed by github_run_id and
+   * AC-36/AC-37: in ONE transaction, upsert `ci_runs` keyed by
+   * (ci_installation_id, github_run_id) — never github_run_id alone, so one
+   * installation can never overwrite another's run — and
    * insert/update its linked `agent_runs` row (source='ci'). A re-run attempt
    * replaces the earlier result in place.
    */
@@ -240,7 +244,9 @@ export class CiRepository {
       const [existing] = await tx
         .select({ agentRunId: t.ciRuns.agentRunId })
         .from(t.ciRuns)
-        .where(eq(t.ciRuns.githubRunId, v.githubRunId));
+        .where(
+          and(eq(t.ciRuns.ciInstallationId, v.installationId), eq(t.ciRuns.githubRunId, v.githubRunId)),
+        );
 
       let agentRunId = existing?.agentRunId ?? null;
       if (agentRunId) {
@@ -278,7 +284,7 @@ export class CiRepository {
       await tx
         .insert(t.ciRuns)
         .values({ githubRunId: v.githubRunId, ...ciRun })
-        .onConflictDoUpdate({ target: t.ciRuns.githubRunId, set: ciRun });
+        .onConflictDoUpdate({ target: [t.ciRuns.ciInstallationId, t.ciRuns.githubRunId], set: ciRun });
     });
   }
 

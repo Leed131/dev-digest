@@ -51,7 +51,7 @@ export const ciRuns = pgTable(
     costUsd: doublePrecision('cost_usd'),
     githubUrl: text('github_url'),
     source: text('source'),
-    githubRunId: bigint('github_run_id', { mode: 'number' }).unique('ci_runs_github_run_id_uq'),
+    githubRunId: bigint('github_run_id', { mode: 'number' }),
     runAttempt: integer('run_attempt'),
     repo: text('repo'),
     prTitle: text('pr_title'),
@@ -68,5 +68,7 @@ export const ciRuns = pgTable(
   (t) => [
     index('ci_runs_installation_idx').on(t.ciInstallationId),
     index('ci_runs_agent_run_idx').on(t.agentRunId),
+    // Scoped per installation: a run id is only meaningful within the repo it came from.
+    unique('ci_runs_installation_run_uq').on(t.ciInstallationId, t.githubRunId),
   ],
 );
