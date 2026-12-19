@@ -72,7 +72,42 @@
     "installCardTitle": "Open a PR with these files",
     "installCardBody": "DevDigest opens a PR in {repo} titled “Add DevDigest CI review” with the {count} generated files.",
     "ownerRepo": "owner/repo",
-    "secretNote": "Add {key} to the repo's Actions secrets before the workflow runs."
+    "secretNote": "Add {key} to the repo's Actions secrets before the workflow runs.",
+    "updateTitle": "Update CI config",
+    "close": "Close",
+    "comingSoon": "Coming soon",
+    "targetLabel": "CI target",
+    "noRepos": "Connect a repository first — the workflow is added to one of your connected repos.",
+    "runnerGroup": "runner — {count} files, {size} KB",
+    "readOnly": "read-only",
+    "workflowLabel": "Workflow (GitHub Actions)",
+    "triggers": {
+      "opened": "pull_request: opened",
+      "synchronize": "pull_request: synchronize",
+      "reopened": "pull_request: reopened"
+    },
+    "triggerRequired": "Turn on at least one trigger.",
+    "postAsHints": {
+      "githubReview": "Posts one review with inline comments; blocks with “request changes” when the gate trips.",
+      "prComment": "Posts a single summary comment on the PR.",
+      "none": "Posts nothing; the job status is the only signal."
+    },
+    "secretsTitle": "Repository secrets",
+    "secrets": {
+      "openrouter": "OPENROUTER_API_KEY — add it under Settings → Secrets and variables → Actions",
+      "githubToken": "GITHUB_TOKEN — provided automatically by GitHub Actions"
+    },
+    "mergeHint": "To block merging on findings, mark the “DevDigest review” check as required in the repo's branch protection rules.",
+    "regenerateConfirm": "Regenerate workflow and discard your edits?",
+    "installMethodLabel": "How to install",
+    "zipCardTitle": "Download files as a zip",
+    "zipCardBody": "Downloads the {count} files at the same paths. Nothing is written to GitHub.",
+    "successTitle": "DevDigest CI review installed",
+    "successPrBody": "The pull request in {repo} contains the workflow and agent files.",
+    "successZipBody": "Zip downloaded — commit its files to {repo} to enable the review.",
+    "viewPr": "View pull request",
+    "zipFallback": "Download as zip instead",
+    "editHint": "Go back to Preview to fix the workflow."
   },
   "ciTab": {
     "heading": "Continuous Integration",
