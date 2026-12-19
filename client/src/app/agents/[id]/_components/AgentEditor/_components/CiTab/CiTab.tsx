@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, ErrorState, SectionLabel, Skeleton } from "@devdigest/ui";
+import { Badge, Button, ErrorState, SectionLabel, Skeleton } from "@devdigest/ui";
 import type { Agent } from "@devdigest/shared";
 import { CiRunsTable } from "@/components/ci-runs-table";
 import { useCiAgentOverview, useCiLastSync, useCiSyncOnMount } from "@/lib/hooks/ci-runs";
@@ -44,7 +44,10 @@ export function CiTab({ agent }: { agent: Agent }) {
       ) : (
         <>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-            <div style={{ fontSize: 15, fontWeight: 600 }}>{t("activeIn", { count: installations.length })}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{t("deploymentTitle")}</h2>
+              <Badge dot color="var(--success, #3fb950)">{t("activeIn", { count: installations.length })}</Badge>
+            </div>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <span role="status" style={{ fontSize: 12, color: "var(--text-muted)" }}>
                 {sync.isPending
@@ -67,7 +70,7 @@ export function CiTab({ agent }: { agent: Agent }) {
               {w.reason}
             </div>
           ))}
-          <InstallationsTable installations={installations} />
+          <InstallationsTable installations={installations} onAdd={() => setMode("add")} />
         </>
       )}
       <FailOnSelect agentId={agent.id} value={agent.ci_fail_on} />

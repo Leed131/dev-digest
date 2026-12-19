@@ -72,6 +72,8 @@
       "any": "Any finding",
       "never": "Never"
     },
-    "historyTitle": "CI run history"
+    "historyTitle": "CI run history",
+    "deploymentTitle": "CI deployment",
+    "addRepository": "Add repository"
   }
 }
