@@ -88,16 +88,16 @@
     },
     "triggerRequired": "Turn on at least one trigger.",
     "postAsHints": {
-      "githubReview": "Posts one review with inline comments; blocks with “request changes” when the gate trips.",
+      "githubReview": "The only option that sets a verdict (approve / request changes).",
       "prComment": "Posts a single summary comment on the PR.",
       "none": "Posts nothing; the job status is the only signal."
     },
-    "secretsTitle": "Repository secrets",
+    "secretsTitle": "Secrets expected",
     "secrets": {
-      "openrouter": "OPENROUTER_API_KEY — add it under Settings → Secrets and variables → Actions",
-      "githubToken": "GITHUB_TOKEN — provided automatically by GitHub Actions"
+      "openrouter": "OPENROUTER_API_KEY — add to the repo's Actions secrets",
+      "githubToken": "GITHUB_TOKEN — auto-provided by Actions"
     },
-    "mergeHint": "To block merging on findings, mark the “DevDigest review” check as required in the repo's branch protection rules.",
+    "mergeHint": "To block merges: set “Fail CI on” on the CI tab so the run exits non-zero, then add the workflow's “review” job as a required status check in branch protection.",
     "regenerateConfirm": "Regenerate workflow and discard your edits?",
     "installMethodLabel": "How to install",
     "zipCardTitle": "Download files as a zip",

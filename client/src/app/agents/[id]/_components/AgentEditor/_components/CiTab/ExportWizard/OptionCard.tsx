@@ -22,6 +22,8 @@ export function OptionCard({
       role="radio"
       aria-checked={selected}
       aria-disabled={disabled || undefined}
+      disabled={disabled}
+      tabIndex={disabled ? -1 : undefined}
       onClick={disabled ? undefined : onSelect}
       style={{
         textAlign: "left",
