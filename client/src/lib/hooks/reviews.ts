@@ -110,23 +110,31 @@ export function useCreatePrComment(prId: string | null | undefined) {
   });
 }
 
-// ---- Run a review (all enabled agents or a specific agent) ----
+// ---- Run a review (all enabled agents, a specific agent, or a picked set) ----
 export interface RunReviewInput {
   prId: string;
   agentId?: string;
   all?: boolean;
+  /** Multi-agent review: the picked agents, run concurrently as one grouped run. */
+  agentIds?: string[];
 }
 
 export function useRunReview() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ prId, agentId, all }: RunReviewInput) =>
-      api.post<ReviewRunResponse>(`/pulls/${prId}/review`, {
-        ...(agentId ? { agentId } : {}),
-        ...(all ? { all } : {}),
-      }),
+    mutationFn: ({ prId, agentId, all, agentIds }: RunReviewInput) =>
+      api.post<ReviewRunResponse>(
+        `/pulls/${prId}/review`,
+        agentIds
+          ? { agentIds }
+          : {
+              ...(agentId ? { agentId } : {}),
+              ...(all ? { all } : {}),
+            },
+      ),
     onSuccess: (_d, { prId }) => {
       qc.invalidateQueries({ queryKey: ["reviews", prId] });
+      qc.invalidateQueries({ queryKey: ["pr-multi-agent-runs", prId] });
     },
   });
 }

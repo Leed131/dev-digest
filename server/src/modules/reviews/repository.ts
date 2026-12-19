@@ -148,8 +148,26 @@ export class ReviewRepository {
     prId: string;
     provider: string | null;
     model: string | null;
+    multiAgentRunId?: string | null;
   }): Promise<string> {
     return runRepo.createAgentRun(this.db, values);
+  }
+
+  /** Create a multi-agent run (the group its agent runs link to); returns its id. */
+  createMultiAgentRun(values: { workspaceId: string; prId: string }): Promise<string> {
+    return runRepo.createMultiAgentRun(this.db, values);
+  }
+
+  /**
+   * Create a multi-agent run and its agent_runs rows in ONE transaction (no
+   * orphan parent on failure). Run ids come back in `agents` order.
+   */
+  createMultiRunWithAgentRuns(values: {
+    workspaceId: string;
+    prId: string;
+    agents: { agentId: string; provider: string | null; model: string | null }[];
+  }): Promise<{ multiAgentRunId: string; runIds: string[] }> {
+    return runRepo.createMultiRunWithAgentRuns(this.db, values);
   }
 
   completeAgentRun(

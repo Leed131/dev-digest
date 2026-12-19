@@ -1,0 +1,46 @@
+import type { CSSProperties } from "react";
+import { MIN_COL_PX } from "./constants";
+
+/** Co-located styles for the Multi-Agent Review page. */
+export const s = {
+  page: { padding: "24px 32px 44px", display: "flex", flexDirection: "column", gap: 20, maxWidth: 1280, margin: "0 auto" },
+  h1: { fontSize: 20, fontWeight: 600, color: "var(--text-primary)", margin: 0 },
+  h2: { fontSize: 15, fontWeight: 600, color: "var(--text-primary)", margin: 0 },
+  label: { fontSize: 12, fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 0.4 },
+  muted: { fontSize: 12.5, color: "var(--text-muted)" },
+  row: { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" },
+  spread: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" },
+  agentGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 10 },
+  agentCard: { display: "flex", flexDirection: "column", gap: 4 },
+  agentDesc: { fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.4 },
+  linkBtn: { background: "none", border: "none", padding: 0, fontSize: 12.5, color: "var(--accent)", cursor: "pointer" },
+  recentList: { display: "flex", flexDirection: "column", gap: 4, margin: 0, padding: 0, listStyle: "none" },
+  recentLink: { fontSize: 13, color: "var(--accent)", textDecoration: "none" },
+  // Results
+  header: { display: "flex", flexDirection: "column", gap: 6 },
+  switch: { display: "inline-flex", border: "1px solid var(--border)", borderRadius: 7, overflow: "hidden" },
+  switchBtn: { padding: "5px 12px", fontSize: 12.5, border: "none", background: "transparent", color: "var(--text-secondary)", cursor: "pointer" },
+  switchBtnOn: { background: "var(--bg-elevated)", color: "var(--text-primary)", fontWeight: 600 },
+  columnsGrid: { display: "grid", gap: 12, alignItems: "start" },
+  columnsScroll: { overflowX: "auto", paddingBottom: 6 },
+  column: { display: "flex", flexDirection: "column", gap: 8, minWidth: MIN_COL_PX },
+  colHead: { display: "flex", flexDirection: "column", gap: 2 },
+  colName: { fontSize: 14, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  status: { fontSize: 12, fontWeight: 600 },
+  findingList: { display: "flex", flexDirection: "column", gap: 6, margin: 0, padding: 0, listStyle: "none" },
+  findingItem: { display: "flex", gap: 6, alignItems: "flex-start", fontSize: 12.5, color: "var(--text-secondary)" },
+  findingTitle: { color: "var(--text-primary)" },
+  mono: { fontFamily: "var(--font-mono, monospace)", fontSize: 11.5, color: "var(--text-muted)", wordBreak: "break-all" },
+  error: { fontSize: 12.5, color: "var(--crit)", whiteSpace: "pre-wrap", wordBreak: "break-word" },
+  colFoot: { display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--border)", paddingTop: 6 },
+  tabBody: { display: "flex", flexDirection: "column", gap: 12, paddingTop: 12 },
+  summary: { fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.5, whiteSpace: "pre-wrap" },
+  hooks: { display: "flex", gap: 8, marginTop: -4, marginBottom: 4 },
+  // Disagreement
+  groupList: { display: "flex", flexDirection: "column", gap: 10, margin: 0, padding: 0, listStyle: "none" },
+  group: { display: "flex", flexDirection: "column", gap: 8 },
+  takes: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 8 },
+  take: { display: "flex", flexDirection: "column", gap: 2, padding: 8, borderRadius: 6, border: "1px solid var(--border)" },
+  takeNote: { fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.4 },
+  conflictTag: { fontSize: 11, fontWeight: 600, color: "var(--warn)", textTransform: "uppercase" },
+} satisfies Record<string, CSSProperties>;

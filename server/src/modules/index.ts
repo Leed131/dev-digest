@@ -12,6 +12,7 @@ import conventions from "./conventions/routes.js";
 import intent from "./intent/routes.js";
 import blast from "./blast/routes.js";
 import projectContext from "./project-context/routes.js";
+import multiAgent from "./multi-agent/routes.js";
 import ci from "./ci/routes.js";
 
 /**
@@ -41,5 +42,6 @@ export const modules: Record<string, FastifyPluginAsync> = {
   intent,
   blast,
   projectContext,
+  multiAgent,
   ci,
 };

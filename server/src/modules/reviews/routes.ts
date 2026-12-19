@@ -9,7 +9,8 @@ import { ReviewService } from './service.js';
 
 /**
  * reviews module.
- *   POST   /pulls/:id/review  {agentId} | {all:true}  → run review(s); returns runs
+ *   POST   /pulls/:id/review  {agentId} | {all:true} | {agentIds:[…]}
+ *                                                      → run review(s); returns runs (+ multi_agent_run_id)
  *   GET    /runs/:id/events                            → SSE stream of RunEvent (replay-first)
  *   GET    /runs/:id/trace                             → the single-document RunTrace
  *   GET    /pulls/:id/reviews                          → persisted reviews + findings for a PR
@@ -30,17 +31,19 @@ export default async function reviewsRoutes(appBase: FastifyInstance) {
     async (req) => {
     const { workspaceId } = await getContext(container, req);
     const body = RunRequest.parse(req.body ?? {});
-    const targets = await service.resolveTargets(workspaceId, {
+    const { targets, multi } = await service.resolveTargets(workspaceId, {
       ...(body.agentId !== undefined ? { agentId: body.agentId } : {}),
       ...(body.all !== undefined ? { all: body.all } : {}),
+      ...(body.agentIds !== undefined ? { agentIds: body.agentIds } : {}),
     });
-    const { runs, reviews } = await service.runReview(
+    const { runs, reviews, multi_agent_run_id } = await service.runReview(
       workspaceId,
       req.params.id,
       targets,
       req.log,
+      { multi },
     );
-    return { pr_id: req.params.id, runs, reviews };
+    return { pr_id: req.params.id, runs, reviews, multi_agent_run_id };
   });
 
   // ---- SSE: live run events (replay buffer first, then live; ends on done) -
@@ -143,7 +146,7 @@ export default async function reviewsRoutes(appBase: FastifyInstance) {
   app.post('/reviews/:id/rerun', { schema: { params: IdParams } }, async (req) => {
     const { workspaceId } = await getContext(container, req);
     const run = await service.rerunReview(workspaceId, req.params.id, req.log);
-    return { pr_id: undefined, runs: [run], reviews: [] };
+    return { pr_id: undefined, runs: [run], reviews: [], multi_agent_run_id: null };
   });
 
   // ---- Finding actions (accept / dismiss) ---------------------------------
