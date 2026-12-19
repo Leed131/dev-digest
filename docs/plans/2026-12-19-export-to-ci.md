@@ -115,7 +115,7 @@ this plan uses. Each one is marked "assumed default — confirm".
 ## Affected modules & contracts
 - server — new feature module `server/src/modules/ci/` (preview, export PR/zip, agent CI overview,
   run list, pull-sync/ingest). Schema additions to `ci_installations` / `ci_runs` + one migration.
-  Three additive `GitHubClient` methods (port, Octokit, mock). New deps `yaml` + `fflate` (server only).
+  Three additive `GitHubClient` methods (port, Octokit, mock). New dep `yaml` only (server; user decision 2026-12-19: yaml yes, fflate NO — zip handled by own code).
 - agent-runner — additive artifact fields from the event payload (small diff; see split note).
 - client — Export Wizard, CI tab in the Agent editor, global CI Runs page, one nav entry.
 - reviewer-core — **unchanged**. e2e — unchanged.
@@ -194,12 +194,12 @@ this plan uses. Each one is marked "assumed default — confirm".
     `AppError('ci_runner_missing', 'CI runner bundle not built — build agent-runner and retry', 409)`
     when `index.js` is absent. `buildFileSet(...)` returns `CiFile[]` in the AC-6 order, all with `kind`,
     and only the workflow has `editable: true`.
-  - `ingest.ts` (pure) — `extractResultJson(zip: Uint8Array)` uses fflate `unzipSync`. Its `filter` rejects
+  - `ingest.ts` (pure) — `extractResultJson(zip: Uint8Array)` uses the module's own minimal zip reader (`zip.ts`: walk the central directory, `node:zlib` `inflateRawSync` for method 8, stored for method 0; no new dependency). It rejects
     `originalSize > MAX_RESULT_BYTES` before inflating, and it throws a typed "too large" error. Also
     `checkArtifact(parsed, run, install)` returns `{ ok: true, data } | { ok: false, reason: 'artifact rejected: <field>' }`.
     Check order: schema → required new fields → `repository_id` = `run.repository_id` →
     `commit_sha` = `run.head_sha` → `slugify(agent)` = `install.agent_slug` → `pr_number` = `run.pr_number`.
-  - `zip.ts` — `buildZip(files: CiFile[]): Uint8Array` (fflate `zipSync`).
+  - `zip.ts` — `buildZip(files: CiFile[]): Uint8Array` — own store-only (method 0) writer with CRC-32, plus the minimal reader above; no new dependency.
   - `repository.ts` — the Drizzle queries only. It handles installations (by agent, by repo, upsert on
     `(agent_id, repo)`, list for workspace), runs (known `github_run_id → run_attempt` map, list with
     filters joined to installation/agent, latest per installation) and the read-only reads of
@@ -310,7 +310,7 @@ flowchart LR
     retry/timeout wrappers. `downloadArtifact` returns `new Uint8Array(res.data as ArrayBuffer)` and throws
     `ExternalServiceError` if the length is greater than `maxBytes`. `pr_number` = `run.pull_requests?.[0]?.number ?? null`, and
     `repository_id` = `run.repository.id`. Add them to `MockGitHubClient` too, with option arrays and `public downloaded: number[]`.
-    (4) `cd server && pnpm add yaml fflate` (server only; check that the lockfile updates).
+    (4) `cd server && pnpm add yaml` (server only; check that the lockfile updates).
   - **Module:** server (+ client contract copy)
   - **Type:** backend
   - **Skills to use:** onion-architecture, drizzle-orm-patterns, postgresql-table-design, zod, typescript-expert, security
@@ -335,7 +335,7 @@ flowchart LR
     - `ls server/src/db/migrations/*.sql | wc -l` → 13. `grep -c "agent_runs" server/src/db/migrations/0012_*.sql`
       → only the FK reference from `ci_runs.agent_run_id`, and no `ALTER TABLE "agent_runs"`.
     - `grep -n "listWorkflowRuns\|listRunArtifacts\|downloadArtifact" server/src/vendor/shared/adapters.ts server/src/adapters/github/octokit.ts server/src/adapters/mocks.ts` → 3 hits per file.
-    - `grep -n '"yaml"\|"fflate"' server/package.json` → both appear under `dependencies`.
+    - `grep -n '"yaml"' server/package.json` → appears under `dependencies`; `fflate` must NOT appear.
 
 ### Phase 2 — Runner, server module, wizard (3 implementers in parallel; owned paths disjoint)
 - **T2**
@@ -551,10 +551,10 @@ flowchart LR
 - Pinned action SHAs wrong or invented → fetch them with `gh api …/commits/<tag> --jq .sha` (T3). The plan-verifier re-checks that every
   `uses:` SHA is 40 hex characters and that `gh` confirms it.
 - Runner bundle not built → preview returns `ci_runner_missing` (AC-12). The demo checklist runs `cd agent-runner && npm run build` first.
-- `pnpm add yaml fflate` fails behind the proxy → see `~/.ccr/README.md`. Never disable TLS. As a fallback, report it as blocked and do not
+- `pnpm add yaml` fails behind the proxy → see `~/.ccr/README.md`. Never disable TLS. As a fallback, report it as blocked and do not
   vendor code.
 - GitHub token lacks the `workflow` scope (writing `.github/workflows/`) → `ci_github_write_failed` with a plain reason + the zip fallback (AC-29).
-- Zip bomb / oversized artifact → `size_in_bytes` pre-check, `downloadArtifact` maxBytes, and the fflate `filter` on `originalSize` before inflating (AC-41).
+- Zip bomb / oversized artifact → `size_in_bytes` pre-check, `downloadArtifact` maxBytes, and the reader's check of the central-directory uncompressed size before inflating (AC-41).
 - Ingested `source='ci'` runs appear in A's local run-history views → accepted. A can filter by `source` later. Flag it in the PR description.
 - T3 is the largest task → its owned paths are internally split into pure files (workflow/manifest/ingest/helpers) plus a thin service/routes, so a
   fix-loop implementer can target one file. Fix loop: ≤2 iterations, ≤2 fix implementers per iteration.
