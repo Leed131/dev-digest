@@ -35,6 +35,7 @@ export function ConfigureRun({
   const openPrs = (pulls ?? []).filter((p) => p.id && p.status !== "merged" && p.status !== "closed");
   const [prId, setPrId] = React.useState<string>(initialPrId ?? "");
   const [selected, setSelected] = React.useState<string[]>(initialAgentIds.slice(0, MAX_AGENTS));
+  const [runError, setRunError] = React.useState(false);
   const { data: recent } = usePrMultiAgentRuns(prId || null);
 
   const allAgents = agents ?? [];
@@ -50,9 +51,15 @@ export function ConfigureRun({
 
   const start = async () => {
     if (!prId || count === 0) return;
-    const res = await run.mutateAsync({ prId, agentIds: selected });
-    if (res.multi_agent_run_id) {
-      router.push(`/repos/${repoId}/multi-agent?run=${encodeURIComponent(res.multi_agent_run_id)}`);
+    setRunError(false);
+    try {
+      const res = await run.mutateAsync({ prId, agentIds: selected });
+      if (res.multi_agent_run_id) {
+        router.push(`/repos/${repoId}/multi-agent?run=${encodeURIComponent(res.multi_agent_run_id)}`);
+      }
+    } catch {
+      // The global MutationCache already toasts the API error; keep an inline hint too.
+      setRunError(true);
     }
   };
 
@@ -160,6 +167,11 @@ export function ConfigureRun({
           {runLabel}
         </Button>
       </div>
+      {runError && (
+        <span role="alert" style={s.error}>
+          {t("configure.runFailed")}
+        </span>
+      )}
 
       {prId && (recent?.length ?? 0) > 0 && (
         <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>

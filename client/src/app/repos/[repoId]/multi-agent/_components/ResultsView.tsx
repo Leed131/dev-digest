@@ -17,6 +17,7 @@ import { configureQuery, formatCost, toSeconds } from "../helpers";
 import { s } from "../styles";
 import { ColumnsView } from "./ColumnsView";
 import { TabsView } from "./TabsView";
+import { RunTerminalWatcher } from "./RunTerminalWatcher";
 import { DisagreementBlock } from "./DisagreementBlock";
 
 export function ResultsView({
@@ -117,7 +118,16 @@ export function ResultsView({
       ) : mode === "columns" ? (
         <ColumnsView columns={run.columns} startedAt={run.ran_at} onViewTrace={onOpenTrace} onTerminal={refresh} />
       ) : (
-        <TabsView multiRunId={run.id} prId={run.pr_id} columns={run.columns} onViewTrace={onOpenTrace} />
+        <>
+          <TabsView multiRunId={run.id} prId={run.pr_id} columns={run.columns} onViewTrace={onOpenTrace} />
+          {/* Tabs mode has no per-column cards streaming SSE — watch running
+              columns here so a terminal column refreshes as fast as in Columns mode. */}
+          {run.columns
+            .filter((c) => c.status === "running")
+            .map((c) => (
+              <RunTerminalWatcher key={c.run_id} runId={c.run_id} onTerminal={refresh} />
+            ))}
+        </>
       )}
 
       <DisagreementBlock columns={run.columns} groups={run.conflicts} />

@@ -62,6 +62,9 @@ export function RunReviewDropdown({
       const res = await run.mutateAsync({ prId, agentIds });
       onRunsStarted?.(res.runs.map((r) => r.run_id));
       if (res.multi_agent_run_id && agentIds.length >= 2) setCompareId(res.multi_agent_run_id);
+    } catch {
+      // Swallow: the global MutationCache already surfaces the error as a toast;
+      // rethrowing here would only produce an unhandled promise rejection.
     } finally {
       onRunSettled?.();
     }

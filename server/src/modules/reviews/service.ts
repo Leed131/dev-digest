@@ -191,25 +191,36 @@ export class ReviewService {
     // Create the agent_run rows up front so a runId is available IMMEDIATELY —
     // the client persists these in global state and subscribes to the SSE
     // stream. The actual (slow) review runs in the background below.
-    // A multi-agent request groups its agent runs under one multi_agent_runs row.
-    const multiAgentRunId = opts.multi
-      ? await this.repo.createMultiAgentRun({ workspaceId, prId })
-      : null;
-
-    const runs: { run_id: string; agent_id: string; agent_name: string }[] = [];
-    const jobs: { agent: AgentRow; runId: string }[] = [];
-    for (const agent of targets) {
-      const runId = await this.repo.createAgentRun({
+    // A multi-agent request groups its agent runs under one multi_agent_runs row,
+    // created atomically with them (no orphan parent if an insert fails).
+    let multiAgentRunId: string | null = null;
+    let runIds: string[];
+    if (opts.multi) {
+      const created = await this.repo.createMultiRunWithAgentRuns({
         workspaceId,
-        agentId: agent.id,
         prId,
-        provider: agent.provider,
-        model: agent.model,
-        multiAgentRunId,
+        agents: targets.map((a) => ({ agentId: a.id, provider: a.provider, model: a.model })),
       });
-      runs.push({ run_id: runId, agent_id: agent.id, agent_name: agent.name });
-      jobs.push({ agent, runId });
+      multiAgentRunId = created.multiAgentRunId;
+      runIds = created.runIds;
+    } else {
+      runIds = [];
+      for (const agent of targets) {
+        runIds.push(
+          await this.repo.createAgentRun({
+            workspaceId,
+            agentId: agent.id,
+            prId,
+            provider: agent.provider,
+            model: agent.model,
+            multiAgentRunId: null,
+          }),
+        );
+      }
     }
+
+    const runs = targets.map((agent, i) => ({ run_id: runIds[i]!, agent_id: agent.id, agent_name: agent.name }));
+    const jobs = targets.map((agent, i) => ({ agent, runId: runIds[i]! }));
 
     // Fire-and-forget: the HTTP response returns now with the runIds; reviews
     // are persisted as each agent finishes and the client refetches on SSE done.

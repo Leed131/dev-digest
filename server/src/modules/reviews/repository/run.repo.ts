@@ -136,8 +136,11 @@ export async function reapStaleRunningRuns(db: Db): Promise<number> {
 // ---- observability: agent_runs + run_traces -------------------------------
 
 /** Create an agent_runs row in `running` state; returns its id (= the runId). */
+/** A Drizzle handle or an open transaction on it — both expose the query builder. */
+type DbOrTx = Db | Parameters<Parameters<Db['transaction']>[0]>[0];
+
 export async function createAgentRun(
-  db: Db,
+  db: DbOrTx,
   values: {
     workspaceId: string;
     agentId: string | null;
@@ -166,7 +169,7 @@ export async function createAgentRun(
 
 /** Create the grouping row for a multi-agent review; returns its id. */
 export async function createMultiAgentRun(
-  db: Db,
+  db: DbOrTx,
   values: { workspaceId: string; prId: string },
 ): Promise<string> {
   const [row] = await db
@@ -174,6 +177,41 @@ export async function createMultiAgentRun(
     .values({ workspaceId: values.workspaceId, prId: values.prId })
     .returning({ id: t.multiAgentRuns.id });
   return row!.id;
+}
+
+/**
+ * Atomically create a multi_agent_runs row plus one `running` agent_runs row
+ * per agent, linked to it. One transaction: a failure leaves no orphan parent.
+ * Returns the group id and the run ids in the same order as `agents`.
+ */
+export async function createMultiRunWithAgentRuns(
+  db: Db,
+  values: {
+    workspaceId: string;
+    prId: string;
+    agents: { agentId: string; provider: string | null; model: string | null }[];
+  },
+): Promise<{ multiAgentRunId: string; runIds: string[] }> {
+  return db.transaction(async (tx) => {
+    const multiAgentRunId = await createMultiAgentRun(tx, {
+      workspaceId: values.workspaceId,
+      prId: values.prId,
+    });
+    const runIds: string[] = [];
+    for (const a of values.agents) {
+      runIds.push(
+        await createAgentRun(tx, {
+          workspaceId: values.workspaceId,
+          agentId: a.agentId,
+          prId: values.prId,
+          provider: a.provider,
+          model: a.model,
+          multiAgentRunId,
+        }),
+      );
+    }
+    return { multiAgentRunId, runIds };
+  });
 }
 
 export async function completeAgentRun(
