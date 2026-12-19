@@ -1,5 +1,5 @@
 /* hooks/multiAgent.ts — React Query hooks for Multi-Agent Review:
-   one grouped run, a PR's recent multi-agent runs, and per-agent estimates.
+   one grouped run, a PR's / repo's recent multi-agent runs, and per-agent estimates.
    (A multi-agent run is started via useRunReview({ prId, agentIds }).) */
 "use client";
 
@@ -8,6 +8,7 @@ import { api } from "../api";
 import type {
   MultiAgentRun,
   MultiAgentRunSummary,
+  RepoMultiAgentRunSummary,
   RunEstimatesResponse,
 } from "@devdigest/shared";
 
@@ -39,5 +40,18 @@ export function usePrMultiAgentRuns(prId: string | null | undefined) {
     queryKey: ["pr-multi-agent-runs", prId],
     queryFn: () => api.get<MultiAgentRunSummary[]>(`/pulls/${prId}/multi-agent-runs`),
     enabled: !!prId,
+  });
+}
+
+/** Most recent multi-agent runs across a repo's PRs (newest first, server caps at 10). */
+export function useRepoMultiAgentRuns(
+  repoId: string | null | undefined,
+  opts: { limit?: number; enabled?: boolean } = {},
+) {
+  const limit = opts.limit ?? 10;
+  return useQuery({
+    queryKey: ["repo-multi-agent-runs", repoId, limit],
+    queryFn: () => api.get<RepoMultiAgentRunSummary[]>(`/repos/${repoId}/multi-agent-runs?limit=${limit}`),
+    enabled: !!repoId && (opts.enabled ?? true),
   });
 }

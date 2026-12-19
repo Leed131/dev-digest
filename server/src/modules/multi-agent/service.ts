@@ -2,6 +2,7 @@ import type {
   AgentColumn,
   MultiAgentRun,
   MultiAgentRunSummary,
+  RepoMultiAgentRunSummary,
   RunEstimatesResponse,
 } from '@devdigest/shared';
 import type { Container } from '../../platform/container.js';
@@ -37,7 +38,7 @@ function toColumn(run: LinkedRun): Omit<AgentColumn, 'findings'> {
 
 /**
  * Multi-agent review reads: one grouped run (columns + totals + cross-agent
- * groups), the recent runs of a PR, and per-agent duration/cost estimates.
+ * groups), the recent runs of a PR or repo, and per-agent duration/cost estimates.
  * Read-only; no LLM / GitHub / git access.
  */
 export class MultiAgentService {
@@ -76,6 +77,14 @@ export class MultiAgentService {
       throw new NotFoundError('Pull request not found');
     }
     return this.repo.listForPull(workspaceId, prId, RECENT_LIMIT);
+  }
+
+  /** Newest multi-agent runs across the repo's PRs (1..RECENT_LIMIT, default RECENT_LIMIT). */
+  async listForRepo(workspaceId: string, repoId: string, limit = RECENT_LIMIT): Promise<RepoMultiAgentRunSummary[]> {
+    if (!(await this.repo.repoExists(workspaceId, repoId))) {
+      throw new NotFoundError('Repo not found');
+    }
+    return this.repo.listForRepo(workspaceId, repoId, Math.min(Math.max(limit, 1), RECENT_LIMIT));
   }
 
   async estimates(workspaceId: string): Promise<RunEstimatesResponse> {

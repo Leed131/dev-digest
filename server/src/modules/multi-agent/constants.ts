@@ -15,7 +15,7 @@ export const NOTE_MAX = 140;
 /** Number of most recent successful local runs averaged for an agent's estimate. */
 export const ESTIMATE_WINDOW = 5;
 
-/** Max multi-agent runs returned for a PR (newest first). */
+/** Max multi-agent runs returned for a PR or repo (newest first). */
 export const RECENT_LIMIT = 10;
 
 /** Column name used when the run's agent was deleted. */

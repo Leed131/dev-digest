@@ -80,15 +80,14 @@ export function TabsView({
           <span style={s.muted}>{t("column.noFindings")}</span>
         )}
         {column.findings.map((f) => (
-          <div key={f.id}>
-            <FindingCard
-              f={f}
-              defaultExpanded
-              pending={action.isPending && action.variables?.findingId === f.id}
-              onAction={(kind, reply) => onAction(f.id, kind, reply)}
-            />
-            <LearnEvalHooks />
-          </div>
+          <FindingCard
+            key={f.id}
+            f={f}
+            defaultExpanded
+            pending={action.isPending && action.variables?.findingId === f.id}
+            onAction={(kind, reply) => onAction(f.id, kind, reply)}
+            extraActions={<LearnEvalHooks />}
+          />
         ))}
       </div>
     </div>

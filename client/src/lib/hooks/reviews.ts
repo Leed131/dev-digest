@@ -135,6 +135,7 @@ export function useRunReview() {
     onSuccess: (_d, { prId }) => {
       qc.invalidateQueries({ queryKey: ["reviews", prId] });
       qc.invalidateQueries({ queryKey: ["pr-multi-agent-runs", prId] });
+      qc.invalidateQueries({ queryKey: ["repo-multi-agent-runs"] });
     },
   });
 }

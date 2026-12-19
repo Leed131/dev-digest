@@ -7,7 +7,7 @@
     "noOpenPrs": "No open pull requests",
     "pickPrFirst": "Pick a pull request first",
     "pickPrFirstBody": "Choose an open pull request to see the agents you can run on it.",
-    "agents": "Agents",
+    "agents": "Agents to run",
     "selectAll": "Select all",
     "clearAll": "Clear all",
     "noHistory": "no history",
@@ -25,7 +25,9 @@
     "goToAgents": "Go to Agents",
     "recent": "Recent multi-agent runs",
     "recentItem": "{time} · {count} agents",
-    "runFailed": "Could not start the run"
+    "runFailed": "Could not start the run",
+    "subtitle": "Pick a pull request and choose which agents to fan out — they run in parallel and you compare their findings side by side.",
+    "backToResults": "Back to latest run"
   },
   "results": {
     "summary": "{count} agents · parallel · {seconds}s · {cost}",
@@ -33,12 +35,14 @@
     "columns": "Columns",
     "tabs": "Tabs",
     "viewMode": "View mode",
-    "configureRun": "Configure run",
     "notFound": "Multi-agent run not found",
     "notFoundBody": "This run does not exist or belongs to another workspace.",
     "loadFailed": "Couldn't load this multi-agent run",
     "prLabel": "PR #{number}",
-    "noAgentsInRun": "This run has no agents."
+    "noAgentsInRun": "This run has no agents.",
+    "startNew": "Start new review",
+    "recentRuns": "Recent runs",
+    "recentHint": "{time} · {count} agents"
   },
   "status": {
     "queued": "Queued",
