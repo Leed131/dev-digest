@@ -1,8 +1,11 @@
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@devdigest/ui";
+import { Badge, Button, Icon } from "@devdigest/ui";
+import { safeGithubUrl } from "@/components/ci-runs-table";
 import { OptionCard, errorStyle } from "./OptionCard";
 import type { InstallMethod, WizardError } from "./useExportWizard";
+
+const SETUP_DOCS_URL = "https://docs.github.com/en/actions";
 
 export function InstallStep({
   repo,
@@ -24,14 +27,15 @@ export function InstallStep({
   const t = useTranslations("ci.exportWizard");
 
   if (result) {
+    const prUrl = safeGithubUrl(result.prUrl);
     return (
       <div role="status" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div style={{ fontSize: 15, fontWeight: 700 }}>{t("successTitle")}</div>
         <div style={{ fontSize: 13 }}>
           {result.prUrl ? t("successPrBody", { repo }) : t("successZipBody", { repo })}
         </div>
-        {result.prUrl?.startsWith("https://github.com/") && (
-          <a href={result.prUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: "var(--accent)" }}>
+        {prUrl && (
+          <a href={prUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: "var(--accent)" }}>
             {t("viewPr")}
           </a>
         )}
@@ -48,15 +52,37 @@ export function InstallStep({
         <OptionCard
           selected={method === "pr"}
           onSelect={() => onMethod("pr")}
-          title={t("installCardTitle")}
+          title={
+            <>
+              <Icon.GitPullRequest size={15} />
+              {t("installCardTitle")}
+            </>
+          }
           description={t("installCardBody", { repo, count: fileCount })}
+          badge={<Badge color="var(--accent)" style={{ marginLeft: "auto" }}>{t("recommended")}</Badge>}
         />
         <OptionCard
           selected={method === "zip"}
           onSelect={() => onMethod("zip")}
-          title={t("zipCardTitle")}
+          title={
+            <>
+              <Icon.Copy size={15} />
+              {t("zipCardTitle")}
+            </>
+          }
           description={t("zipCardBody", { count: fileCount })}
+          badge={
+            <span style={{ marginLeft: "auto", fontWeight: 400, fontSize: 12, color: "var(--text-muted)" }}>
+              {t("zipCardSub")}
+            </span>
+          }
         />
+      </div>
+      <div style={{ textAlign: "center", fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}>
+        {t("helpPrefix")}{" "}
+        <a href={SETUP_DOCS_URL} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>
+          {t("helpLink")}
+        </a>
       </div>
       {error && (
         <div role="alert" style={errorStyle}>

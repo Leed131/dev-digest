@@ -1,9 +1,21 @@
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Badge, FormField, Toggle } from "@devdigest/ui";
+import { Badge, FormField, Icon, Toggle } from "@devdigest/ui";
 import type { CiPostAs, CiTrigger } from "@devdigest/shared";
 import { ALL_TRIGGERS, POST_AS_OPTIONS } from "./constants";
 import { OptionCard, errorStyle } from "./OptionCard";
+
+/** Secrets the generated workflow reads (static: the studio cannot see repo secrets). */
+const SECRETS = [
+  { name: "OPENROUTER_API_KEY", key: "openrouter", ready: false },
+  { name: "GITHUB_TOKEN", key: "githubToken", ready: true },
+] as const;
+
+const secretCell = (row: number): React.CSSProperties => ({
+  padding: "10px 12px",
+  fontSize: 13,
+  borderTop: row === 0 ? "none" : "1px solid var(--border-strong)",
+});
 
 export function ConfigureStep({
   triggers,
@@ -49,12 +61,31 @@ export function ConfigureStep({
         </div>
       </FormField>
       <FormField label={t("secretsTitle")}>
-        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, display: "flex", flexDirection: "column", gap: 4 }}>
-          <li>{t("secrets.openrouter")}</li>
-          <li>{t("secrets.githubToken")}</li>
-        </ul>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0, border: "1px solid var(--border-strong)", borderRadius: 8 }}>
+            <tbody>
+              {SECRETS.map((s, i) => (
+                <tr key={s.name}>
+                  <td style={{ ...secretCell(i), fontFamily: "var(--font-mono, monospace)", fontWeight: 700, whiteSpace: "nowrap" }}>{s.name}</td>
+                  <td style={{ ...secretCell(i), color: "var(--text-secondary)" }}>{t(`secrets.${s.key}`)}</td>
+                  <td style={{ ...secretCell(i), textAlign: "right" }}>
+                    {s.ready ? (
+                      <Badge dot color="var(--success, #3fb950)">{t("secretsReady")}</Badge>
+                    ) : (
+                      <Badge dot color="var(--warn, #d29922)">{t("secretsToAdd")}</Badge>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{t("secretsFooter")}</div>
+        </div>
       </FormField>
-      <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>{t("mergeHint")}</div>
+      <div role="note" style={{ display: "flex", gap: 10, fontSize: 13, color: "var(--text-secondary)", padding: "12px 14px", border: "1px solid var(--border-strong)", borderRadius: 8 }}>
+        <Icon.Info size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+        <span>{t.rich("mergeHint", { b: (chunks) => <strong style={{ color: "var(--text-primary)" }}>{chunks}</strong> })}</span>
+      </div>
     </div>
   );
 }
