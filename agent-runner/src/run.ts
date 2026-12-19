@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import type { LLMProvider, GitHubReviewPayload, CiResultArtifact } from '@devdigest/shared';
+import type { LLMProvider, GitHubReviewPayload, CiResultArtifact, Verdict } from '@devdigest/shared';
 import { reviewPullRequest, toReviewPayload, gateTriggered, countBlockers } from '@devdigest/reviewer-core';
 import { loadManifest } from './manifest.js';
 import { loadSkillBodies } from './skills.js';
@@ -33,6 +33,13 @@ import { RunnerError } from './errors.js';
  */
 
 export type PostAs = 'github_review' | 'pr_comment' | 'none';
+
+/** Deterministic verdict from the computed review event — never the model's self-report. */
+const EVENT_VERDICT: Record<GitHubReviewPayload['event'], Verdict> = {
+  REQUEST_CHANGES: 'request_changes',
+  APPROVE: 'approve',
+  COMMENT: 'comment',
+};
 
 export interface RunCiDeps {
   /** Directory containing `agents/` and `skills/` (checked-in `.devdigest/`). */
@@ -145,6 +152,12 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
       durationMs,
       agent: manifest.name,
       prNumber: ctx.prNumber,
+      repositoryId: ctx.repositoryId,
+      repository: ctx.repositoryFullName ?? `${ctx.owner}/${ctx.repo}`,
+      commitSha: ctx.headSha,
+      verdict: EVENT_VERDICT[payload.event],
+      blockers,
+      gateTriggered: triggered,
     });
     writeFile(deps.resultPath, `${JSON.stringify(artifact, null, 2)}\n`);
 
