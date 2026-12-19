@@ -289,16 +289,38 @@ export class OctokitGitHubClient implements GitHubClient {
 
           // New tree layered on the parent's tree (so unrelated files are kept).
           const parentCommit = await g.getCommit({ owner, repo: name, commit_sha: parentSha });
+          const writes = payload.files.map((f) => ({
+            path: f.path,
+            mode: '100644' as const,
+            type: 'blob' as const,
+            content: f.contents,
+          }));
+
+          // Files under a pruned prefix that are not in the new set are deleted
+          // (`sha: null`), so a re-export never leaves stale agents/skills behind.
+          const deletes: { path: string; mode: '100644'; type: 'blob'; sha: null }[] = [];
+          const prefixes = (payload.prune ?? []).map((p) => `${p.replace(/\/+$/, '')}/`);
+          if (prefixes.length > 0) {
+            const keep = new Set(payload.files.map((f) => f.path));
+            const parentTree = await g.getTree({
+              owner,
+              repo: name,
+              tree_sha: parentCommit.data.tree.sha,
+              recursive: 'true',
+            });
+            for (const entry of parentTree.data.tree) {
+              if (entry.type !== 'blob' || !entry.path || keep.has(entry.path)) continue;
+              if (prefixes.some((p) => entry.path!.startsWith(p))) {
+                deletes.push({ path: entry.path, mode: '100644', type: 'blob', sha: null });
+              }
+            }
+          }
+
           const tree = await g.createTree({
             owner,
             repo: name,
             base_tree: parentCommit.data.tree.sha,
-            tree: payload.files.map((f) => ({
-              path: f.path,
-              mode: '100644',
-              type: 'blob',
-              content: f.contents,
-            })),
+            tree: [...writes, ...deletes],
           });
 
           const commit = await g.createCommit({

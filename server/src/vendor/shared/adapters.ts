@@ -138,6 +138,12 @@ export interface CommitFilesPayload {
   base: string;
   message: string;
   files: CommitFile[];
+  /**
+   * Directory prefixes (e.g. ".devdigest/agents") whose existing files on the
+   * parent commit are DELETED unless they appear in `files` — so re-exporting
+   * over an existing branch never leaves stale files behind. Optional.
+   */
+  prune?: string[];
 }
 
 /** A completed GitHub Actions workflow run (subset used by the CI pull-sync). */
