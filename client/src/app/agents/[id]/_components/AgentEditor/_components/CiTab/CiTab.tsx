@@ -70,7 +70,7 @@ export function CiTab({ agent }: { agent: Agent }) {
           <InstallationsTable installations={installations} />
         </>
       )}
-      <FailOnSelect agentId={agent.id} value={overview.data?.ci_fail_on ?? agent.ci_fail_on} />
+      <FailOnSelect agentId={agent.id} value={agent.ci_fail_on} />
       {(overview.data?.runs.length ?? 0) > 0 && (
         <>
           <SectionLabel>{t("historyTitle")}</SectionLabel>

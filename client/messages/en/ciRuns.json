@@ -9,7 +9,7 @@
     "allAgents": "All agents",
     "allRepos": "All repos",
     "emptyTitle": "No CI runs yet",
-    "emptyBody": "Export an agent to CI from its CI tab — every automated review shows up here.",
+    "emptyBody": "Once you export an agent to CI, every automated review shows up here.",
     "emptyCta": "Go to Agents",
     "loadError": "Could not load CI runs"
   },
@@ -52,13 +52,26 @@
     "lastActivity": "Last activity",
     "pr": "PR",
     "viewPr": "View PR",
-    "methods": { "pr": "Pull request", "zip": "Zip" },
-    "targets": { "gha": "GitHub Actions", "circle": "CircleCI", "jenkins": "Jenkins", "cli": "CLI" },
+    "methods": {
+      "pr": "Pull request",
+      "zip": "Zip"
+    },
+    "targets": {
+      "gha": "GitHub Actions",
+      "circle": "CircleCI",
+      "jenkins": "Jenkins",
+      "cli": "CLI"
+    },
     "prAwaiting": "PR open — awaiting first run",
     "noRuns": "No runs yet",
     "configChanged": "Config changed since v{version} — Update CI config to apply",
     "failOnLabel": "Fail CI on",
-    "failOn": { "critical": "Critical", "warning": "Warning +", "any": "Any finding", "never": "Never" },
+    "failOn": {
+      "critical": "Critical",
+      "warning": "Warning +",
+      "any": "Any finding",
+      "never": "Never"
+    },
     "historyTitle": "CI run history"
   }
 }
