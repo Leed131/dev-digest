@@ -15,3 +15,4 @@ export async function deleteUser(db: Pool, idFromQueryString: string) {
 }
 
 // L07 demo: re-run trigger (synchronize) for the video.
+// L07 demo: second re-run trigger for the final video take.
