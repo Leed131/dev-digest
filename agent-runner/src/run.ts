@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import type { LLMProvider, GitHubReviewPayload, CiResultArtifact } from '@devdigest/shared';
+import type { LLMProvider, GitHubReviewPayload, CiResultArtifact, Verdict } from '@devdigest/shared';
 import { reviewPullRequest, toReviewPayload, gateTriggered, countBlockers } from '@devdigest/reviewer-core';
 import { loadManifest } from './manifest.js';
 import { loadSkillBodies } from './skills.js';
@@ -33,6 +33,13 @@ import { RunnerError } from './errors.js';
  */
 
 export type PostAs = 'github_review' | 'pr_comment' | 'none';
+
+/** Deterministic verdict from the computed review event — never the model's self-report. */
+const EVENT_VERDICT: Record<GitHubReviewPayload['event'], Verdict> = {
+  REQUEST_CHANGES: 'request_changes',
+  APPROVE: 'approve',
+  COMMENT: 'comment',
+};
 
 export interface RunCiDeps {
   /** Directory containing `agents/` and `skills/` (checked-in `.devdigest/`). */
@@ -80,6 +87,11 @@ export interface RunCiFailure {
 
 export type RunCiResult = RunCiSuccess | RunCiFailure;
 
+/** Title + body as one untrusted blob (wrapped by reviewer-core's `wrapUntrusted`). */
+export function prDescriptionWithTitle(title: string, body: string): string {
+  return title ? `Title: ${title}\n\n${body}` : body;
+}
+
 export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
   const readFile = deps.readFile ?? readFileSync;
   const readDir = deps.readDir ?? readdirSync;
@@ -122,8 +134,10 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
       llm: deps.llm,
       strategy: manifest.strategy,
       skills,
-      prDescription: ctx.body,
-      task: `Review PR #${ctx.prNumber}: ${ctx.title}`,
+      // The PR title is author-controlled: it travels only inside the wrapped
+      // (untrusted) PR-description channel, never in the trusted task string.
+      prDescription: prDescriptionWithTitle(ctx.title, ctx.body),
+      task: `Review PR #${ctx.prNumber}`,
     });
     const durationMs = now() - start;
 
@@ -145,6 +159,12 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
       durationMs,
       agent: manifest.name,
       prNumber: ctx.prNumber,
+      repositoryId: ctx.repositoryId,
+      repository: ctx.repositoryFullName ?? `${ctx.owner}/${ctx.repo}`,
+      commitSha: ctx.headSha,
+      verdict: EVENT_VERDICT[payload.event],
+      blockers,
+      gateTriggered: triggered,
     });
     writeFile(deps.resultPath, `${JSON.stringify(artifact, null, 2)}\n`);
 

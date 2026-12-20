@@ -30,6 +30,12 @@ export interface PrContext {
   /** True when the PR head is a fork — informational only; the workflow
    *  itself is responsible for never scheduling this job for fork PRs. */
   isFork: boolean;
+  /** Numeric GitHub repository id (`repository.id`) — artifact identity. */
+  repositoryId?: number;
+  /** "owner/name" from the event payload (`repository.full_name`). */
+  repositoryFullName?: string;
+  /** PR head commit SHA (`pull_request.head.sha`) — artifact identity. */
+  headSha?: string;
 }
 
 interface PullRequestEventPayload {
@@ -37,8 +43,9 @@ interface PullRequestEventPayload {
     number?: number;
     title?: string;
     body?: string | null;
-    head?: { repo?: { fork?: boolean } | null };
+    head?: { sha?: string; repo?: { fork?: boolean } | null };
   };
+  repository?: { id?: number; full_name?: string };
 }
 
 function readEventPayload(
@@ -90,5 +97,9 @@ export function resolvePrContext(
     title: pr?.title ?? '',
     body: pr?.body ?? '',
     isFork: pr?.head?.repo?.fork ?? false,
+    repositoryId: typeof event?.repository?.id === 'number' ? event.repository.id : undefined,
+    repositoryFullName:
+      typeof event?.repository?.full_name === 'string' ? event.repository.full_name : undefined,
+    headSha: typeof pr?.head?.sha === 'string' ? pr.head.sha : undefined,
   };
 }

@@ -72,7 +72,48 @@
     "installCardTitle": "Open a PR with these files",
     "installCardBody": "DevDigest opens a PR in {repo} titled “Add DevDigest CI review” with the {count} generated files.",
     "ownerRepo": "owner/repo",
-    "secretNote": "Add {key} to the repo's Actions secrets before the workflow runs."
+    "secretNote": "Add {key} to the repo's Actions secrets before the workflow runs.",
+    "updateTitle": "Update CI config",
+    "close": "Close",
+    "comingSoon": "Coming soon",
+    "targetLabel": "CI target",
+    "noRepos": "Connect a repository first — the workflow is added to one of your connected repos.",
+    "runnerGroup": "runner — {count} files, {size} KB",
+    "readOnly": "read-only",
+    "workflowLabel": "Workflow (GitHub Actions)",
+    "triggers": {
+      "opened": "pull_request: opened",
+      "synchronize": "pull_request: synchronize",
+      "reopened": "pull_request: reopened"
+    },
+    "triggerRequired": "Turn on at least one trigger.",
+    "postAsHints": {
+      "githubReview": "The only option that sets a verdict (approve / request changes).",
+      "prComment": "Posts a single summary comment on the PR.",
+      "none": "Posts nothing; the job status is the only signal."
+    },
+    "secretsTitle": "Secrets expected",
+    "secrets": {
+      "openrouter": "Your OpenRouter key — same BYO key the studio uses",
+      "githubToken": "Auto-provided by Actions"
+    },
+    "mergeHint": "To block merges: set <b>Fail CI on</b> (CI tab) so the run exits non-zero, then add a <b>required status check</b> in the repo's GitHub branch protection. No GitHub App needed.",
+    "regenerateConfirm": "Regenerate workflow and discard your edits?",
+    "installMethodLabel": "How to install",
+    "zipCardTitle": "Copy files as a zip",
+    "zipCardBody": "Downloads the {count} files at the same paths. Nothing is written to GitHub.",
+    "successTitle": "DevDigest CI review installed",
+    "successPrBody": "The pull request in {repo} contains the workflow and agent files.",
+    "successZipBody": "Zip downloaded — commit its files to {repo} to enable the review.",
+    "viewPr": "View pull request",
+    "zipFallback": "Download as zip instead",
+    "editHint": "Go back to Preview to fix the workflow.",
+    "secretsReady": "ready",
+    "secretsToAdd": "add in repo secrets",
+    "secretsFooter": "Add these to your repo's Actions secrets before the workflow runs.",
+    "zipCardSub": "add them manually",
+    "helpPrefix": "Need help? See the",
+    "helpLink": "GitHub Action setup docs →"
   },
   "ciTab": {
     "heading": "Continuous Integration",

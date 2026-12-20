@@ -7,7 +7,8 @@
  * `dist/index.js` (T7) with no runtime dependency on `node_modules/@devdigest/*`.
  *
  * Reads CI-injected env vars directly (OPENROUTER_API_KEY, GITHUB_TOKEN,
- * GITHUB_REPOSITORY, PR_NUMBER). This is intentional, not a `SecretsProvider`
+ * GITHUB_REPOSITORY, PR_NUMBER, DEVDIGEST_DIR — the generated workflow points
+ * DEVDIGEST_DIR at the BASE-commit checkout, see `workflow.ts`). This is intentional, not a `SecretsProvider`
  * bypass: the runner executes OUTSIDE the server DI graph (in the target
  * repo's own CI), so the `SecretsProvider`/`process.env` chokepoint — which is
  * scoped to `server/` — does not apply here (see `agent-runner/CLAUDE.md`).
@@ -18,7 +19,7 @@
  * real world and maps the result onto `process.exitCode`.
  */
 import path from 'node:path';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { OpenRouterProvider } from '@devdigest/reviewer-core';
 import { runCi, type PostAs } from './run.js';
 
@@ -31,6 +32,17 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
   const devdigestDir = env.DEVDIGEST_DIR ?? path.join(process.cwd(), '.devdigest');
   const resultPath = env.DEVDIGEST_RESULT_PATH ?? path.join(process.cwd(), 'devdigest-result.json');
   const postAs = resolvePostAs(env.DEVDIGEST_POST_AS);
+
+  // The workflow runs us from the PR's BASE checkout (never the head, so a PR
+  // cannot swap its own reviewer). The PR that first adds DevDigest therefore
+  // has no config on base yet — that is expected, not a failure.
+  if (!existsSync(path.join(devdigestDir, 'agents'))) {
+    console.log(
+      `::notice::No DevDigest config on base yet (${devdigestDir}/agents missing) — skipping review. ` +
+        'Reviews start once the DevDigest config is merged into the base branch.',
+    );
+    return 0;
+  }
 
   // No global LLM client — always injected (reviewer-core invariant). An empty
   // key still constructs the provider; the first `completeStructured` call

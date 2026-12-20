@@ -92,6 +92,13 @@
       "when": 1797714247533,
       "tag": "0012_tearful_blindfold",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797715728455,
+      "tag": "0013_foamy_scorpion",
+      "breakpoints": true
     }
   ]
 }

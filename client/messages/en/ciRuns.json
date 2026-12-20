@@ -1,0 +1,79 @@
+{
+  "page": {
+    "crumb": "CI Runs",
+    "title": "CI Runs",
+    "subtitle": "Agent reviews executed in GitHub Actions, pulled from their result artifacts.",
+    "refresh": "Refresh",
+    "syncing": "Syncing…",
+    "lastSynced": "last synced {time}",
+    "allAgents": "All agents",
+    "allRepos": "All repos",
+    "emptyTitle": "No CI runs yet",
+    "emptyBody": "Once you export an agent to CI, every automated review shows up here.",
+    "emptyCta": "Go to Agents",
+    "loadError": "Could not load CI runs"
+  },
+  "table": {
+    "time": "Time",
+    "pr": "Pull request",
+    "repo": "Repo",
+    "agent": "Agent",
+    "status": "Status",
+    "findings": "Findings",
+    "cost": "Cost",
+    "duration": "Duration",
+    "actions": "Actions",
+    "openActions": "Actions run",
+    "deletedAgent": "deleted agent",
+    "counts": "{critical} critical · {warning} warning · {suggestion} suggestion",
+    "statuses": {
+      "succeeded": "Succeeded",
+      "no_findings": "No findings",
+      "failed": "Failed",
+      "running": "Running"
+    },
+    "verdicts": {
+      "request_changes": "Request changes",
+      "approve": "Approve",
+      "comment": "Comment"
+    }
+  },
+  "tab": {
+    "notInCiTitle": "Not in CI yet",
+    "notInCiBody": "Run this agent automatically on pull requests in one of your repos.",
+    "addToCi": "Add to CI",
+    "updateConfig": "Update CI config",
+    "activeIn": "Active in {count, plural, one {# repo} other {# repos}}",
+    "repo": "Repo",
+    "target": "Target",
+    "method": "Method",
+    "version": "Version",
+    "status": "Status",
+    "lastActivity": "Last activity",
+    "pr": "PR",
+    "viewPr": "View PR",
+    "methods": {
+      "pr": "Pull request",
+      "zip": "Zip"
+    },
+    "targets": {
+      "gha": "GitHub Actions",
+      "circle": "CircleCI",
+      "jenkins": "Jenkins",
+      "cli": "CLI"
+    },
+    "prAwaiting": "PR open — awaiting first run",
+    "noRuns": "No runs yet",
+    "configChanged": "Config changed since v{version} — Update CI config to apply",
+    "failOnLabel": "Fail CI on",
+    "failOn": {
+      "critical": "Critical",
+      "warning": "Warning +",
+      "any": "Any finding",
+      "never": "Never"
+    },
+    "historyTitle": "CI run history",
+    "deploymentTitle": "CI deployment",
+    "addRepository": "Add repository"
+  }
+}

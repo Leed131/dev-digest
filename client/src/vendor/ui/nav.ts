@@ -36,13 +36,6 @@ export const NAV: NavGroup[] = [
         href: "/repos/:repoId/project-context",
         gKey: "c",
       },
-      {
-        key: "multi-agent",
-        label: "Multi-Agent Review",
-        icon: "Users",
-        href: "/repos/:repoId/multi-agent",
-        gKey: "m",
-      },
     ],
   },
   {
@@ -69,6 +62,19 @@ export const NAV: NavGroup[] = [
         href: "/conventions",
         gKey: "v",
       },
+    ],
+  },
+  {
+    section: "GLOBAL",
+    items: [
+      {
+        key: "multi-agent",
+        label: "Multi-Agent Review",
+        icon: "Users",
+        href: "/repos/:repoId/multi-agent",
+        gKey: "m",
+      },
+      { key: "ci-runs", label: "CI Runs", icon: "Workflow", href: "/ci-runs" },
     ],
   },
 ];
