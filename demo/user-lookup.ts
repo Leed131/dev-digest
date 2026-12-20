@@ -13,3 +13,5 @@ export async function deleteUser(db: Pool, idFromQueryString: string) {
   // Same problem: attacker controls the whole WHERE clause (e.g. "1 OR 1=1").
   return db.query(`DELETE FROM users WHERE id = ${idFromQueryString}`);
 }
+
+// L07 demo: re-run trigger (synchronize) for the video.
