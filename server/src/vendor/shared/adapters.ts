@@ -138,6 +138,33 @@ export interface CommitFilesPayload {
   base: string;
   message: string;
   files: CommitFile[];
+  /**
+   * Directory prefixes (e.g. ".devdigest/agents") whose existing files on the
+   * parent commit are DELETED unless they appear in `files` — so re-exporting
+   * over an existing branch never leaves stale files behind. Optional.
+   */
+  prune?: string[];
+}
+
+/** A completed GitHub Actions workflow run (subset used by the CI pull-sync). */
+export interface WorkflowRunMeta {
+  id: number;
+  run_attempt: number;
+  head_sha: string;
+  html_url: string;
+  pr_number: number | null;
+  repository_id: number;
+  display_title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** One artifact attached to a workflow run. */
+export interface RunArtifactMeta {
+  id: number;
+  name: string;
+  size_in_bytes: number;
+  expired: boolean;
 }
 
 export interface GitHubClient {
@@ -164,6 +191,16 @@ export interface GitHubClient {
   getIssue(repo: RepoRef, n: number): Promise<IssueMeta>;
   /** GET /user — for "posting as @user". */
   currentLogin(): Promise<string>;
+  /** Completed runs of one workflow file, newest first (CI pull-sync). */
+  listWorkflowRuns(
+    repo: RepoRef,
+    workflowFile: string,
+    opts: { perPage: number },
+  ): Promise<WorkflowRunMeta[]>;
+  /** Artifacts attached to a workflow run. */
+  listRunArtifacts(repo: RepoRef, runId: number): Promise<RunArtifactMeta[]>;
+  /** Download an artifact zip; throws when it is larger than `maxBytes`. */
+  downloadArtifact(repo: RepoRef, artifactId: number, maxBytes: number): Promise<Uint8Array>;
 }
 
 // ---------- Git (simple-git, heavy) ----------

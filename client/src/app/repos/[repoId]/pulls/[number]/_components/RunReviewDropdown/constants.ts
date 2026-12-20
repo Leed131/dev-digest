@@ -1,4 +1,7 @@
 /** Constants for RunReviewDropdown. */
 
-/** Dropdown menu width (px). */
-export const DROPDOWN_WIDTH = 250;
+/** Picker panel width (px). */
+export const DROPDOWN_WIDTH = 300;
+
+/** Max agents selectable in one multi-agent run (server enforces the same cap). */
+export const MAX_PICKED_AGENTS = 8;

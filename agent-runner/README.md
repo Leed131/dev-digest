@@ -6,13 +6,24 @@ repo's server, its DI graph, and its Postgres instance.
 
 `src/index.ts` is `ncc`-bundled into a single self-contained `dist/index.js`,
 embedded as `.devdigest/runner/index.js` in the exported `devdigest/ci` PR, and
-executed by the target repo's workflow as `node .devdigest/runner/index.js`.
+executed by the target repo's workflow from a checkout of the PR's **base**
+commit (`node devdigest-base/.devdigest/runner/index.js` with
+`DEVDIGEST_DIR=devdigest-base/.devdigest`).
+
+**Why base, not head:** a PR must not be able to swap its own reviewer (prompt,
+`ci_fail_on`, skills or the runner bundle). The diff comes from the GitHub API, so
+the head is never checked out. Consequence: the PR that first adds DevDigest has
+no config on base yet — the workflow step (no runner on base) and the runner
+itself (no `$DEVDIGEST_DIR/agents`) exit **0** with a
+"No DevDigest config on base yet" notice. Reviews start once that PR is merged.
 
 ## What it does
 
 1. **Loads + validates** the checked-in manifest `.devdigest/agents/<slug>.yaml`
-   and skill bodies `.devdigest/skills/*.md` from the target repo's working tree
-   (validated against `AgentManifest` before use).
+   and skill bodies `.devdigest/skills/*.md` from `$DEVDIGEST_DIR` (the base
+   checkout; validated against `AgentManifest` before use; skill slugs must match
+   `^[a-z0-9][a-z0-9-]*$` and resolve inside `skills/`). The untrusted PR title
+   travels only in the wrapped PR-description channel, never in the task string.
 2. **Resolves the PR context** (owner / repo / number / title / body / fork flag)
    from CI env vars + the `pull_request` event payload.
 3. **Fetches the PR diff** via the GitHub REST API (native `fetch`, no octokit)

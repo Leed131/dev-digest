@@ -1,4 +1,4 @@
-import type { Finding } from '@devdigest/shared';
+import type { Finding, Verdict } from '@devdigest/shared';
 import { CiResultArtifact } from '@devdigest/shared';
 import { RunnerError } from './errors.js';
 
@@ -11,6 +11,14 @@ export interface BuildResultArtifactInput {
   durationMs: number;
   agent: string;
   prNumber: number;
+  /** Identity fields cross-checked by the studio's pull-sync (all optional). */
+  repositoryId?: number;
+  repository?: string;
+  commitSha?: string;
+  /** Deterministic verdict derived from the posted review event. */
+  verdict?: Verdict;
+  blockers?: number;
+  gateTriggered?: boolean;
 }
 
 function severityCounts(findings: Finding[]): { critical: number; warning: number; suggestion: number } {
@@ -41,6 +49,13 @@ export function buildResultArtifact(input: BuildResultArtifactInput): CiResultAr
     agent: input.agent,
     version: RUNNER_VERSION,
     pr_number: input.prNumber,
+    // Emitted only when defined so older fixtures/consumers keep validating.
+    ...(input.repositoryId !== undefined && { repository_id: input.repositoryId }),
+    ...(input.repository !== undefined && { repository: input.repository }),
+    ...(input.commitSha !== undefined && { commit_sha: input.commitSha }),
+    ...(input.verdict !== undefined && { verdict: input.verdict }),
+    ...(input.blockers !== undefined && { blockers: input.blockers }),
+    ...(input.gateTriggered !== undefined && { gate_triggered: input.gateTriggered }),
   };
   const result = CiResultArtifact.safeParse(candidate);
   if (!result.success) {
