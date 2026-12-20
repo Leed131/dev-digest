@@ -7,6 +7,7 @@ import { type ReviewDto, type ReviewDtoFinding } from './helpers.js';
 import { ReviewRunExecutor, type Logger } from './run-executor.js';
 import { actOnFinding as actOnFindingImpl } from './findings.js';
 import { reviewToDto } from './helpers.js';
+import { MAX_MULTI_AGENTS } from './constants.js';
 
 // Re-export DTO types + converters for backward-compatible imports from
 // './service.js' (these previously lived here; logic now in ./helpers.ts).
@@ -41,19 +42,46 @@ export class ReviewService {
   // ===========================================================================
 
   /**
-   * Resolve which agents to run. `all` → all enabled agents; else a single agent.
+   * Resolve which agents to run. Exactly one request form is allowed:
+   *   - `{ all: true }`       → all enabled agents
+   *   - `{ agentId }`         → that single agent
+   *   - `{ agentIds: [...] }` → 1–8 distinct agents, grouped as a multi-agent run
+   * Form errors → 400 `invalid_run_request`; unknown/foreign agent → 404. All
+   * checks happen before any row is written.
    */
   async resolveTargets(
     workspaceId: string,
-    opts: { agentId?: string; all?: boolean },
-  ): Promise<AgentRow[]> {
-    if (opts.all) return this.agents.listEnabled(workspaceId);
+    opts: { agentId?: string; all?: boolean; agentIds?: string[] },
+  ): Promise<{ targets: AgentRow[]; multi: boolean }> {
+    if (opts.agentIds !== undefined) {
+      const ids = opts.agentIds;
+      if (opts.agentId !== undefined || opts.all !== undefined) {
+        throw new AppError('invalid_run_request', 'Provide only one of agentId, all or agentIds', 400);
+      }
+      if (ids.length === 0) {
+        throw new AppError('invalid_run_request', 'agentIds must not be empty', 400);
+      }
+      if (ids.length > MAX_MULTI_AGENTS) {
+        throw new AppError('invalid_run_request', `agentIds accepts at most ${MAX_MULTI_AGENTS} agents`, 400);
+      }
+      if (new Set(ids).size !== ids.length) {
+        throw new AppError('invalid_run_request', 'agentIds must not contain duplicates', 400);
+      }
+      const targets: AgentRow[] = [];
+      for (const id of ids) {
+        const agent = await this.agents.getById(workspaceId, id);
+        if (!agent) throw new NotFoundError('Agent not found');
+        targets.push(agent);
+      }
+      return { targets, multi: true };
+    }
+    if (opts.all) return { targets: await this.agents.listEnabled(workspaceId), multi: false };
     if (opts.agentId) {
       const agent = await this.agents.getById(workspaceId, opts.agentId);
       if (!agent) throw new NotFoundError('Agent not found');
-      return [agent];
+      return { targets: [agent], multi: false };
     }
-    throw new AppError('invalid_run_request', 'Provide agentId or all:true', 400);
+    throw new AppError('invalid_run_request', 'Provide agentId, all:true or agentIds', 400);
   }
 
   /** Delete a whole review run (one agent's pass) + its findings (cascade). */
@@ -149,7 +177,12 @@ export class ReviewService {
     prId: string,
     targets: AgentRow[],
     logger?: Logger,
-  ): Promise<{ runs: { run_id: string; agent_id: string; agent_name: string }[]; reviews: ReviewDto[] }> {
+    opts: { multi?: boolean } = {},
+  ): Promise<{
+    runs: { run_id: string; agent_id: string; agent_name: string }[];
+    reviews: ReviewDto[];
+    multi_agent_run_id: string | null;
+  }> {
     const pull = await this.repo.getPull(workspaceId, prId);
     if (!pull) throw new NotFoundError('Pull request not found');
     const repo = await this.repo.getRepo(pull.repoId);
@@ -158,19 +191,36 @@ export class ReviewService {
     // Create the agent_run rows up front so a runId is available IMMEDIATELY —
     // the client persists these in global state and subscribes to the SSE
     // stream. The actual (slow) review runs in the background below.
-    const runs: { run_id: string; agent_id: string; agent_name: string }[] = [];
-    const jobs: { agent: AgentRow; runId: string }[] = [];
-    for (const agent of targets) {
-      const runId = await this.repo.createAgentRun({
+    // A multi-agent request groups its agent runs under one multi_agent_runs row,
+    // created atomically with them (no orphan parent if an insert fails).
+    let multiAgentRunId: string | null = null;
+    let runIds: string[];
+    if (opts.multi) {
+      const created = await this.repo.createMultiRunWithAgentRuns({
         workspaceId,
-        agentId: agent.id,
         prId,
-        provider: agent.provider,
-        model: agent.model,
+        agents: targets.map((a) => ({ agentId: a.id, provider: a.provider, model: a.model })),
       });
-      runs.push({ run_id: runId, agent_id: agent.id, agent_name: agent.name });
-      jobs.push({ agent, runId });
+      multiAgentRunId = created.multiAgentRunId;
+      runIds = created.runIds;
+    } else {
+      runIds = [];
+      for (const agent of targets) {
+        runIds.push(
+          await this.repo.createAgentRun({
+            workspaceId,
+            agentId: agent.id,
+            prId,
+            provider: agent.provider,
+            model: agent.model,
+            multiAgentRunId: null,
+          }),
+        );
+      }
     }
+
+    const runs = targets.map((agent, i) => ({ run_id: runIds[i]!, agent_id: agent.id, agent_name: agent.name }));
+    const jobs = targets.map((agent, i) => ({ agent, runId: runIds[i]! }));
 
     // Fire-and-forget: the HTTP response returns now with the runIds; reviews
     // are persisted as each agent finishes and the client refetches on SSE done.
@@ -178,7 +228,7 @@ export class ReviewService {
       logger?.error({ prId, err: (err as Error).message }, 'review: background execution crashed');
     });
 
-    return { runs, reviews: [] };
+    return { runs, reviews: [], multi_agent_run_id: multiAgentRunId };
   }
 
   private publish(runId: string, kind: RunEventKind, msg: string, data?: unknown) {

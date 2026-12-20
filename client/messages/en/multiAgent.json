@@ -1,0 +1,80 @@
+{
+  "title": "Multi-Agent Review",
+  "configure": {
+    "heading": "Configure run",
+    "pullRequest": "Pull request",
+    "selectPr": "Select an open pull request…",
+    "noOpenPrs": "No open pull requests",
+    "pickPrFirst": "Pick a pull request first",
+    "pickPrFirstBody": "Choose an open pull request to see the agents you can run on it.",
+    "agents": "Agents to run",
+    "selectAll": "Select all",
+    "clearAll": "Clear all",
+    "noHistory": "no history",
+    "hint": "{seconds}s · ${cost}",
+    "hintNoCost": "{seconds}s · cost unknown",
+    "maxAgents": "Up to {max} agents per run",
+    "estimate": "≈ {seconds}s · ${cost} · parallel fan-out",
+    "withoutHistory": "· {count} without history",
+    "noEstimate": "No estimate yet",
+    "runMulti": "Run multi-agent review ({count})",
+    "runOne": "Run 1 agent",
+    "selectAgent": "Select an agent",
+    "noAgents": "No agents yet",
+    "noAgentsBody": "Create a review agent first.",
+    "goToAgents": "Go to Agents",
+    "recent": "Recent multi-agent runs",
+    "recentItem": "{time} · {count} agents",
+    "runFailed": "Could not start the run",
+    "subtitle": "Pick a pull request and choose which agents to fan out — they run in parallel and you compare their findings side by side.",
+    "backToResults": "Back to latest run"
+  },
+  "results": {
+    "summary": "{count} agents · parallel · {seconds}s · {cost}",
+    "costUnknown": "cost unknown",
+    "columns": "Columns",
+    "tabs": "Tabs",
+    "viewMode": "View mode",
+    "notFound": "Multi-agent run not found",
+    "notFoundBody": "This run does not exist or belongs to another workspace.",
+    "loadFailed": "Couldn't load this multi-agent run",
+    "prLabel": "PR #{number}",
+    "noAgentsInRun": "This run has no agents.",
+    "startNew": "Start new review",
+    "recentRuns": "Recent runs",
+    "recentHint": "{time} · {count} agents"
+  },
+  "status": {
+    "queued": "Queued",
+    "running": "Running {seconds}s",
+    "done": "Done",
+    "failed": "Failed",
+    "cancelled": "Cancelled"
+  },
+  "column": {
+    "score": "Score {score}",
+    "viewTrace": "View trace",
+    "findings": "{count, plural, one {# finding} other {# findings}}",
+    "noFindings": "No findings",
+    "failedReason": "Failure reason",
+    "unknownError": "No failure reason recorded",
+    "durationCost": "{seconds}s · {cost}",
+    "waiting": "Waiting for results…"
+  },
+  "tabs": {
+    "summary": "Summary",
+    "noSummary": "No summary yet",
+    "learn": "Learn",
+    "evalCase": "Turn into eval case",
+    "comingSoon": "Arrives with Memory / Evals"
+  },
+  "disagree": {
+    "heading": "Where agents disagree",
+    "onlyConflicts": "Show only conflicts",
+    "needsTwo": "Needs at least two completed agents to compare",
+    "noFindings": "No findings to compare",
+    "noConflicts": "No conflicts",
+    "didNotFlag": "did not flag",
+    "conflict": "conflict"
+  }
+}

@@ -1,6 +1,6 @@
 /* FindingCard — ported from findings.jsx (createElement → TSX).
    Severity icon+label, category, file:line, confidence, markdown rationale +
-   suggestion, accept/dismiss actions. Accept/dismiss reflect persisted
+   suggestion, accept/dismiss actions (+ optional extraActions slot). Accept/dismiss reflect persisted
    timestamps. */
 "use client";
 
@@ -31,6 +31,7 @@ export function FindingCard({
   pending,
   repoFullName,
   headSha,
+  extraActions,
 }: {
   f: FindingRecord;
   focused?: boolean;
@@ -39,6 +40,8 @@ export function FindingCard({
   pending?: boolean;
   repoFullName?: string | null;
   headSha?: string | null;
+  /** Optional extra buttons rendered in the action row after Accept / Dismiss. */
+  extraActions?: React.ReactNode;
 }) {
   const t = useTranslations("prReview");
   const [expanded, setExpanded] = React.useState(defaultExpanded ?? false);
@@ -109,6 +112,7 @@ export function FindingCard({
             >
               {t("finding.dismiss")}
             </Button>
+            {extraActions}
           </div>
         </div>
       )}
