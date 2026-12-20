@@ -240,8 +240,6 @@
     "refresh": "Refresh the brief (re-detect intent)"
   },
   "blast": {
-    "title": "Blast radius",
-    "emptyTitle": "Not available yet",
-    "emptyBody": "Changed symbols, their callers and affected endpoints appear here once the repo map is built (lesson L04)."
+    "title": "Blast radius"
   }
 }

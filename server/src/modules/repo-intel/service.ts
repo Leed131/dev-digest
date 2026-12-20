@@ -34,6 +34,7 @@ import type {
   BlastCallerRow,
   BlastChangedSymbol,
   BlastResult,
+  DegradedReason,
   FileRankRow,
   IndexResult,
   IndexState,
@@ -260,12 +261,16 @@ export class RepoIntelService implements RepoIntel {
       if (persistent) return persistent;
     }
 
+    // Flag off → say so explicitly; otherwise the ripgrep path is "no index".
+    const fallbackReason: DegradedReason = this.container.config.repoIntelEnabled
+      ? 'no_data'
+      : 'flag_off';
     const empty: BlastResult = {
       changedSymbols: [],
       callers: [],
       impactedEndpoints: [],
       degraded: true,
-      reason: 'no_data',
+      reason: fallbackReason,
     };
 
     const repo = await this.repo.getRepoBasics(repoId);
@@ -334,7 +339,7 @@ export class RepoIntelService implements RepoIntel {
       callers: callerRows,
       impactedEndpoints: [...endpoints],
       degraded: true,
-      reason: 'no_data',
+      reason: fallbackReason,
     };
   }
 
@@ -370,7 +375,7 @@ export class RepoIntelService implements RepoIntel {
       nameSet.add(s.name);
     }
     if (nameSet.size === 0) {
-      return { changedSymbols, callers: [], impactedEndpoints: [], degraded: false };
+      return { changedSymbols, callers: [], impactedEndpoints: [], ...partialFlag(state.status) };
     }
 
     // Resolved cross-file callers.
@@ -421,7 +426,7 @@ export class RepoIntelService implements RepoIntel {
       callers: callers.slice(0, MAX_CALLERS_PER_SYMBOL),
       impactedEndpoints: [...endpoints],
       factsByFile,
-      degraded: false,
+      ...partialFlag(state.status),
     };
   }
 
@@ -797,4 +802,12 @@ function enclosingSymbolName(
 async function readClone(clonePath: string, file: string): Promise<string | null> {
   // S6 — containment-checked: a committed symlink can't read outside the clone.
   return readContainedFile(clonePath, file);
+}
+
+/**
+ * A `partial` index still serves real data, but some files were skipped
+ * (budget / size / parse errors), so callers may be missing — surface it.
+ */
+function partialFlag(status: string): Pick<BlastResult, 'degraded' | 'reason'> {
+  return status === 'partial' ? { degraded: true, reason: 'index_partial' } : { degraded: false };
 }

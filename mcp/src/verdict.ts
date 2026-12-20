@@ -15,6 +15,16 @@ export const RATIONALE_MAX = 400;
 export const SUGGESTION_MAX = 240;
 export const SUMMARY_MAX = 600;
 
+/**
+ * Nullable output fields as `anyOf: [T, {type: "null"}]` instead of
+ * `type: [T, "null"]`: the type-array form is flagged as non-portable by the
+ * MCP Inspector schema lint (single-`type` dialects such as Gemini's reject
+ * it). zod-to-json-schema only collapses check-free primitives into a type
+ * array, so these carry a no-op check to keep the anyOf form.
+ */
+export const nullableString = () => z.string().min(0).nullable();
+export const nullableNumber = () => z.number().finite().nullable();
+
 export const FindingOut = z.object({
   severity: z.enum(SEVERITIES),
   category: z.string(),
@@ -27,17 +37,17 @@ export const FindingOut = z.object({
 export const VerdictShape = {
   repo: z.string(),
   pr: z.number().int(),
-  run_id: z.string().nullable(),
-  agent: z.string().nullable(),
+  run_id: nullableString(),
+  agent: nullableString(),
   status: z.string().describe('done | running | failed | cancelled'),
   verdict: z.enum(['request_changes', 'approve', 'comment']).nullable(),
   score: z.number().int().nullable().describe('0-100, higher is better'),
-  summary: z.string().nullable(),
+  summary: nullableString(),
   counts: z.object({ CRITICAL: z.number().int(), WARNING: z.number().int(), SUGGESTION: z.number().int() }),
   has_critical: z.boolean(),
   findings: z.array(FindingOut),
   omitted: z.number().int().describe('findings left out by min_severity or limit'),
-  cost_usd: z.number().nullable(),
+  cost_usd: nullableNumber(),
   error: z.string().optional(),
   hint: z.string().optional(),
 };

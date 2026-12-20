@@ -1,0 +1,1 @@
+export { BlastSymbolTree } from "./BlastSymbolTree";

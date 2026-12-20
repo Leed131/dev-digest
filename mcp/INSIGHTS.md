@@ -11,6 +11,8 @@ Review and prune periodically; stale entries are harmful.
 
 ## Fixes & gotchas
 
+- **2026-12-04** · With zod v3 the SDK converts schemas via zod-to-json-schema, which turns a check-free `z.string().nullable()` into `type: ["string","null"]`; MCP Inspector v2 flags that as a schema-portability warning. A no-op check (`.min(0)` / `.finite()`) keeps the `anyOf: [T, null]` form — use `nullableString()` / `nullableNumber()` — evidence: `mcp/src/verdict.ts`, `mcp/test/server.test.ts` ("portable schemas")
+
 ## Measured facts
 
 - **2026-12-02** · `tools/list` of devdigest-mcp (5 tools incl. outputSchema) is 9,023 bytes ≈ 2.3k tokens by chars/4; the verdict outputSchema is the biggest part (shared by `run_agent_on_pr` and `get_findings`) — measured via a raw stdio JSON-RPC call against `dist/index.js`

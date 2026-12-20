@@ -59,6 +59,27 @@ describe('tool surface', () => {
     expect(run.inputSchema.required).toEqual(['repo', 'pr', 'agent']);
   });
 
+  it('lists tools by bare name under the server name "devdigest"', async () => {
+    const { tools } = await client.listTools();
+    for (const t of tools) expect(t.title).toBeUndefined();
+    expect(client.getServerVersion()?.name).toBe('devdigest');
+  });
+
+  it('has portable schemas: no `type` arrays (Inspector schema lint)', async () => {
+    const { tools } = await client.listTools();
+    const typeArrays: string[] = [];
+    const walk = (node: unknown, path: string): void => {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray((node as { type?: unknown }).type)) typeArrays.push(path);
+      for (const [k, v] of Object.entries(node)) walk(v, `${path}.${k}`);
+    };
+    for (const t of tools) {
+      walk(t.inputSchema, `${t.name}.input`);
+      walk(t.outputSchema, `${t.name}.output`);
+    }
+    expect(typeArrays).toEqual([]);
+  });
+
   it('sends short server instructions that say when to use DevDigest', () => {
     expect(client.getInstructions()).toBe(SERVER_INSTRUCTIONS);
     expect(SERVER_INSTRUCTIONS.split('. ').length).toBeLessThanOrEqual(2);
@@ -232,11 +253,69 @@ describe('get_conventions', () => {
 });
 
 describe('get_blast_radius', () => {
-  it('is an honest stub that still validates repo and PR', async () => {
+  const callers = Array.from({ length: 12 }, (_, i) => ({ name: `fn${i}`, file: `src/c${i}.ts`, line: i + 1 }));
+
+  it('returns a compact blast map', async () => {
+    state.blast.p3 = {
+      changed_symbols: [
+        { name: 'loadConfig', file: 'src/config.ts', kind: 'function' },
+        { name: 'idle', file: 'src/idle.ts', kind: 'function' },
+      ],
+      downstream: [{ symbol: 'loadConfig', callers, endpoints_affected: ['GET /health'], crons_affected: ['@daily'] }],
+      summary: '2 changed symbol(s), 12 caller(s) in 12 file(s), 1 endpoint(s), 1 cron(s)',
+      degraded: false,
+      impacted_endpoints: ['GET /health'],
+      limits: { max_callers_per_symbol: 20 },
+    };
     const res = await call('get_blast_radius', { repo: 'Leed131/dev-digest', pr: 3 });
-    expect(res.structuredContent).toMatchObject({ status: 'not_implemented', pr: 3 });
+    expect(res.isError).toBeFalsy();
+    const out = res.structuredContent as {
+      downstream: { callers: string[]; callers_total: number; endpoints: string[]; crons: string[] }[];
+    };
+    expect(res.structuredContent).toMatchObject({
+      repo: 'Leed131/dev-digest',
+      pr: 3,
+      degraded: false,
+      changed_symbols: ['loadConfig (src/config.ts)', 'idle (src/idle.ts)'],
+    });
+    expect(res.structuredContent).not.toHaveProperty('hint');
+    expect(out.downstream[0]!.callers).toHaveLength(10);
+    expect(out.downstream[0]!.callers[0]).toBe('src/c0.ts:1 fn0');
+    expect(out.downstream[0]!.callers_total).toBe(12);
+    expect(out.downstream[0]!.endpoints).toEqual(['GET /health']);
+    expect(out.downstream[0]!.crons).toEqual(['@daily']);
+    expect(state.calls).toContain('GET /pulls/p3/blast');
+  });
+
+  it('adds a hint and unattributed endpoints when the index is degraded', async () => {
+    state.blast.p3 = {
+      changed_symbols: [{ name: 'a', file: 'src/a.ts', kind: 'function' }],
+      downstream: [{ symbol: 'a', callers: callers.slice(0, 1), endpoints_affected: [], crons_affected: [] }],
+      summary: 's (degraded: no_data)',
+      degraded: true,
+      reason: 'no_data',
+      impacted_endpoints: ['POST /x'],
+    };
+    const res = await call('get_blast_radius', { repo: 'Leed131/dev-digest', pr: 3 });
+    expect(res.structuredContent).toMatchObject({
+      degraded: true,
+      reason: 'no_data',
+      unattributed_endpoints: ['POST /x'],
+    });
+    expect((res.structuredContent as { hint: string }).hint).toMatch(/degraded \(no_data\).*resync/);
+  });
+
+  it('turns an API 404 into an error with a next step', async () => {
+    const res = await call('get_blast_radius', { repo: 'Leed131/dev-digest', pr: 3 });
+    expect(res.isError).toBe(true);
+    expect(text(res)).toMatch(/Pull request not found[\s\S]*Next step[\s\S]*gh pr list/);
+  });
+
+  it('still fails via resolvePull for an unknown PR number', async () => {
     const bad = await call('get_blast_radius', { repo: 'Leed131/dev-digest', pr: 42 });
     expect(bad.isError).toBe(true);
+    expect(text(bad)).toMatch(/PR #42 is not known/);
+    expect(state.calls.some((c) => c.endsWith('/blast'))).toBe(false);
   });
 });
 

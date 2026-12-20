@@ -64,6 +64,22 @@ describe('RepoIntel facade — degraded contract (flag off)', () => {
       .toContain(blast.reason);
   });
 
+  it('getBlastRadius → reason flag_off when the layer is opted out', async () => {
+    const svc = buildDegradedService({ flag: false, basics: null });
+    const blast = await svc.getBlastRadius('r1', ['a.ts']);
+    expect(blast).toMatchObject({ degraded: true, reason: 'flag_off' });
+  });
+
+  it('getBlastRadius → index_partial when the persistent index is partial', async () => {
+    const svc = buildDegradedService({
+      flag: true,
+      indexStateRow: { status: 'partial' } as IndexState,
+    });
+    (svc as unknown as { repo: Record<string, unknown> }).repo.getSymbolRows = async () => [];
+    const blast = await svc.getBlastRadius('r1', ['a.ts']);
+    expect(blast).toMatchObject({ degraded: true, reason: 'index_partial' });
+  });
+
   it('getIndexState → degraded row (never throws) when no row exists', async () => {
     const svc = buildDegradedService({ flag: false, indexStateRow: null });
     const state = await svc.getIndexState('r1');

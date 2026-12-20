@@ -17,6 +17,7 @@ import type {
   OpenPrPayload,
   CommitFilesPayload,
   IssueMeta,
+  CommitPull,
   GitClient,
   CloneOptions,
   UnifiedDiff,
@@ -125,6 +126,10 @@ export interface MockGitHubOptions {
   login?: string;
   /** Existing inline review comments returned by listReviewComments. */
   comments?: PrReviewComment[];
+  /** path → commit SHAs returned by listCommitShasForPath. */
+  commitsByPath?: Record<string, string[]>;
+  /** sha → PRs returned by listPullsForCommit. */
+  pullsByCommit?: Record<string, CommitPull[]>;
 }
 
 export class MockGitHubClient implements GitHubClient {
@@ -236,6 +241,14 @@ export class MockGitHubClient implements GitHubClient {
 
   async currentLogin(): Promise<string> {
     return this.opts.login ?? 'mock-user';
+  }
+
+  async listCommitShasForPath(_repo: RepoRef, path: string, perPage: number): Promise<string[]> {
+    return (this.opts.commitsByPath?.[path] ?? []).slice(0, perPage);
+  }
+
+  async listPullsForCommit(_repo: RepoRef, sha: string): Promise<CommitPull[]> {
+    return this.opts.pullsByCommit?.[sha] ?? [];
   }
 }
 
