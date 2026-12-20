@@ -1,4 +1,4 @@
-/* Root — sends the user to the first repo's PR list, or onboarding if no repos. */
+/* Root page: redirects to the first repo's PR list, or shows onboarding when there are no repos. */
 "use client";
 
 import React from "react";
@@ -11,7 +11,7 @@ import { PageContainer } from "@/components/page-shell";
 
 const s = {
   loading: { display: "flex", flexDirection: "column", gap: 12, maxWidth: 480 },
-  redirecting: { color: "var(--text-secondary)", marginBottom: 14 },
+  redirecting: { color: "var(--text-secondary)", marginBottom: 16 },
 } satisfies Record<string, React.CSSProperties>;
 
 export default function HomePage() {
