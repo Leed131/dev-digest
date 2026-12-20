@@ -19,5 +19,10 @@ export async function getContext(
     container.auth.currentUser(req),
     container.auth.currentWorkspace(req),
   ]);
+  // Fail loudly instead of scoping queries to an empty workspace id: every
+  // repository filters by workspaceId, so '' would silently return nothing.
+  if (!workspace?.id || !user?.id) {
+    throw new Error('Request context is missing a workspace or user');
+  }
   return { workspaceId: workspace.id, userId: user.id };
 }
