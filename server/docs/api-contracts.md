@@ -41,6 +41,21 @@ Rate limit: `POST /pulls/:id/review` — 120/min globally.
 | `POST` | `/agents` | Create agent |
 | `PUT` | `/agents/:id` | Update agent |
 | `DELETE` | `/agents/:id` | Delete agent |
+| `GET` | `/agents/:id/stats` | Metrics of one agent for a period (`AgentStats`) |
+| `GET` | `/agents/performance` | The same metrics for every agent, totals and cost breakdowns (`AgentPerf`) |
+
+Both metric routes are read-only (saved runs and findings, no model calls) and share
+the period query and `modules/performance/aggregate.ts`:
+
+- **Period**: `?days=30` (1–366, rolling; default 30) or `?from=…&to=…` (ISO instants, `[from, to)`).
+  A run belongs to the period by `ran_at`; its findings follow the run, whenever they were decided.
+- **Runs**: finished runs (done, failed, cancelled; local and CI). `running` is excluded.
+- **Accept rate**: accepted / (accepted + dismissed); `null` without decisions. The total is pooled over
+  all decisions, not an average of agent rates. Below `min_decisions` it is a small sample.
+- **Cost**: sum of recorded `cost_usd`; `runs_without_cost` counts the rest. Always a DevDigest
+  estimate (`cost_source`), never reconciled with provider billing. Split by each run's own model.
+- **Duration** and findings per run: successful runs only.
+- **Deleted agents**: their runs are collected in one row with `agent_id: null`, so rows add up to the totals.
 
 ### Repo Intel
 

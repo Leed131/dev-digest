@@ -69,6 +69,8 @@ See also: `insights/gotchas.md` for known quirks at project start.
 
 2026-06-30 — In multi-agent parallel implementation, each task owns a distinct messages namespace file. T12 owns `projectContext.json`; T13/T14 must NOT write to it. T14's new strings belong in `skills.json` (the skill editor namespace). Always check task `Owned paths` before adding i18n keys to avoid merge conflicts. ref: client/messages/en/skills.json:1
 
+2026-12-24 — `Sparkline` (vendor UI) divides by `data.length - 1`, so a single point renders NaN coordinates. Guard with `series.length > 1`; a custom period that starts today has one hourly bucket just after midnight. ref: client/src/vendor/ui/charts/Sparkline.tsx:18
+
 ## Tool & Library Notes
 
 2026-06-20 — `pr-self-review` skill has two authoritative files that can drift: `SKILL.md` (step descriptions) and `rules/severity-levels.md` (severity definitions). They duplicate the test-coverage-gate rule — SKILL.md Step 6.5 is the source of truth; severity-levels.md must mirror it exactly. Gaps found: missing `< 20 lines changed` skip condition and `not-found.tsx` in the skip list. Always compare both files when editing either. ref: .claude/skills/pr-self-review/rules/severity-levels.md:58

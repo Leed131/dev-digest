@@ -14,6 +14,7 @@ import blast from "./blast/routes.js";
 import projectContext from "./project-context/routes.js";
 import multiAgent from "./multi-agent/routes.js";
 import ci from "./ci/routes.js";
+import performance from "./performance/routes.js";
 
 /**
  * Module registry. Each feature module is a Fastify plugin in
@@ -44,4 +45,5 @@ export const modules: Record<string, FastifyPluginAsync> = {
   projectContext,
   multiAgent,
   ci,
+  performance,
 };

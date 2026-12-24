@@ -43,6 +43,19 @@ Each page, its data sources, and TanStack Query keys.
 **Query key:** `["agents"]`
 **Actions:** Create / edit / delete agents. All mutations invalidate `["agents"]`.
 
+### `/agents/:id?tab=stats` — Agent Stats
+
+**Data:** `GET /agents/:id/stats` for the period in `?period=` (`1d`, `30d`, or `custom` with `from`/`to` dates)
+**Query key:** `["performance", "agent", id, periodQuery]`
+
+## `/agent-performance` — Agent Performance
+
+**Component:** `app/agent-performance/_components/AgentPerformanceView` (client)
+**Data:** `GET /agents/performance`, same `?period=` as the Stats tab
+**Query key:** `["performance", "all", periodQuery]`
+**Behavior:** Read-only. Sorting and row expansion use the loaded rows, no request. "View" opens the agent's
+Stats tab for the same period, where every number must match its row. Loading, error and empty states show no numbers.
+
 ## `/settings` — Settings
 
 **Component:** `app/settings/page.tsx` (client)

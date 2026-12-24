@@ -126,34 +126,82 @@ export const RunEstimatesResponse = z.object({ estimates: z.array(RunEstimate) }
 export type RunEstimatesResponse = z.infer<typeof RunEstimatesResponse>;
 
 // ---------------------------------------------------------------------------
-// Per-agent Stats (GET /agents/:id/stats)
+// Per-agent metrics: shared by Stats (GET /agents/:id/stats) and
+// Agent Performance (GET /agents/performance)
 // ---------------------------------------------------------------------------
 
 /** A single (date, value) point for a sparkline/trend. */
 export const StatPoint = z.object({ label: z.string(), value: z.number() });
 export type StatPoint = z.infer<typeof StatPoint>;
 
-export const AgentStats = z.object({
-  agent_id: z.string(),
-  agent_name: z.string(),
+/** Half-open reporting window [from, to), ISO instants. A run belongs to it by `ran_at`. */
+export const StatsPeriod = z.object({ from: z.string(), to: z.string() });
+export type StatsPeriod = z.infer<typeof StatsPeriod>;
+
+/**
+ * Where cost numbers come from. DevDigest records a cost when a run finishes
+ * (provider-reported per call, or tokens x price table). There is no billing
+ * import, so nothing is ever reconciled with a provider invoice.
+ */
+export const CostSource = z.literal('devdigest_estimate');
+export type CostSource = z.infer<typeof CostSource>;
+
+/** One cost segment; the segments of a breakdown add up to its total. */
+export const CostSegment = z.object({
+  /** Stable key: agent id or model slug; null = deleted agents / unknown model. */
+  key: z.string().nullable(),
+  label: z.string(),
+  value: z.number(),
   runs: z.number().int(),
+});
+export type CostSegment = z.infer<typeof CostSegment>;
+
+/** Aggregates of one set of runs. Every screen gets them from the same server function. */
+export const AgentMetrics = z.object({
+  /** Finished runs in the period: done + failed + cancelled, local + CI. */
+  runs: z.number().int(),
+  /** Failed or cancelled runs (included in `runs`). */
+  unsuccessful_runs: z.number().int(),
   findings_total: z.number().int(),
-  /** accept-rate is the headline quality signal. 0..1 over acted findings. */
   accepted: z.number().int(),
   dismissed: z.number().int(),
+  /** Findings nobody has accepted or dismissed yet; not part of accept_rate. */
   pending: z.number().int(),
+  /** Denominator of accept_rate: accepted + dismissed. */
+  decisions: z.number().int(),
+  /** Headline quality signal: accepted / decisions, 0..1; null without decisions. */
   accept_rate: z.number().nullable(),
   dismiss_rate: z.number().nullable(),
+  /** Over successful runs. */
   avg_findings_per_run: z.number().nullable(),
+  /** Sum over runs that recorded a cost; null when none did. */
   total_cost_usd: z.number().nullable(),
+  /** Runs left out of the cost numbers because no cost was recorded. */
+  runs_without_cost: z.number().int(),
+  /** total_cost_usd / runs that recorded a cost. */
   avg_cost_usd: z.number().nullable(),
+  /** Over successful runs. */
   avg_latency_ms: z.number().nullable(),
+  last_run_at: z.string().nullable(),
   findings_by_severity: z.object({
     CRITICAL: z.number().int(),
     WARNING: z.number().int(),
     SUGGESTION: z.number().int(),
   }),
-  /** recent runs for a small trend chart (oldest→newest). */
+  /** Split by the model each run used, not by the agent's current model. */
+  cost_by_model: z.array(CostSegment),
+});
+export type AgentMetrics = z.infer<typeof AgentMetrics>;
+
+/** Response of GET /agents/:id/stats. */
+export const AgentStats = AgentMetrics.extend({
+  agent_id: z.string(),
+  agent_name: z.string(),
+  period: StatsPeriod,
+  /** Below this many decisions accept_rate is a small sample. */
+  min_decisions: z.number().int(),
+  cost_source: CostSource,
+  /** Findings per run for the most recent successful runs (oldest→newest). */
   trend: z.array(StatPoint),
 });
 export type AgentStats = z.infer<typeof AgentStats>;
