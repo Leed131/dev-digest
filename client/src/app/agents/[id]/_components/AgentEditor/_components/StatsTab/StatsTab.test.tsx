@@ -28,6 +28,7 @@ const STATS: AgentStats = {
   accepted: 2,
   dismissed: 1,
   pending: 1,
+  findings_without_details: 5,
   decisions: 3,
   accept_rate: 2 / 3,
   dismiss_rate: 1 / 3,
@@ -70,6 +71,7 @@ it("reads the period from the URL and shows the denominator", async () => {
   renderTab(STATS);
   expect(await screen.findByText("2 of 3")).toBeInTheDocument();
   expect(screen.getByText("small sample")).toBeInTheDocument();
+  expect(screen.getByText(/5 more findings were reported by CI runs/)).toBeInTheDocument();
   expect(screen.getByText("5s")).toBeInTheDocument();
   expect(screen.getByText(/1 run has no recorded cost/)).toBeInTheDocument();
   expect(fetchMock.mock.calls[0]![0]).toMatch(/\/agents\/ag1\/stats\?days=1$/);

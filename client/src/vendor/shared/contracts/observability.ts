@@ -162,6 +162,7 @@ export const AgentMetrics = z.object({
   runs: z.number().int(),
   /** Failed or cancelled runs (included in `runs`). */
   unsuccessful_runs: z.number().int(),
+  /** Stored findings; only these can be accepted or dismissed. */
   findings_total: z.number().int(),
   accepted: z.number().int(),
   dismissed: z.number().int(),
@@ -172,7 +173,9 @@ export const AgentMetrics = z.object({
   /** Headline quality signal: accepted / decisions, 0..1; null without decisions. */
   accept_rate: z.number().nullable(),
   dismiss_rate: z.number().nullable(),
-  /** Over successful runs. */
+  /** Findings a run reported but DevDigest has no rows for (CI runs send counts only). */
+  findings_without_details: z.number().int(),
+  /** Over successful runs, from the count each run reported. */
   avg_findings_per_run: z.number().nullable(),
   /** Sum over runs that recorded a cost; null when none did. */
   total_cost_usd: z.number().nullable(),

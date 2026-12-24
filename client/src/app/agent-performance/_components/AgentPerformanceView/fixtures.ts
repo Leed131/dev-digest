@@ -13,6 +13,7 @@ export function perfRow(name: string, over: Partial<AgentPerfRow> = {}): AgentPe
     accepted: 6,
     dismissed: 4,
     pending: 2,
+    findings_without_details: 0,
     decisions: 10,
     accept_rate: 0.6,
     dismiss_rate: 0.4,

@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import { Badge, CircularScore, Icon, Sparkline } from "@devdigest/ui";
 import type { AgentPerf } from "@devdigest/shared";
+import { SmallSampleBadge } from "@/components/accept-rate";
 import { formatPercent, formatUsd, formatUsdDelta, NO_VALUE, toPercent, usdDigits } from "@/lib/format-metrics";
 import type { Period } from "@/lib/period";
 import type { AgentLook } from "../helpers";
@@ -63,24 +64,31 @@ export function SummaryCards({
       <section style={s.card} aria-label={t("avgAcceptRate")}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 44 }}>
           <div style={s.cardLabel}>{t("avgAcceptRate")}</div>
-          {summary.avg_accept_rate !== null && <CircularScore score={toPercent(summary.avg_accept_rate)} />}
+          {summary.avg_accept_rate !== null && summary.decisions >= perf.min_decisions && (
+            <CircularScore score={toPercent(summary.avg_accept_rate)} />
+          )}
         </div>
         <div className="tnum" style={{ ...s.cardValue, marginTop: 8 }}>
           {formatPercent(summary.avg_accept_rate)}
         </div>
-        <div style={s.cardNote}>{t("decisions", { count: summary.decisions })}</div>
+        <div style={s.cardNote}>
+          {t("decisions", { count: summary.decisions })}
+          <SmallSampleBadge decisions={summary.decisions} minDecisions={perf.min_decisions} />
+        </div>
       </section>
 
-      <MostActive agent={summary.most_active_agent} looks={looks} />
+      <MostActive agent={summary.most_active_agent} minDecisions={perf.min_decisions} looks={looks} />
     </div>
   );
 }
 
 function MostActive({
   agent,
+  minDecisions,
   looks,
 }: {
   agent: AgentPerf["summary"]["most_active_agent"];
+  minDecisions: number;
   looks: Map<string | null, AgentLook>;
 }) {
   const t = useTranslations("agentPerformance.summary");
@@ -108,6 +116,7 @@ function MostActive({
                     ? t("activeNoAccept")
                     : t("activeAccept", { rate: formatPercent(agent.accept_rate), decisions: agent.decisions }),
               })}
+              <SmallSampleBadge decisions={agent.decisions} minDecisions={minDecisions} />
             </div>
           </div>
         </div>

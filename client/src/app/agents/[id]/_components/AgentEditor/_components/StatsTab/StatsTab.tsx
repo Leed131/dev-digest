@@ -54,6 +54,7 @@ export function StatsTab({ agentId }: { agentId: string }) {
 function StatsBody({ stats }: { stats: AgentStats }) {
   const t = useTranslations("runs.stats");
   const tc = useTranslations("agentPerformance.cost");
+  const td = useTranslations("agentPerformance.detail");
   const format = useFormatter();
   const trend = stats.trend.map((p) => p.value);
   const maxSeverity = Math.max(1, ...Object.values(stats.findings_by_severity));
@@ -106,6 +107,9 @@ function StatsBody({ stats }: { stats: AgentStats }) {
             </span>
           ))}
         </div>
+        {stats.findings_without_details > 0 && (
+          <p style={s.note}>{td("withoutDetails", { count: stats.findings_without_details })}</p>
+        )}
       </section>
 
       <section>

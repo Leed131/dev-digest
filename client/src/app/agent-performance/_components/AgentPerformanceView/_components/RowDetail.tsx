@@ -16,6 +16,9 @@ export function RowDetail({ row }: { row: AgentPerfRow }) {
       </Item>
       <Item label={t("decisions")}>
         {t("decisionsValue", { accepted: row.accepted, dismissed: row.dismissed, pending: row.pending })}
+        {row.findings_without_details > 0 && (
+          <div style={s.muted}>{t("withoutDetails", { count: row.findings_without_details })}</div>
+        )}
       </Item>
       <Item label={t("severity")}>
         {t("severityValue", {

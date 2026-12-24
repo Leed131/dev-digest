@@ -60,6 +60,7 @@
   "detail": {
     "decisions": "Decisions",
     "decisionsValue": "{accepted} accepted · {dismissed} dismissed · {pending} pending",
+    "withoutDetails": "{count, plural, one {# more finding was} other {# more findings were}} reported by CI runs or deleted reviews; only the count is stored.",
     "severity": "Findings by severity",
     "severityValue": "{critical} critical · {warning} warning · {suggestion} suggestion",
     "runs": "Runs",

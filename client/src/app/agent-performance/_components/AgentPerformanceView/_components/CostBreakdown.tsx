@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { Badge, Donut, SectionLabel, type DonutSegment } from "@devdigest/ui";
 import type { AgentPerf } from "@devdigest/shared";
 import { formatUsd, usdDigits } from "@/lib/format-metrics";
-import { MODEL_COLORS } from "../constants";
+import { DELETED_LOOK, MODEL_COLORS } from "../constants";
 import type { AgentLook } from "../helpers";
 import { s } from "../styles";
 
@@ -16,7 +16,7 @@ export function CostBreakdown({ perf, looks }: { perf: AgentPerf; looks: Map<str
   const byAgent = perf.cost_by_agent.map((c) => ({
     label: c.key === null ? tt("deletedAgents") : c.label,
     value: c.value,
-    color: looks.get(c.key)!.color,
+    color: (looks.get(c.key) ?? DELETED_LOOK).color,
   }));
   const byModel = perf.cost_by_model.map((c, i) => ({
     label: c.key ?? t("unknownModel"),

@@ -12,6 +12,7 @@ import type { Period } from "@/lib/period";
 import { AgentTable } from "./_components/AgentTable";
 import { CostBreakdown } from "./_components/CostBreakdown";
 import { SummaryCards } from "./_components/SummaryCards";
+import { useTableView, type TableView } from "./_components/useTableView";
 import { agentLooks } from "./helpers";
 import { s } from "./styles";
 
@@ -19,6 +20,7 @@ import { s } from "./styles";
 export function AgentPerformanceView() {
   const t = useTranslations("agentPerformance");
   const [period, setPeriod] = usePeriodParam();
+  const tableView = useTableView();
   const { data, isError, refetch } = useAgentPerformance(period);
 
   return (
@@ -42,7 +44,7 @@ export function AgentPerformanceView() {
             body={t(data.has_runs_outside_period ? "empty.periodBody" : "empty.neverBody")}
           />
         ) : (
-          <Dashboard perf={data} period={period} />
+          <Dashboard perf={data} period={period} tableView={tableView} />
         )}
       </div>
     </AppShell>
@@ -63,12 +65,12 @@ function Loading() {
   );
 }
 
-function Dashboard({ perf, period }: { perf: AgentPerf; period: Period }) {
+function Dashboard({ perf, period, tableView }: { perf: AgentPerf; period: Period; tableView: TableView }) {
   const looks = agentLooks(perf.agents);
   return (
     <>
       <SummaryCards perf={perf} period={period} looks={looks} />
-      <AgentTable rows={perf.agents} minDecisions={perf.min_decisions} period={period} looks={looks} />
+      <AgentTable rows={perf.agents} minDecisions={perf.min_decisions} period={period} looks={looks} view={tableView} />
       <CostBreakdown perf={perf} looks={looks} />
     </>
   );

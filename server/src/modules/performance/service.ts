@@ -75,8 +75,12 @@ export class PerformanceService {
       this.repo.listAgents(workspaceId),
       this.repo.finishedRuns(workspaceId, { from: preceding.from, to: period.to }),
     ]);
-    const runs = loaded.filter((r) => inPeriod(r, period));
-    const prevRuns = loaded.filter((r) => inPeriod(r, preceding));
+    const names = new Map(agents.map((a) => [a.id, a.name]));
+    // An agent can appear or disappear between the two reads: without a row of its
+    // own, its runs belong to the collecting row, so rows always add up to the total.
+    const known = loaded.map((r) => (r.agentId !== null && !names.has(r.agentId) ? { ...r, agentId: null } : r));
+    const runs = known.filter((r) => inPeriod(r, period));
+    const prevRuns = known.filter((r) => inPeriod(r, preceding));
 
     const ofAgent = (id: string | null) => (r: RunFact) => r.agentId === id;
     const rows = agents.map((a) => toRow(a, runs.filter(ofAgent(a.id)), prevRuns.filter(ofAgent(a.id))));
@@ -85,7 +89,6 @@ export class PerformanceService {
     }
 
     const total = aggregateRuns(runs);
-    const names = new Map(agents.map((a) => [a.id, a.name]));
     return {
       period: toPeriodDto(period),
       min_decisions: MIN_DECISIONS,

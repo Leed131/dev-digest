@@ -17,7 +17,7 @@ const ago = (ms: number) => new Date(Date.now() - ms);
 
 const METRIC_KEYS: (keyof AgentMetrics)[] = [
   'runs', 'unsuccessful_runs', 'findings_total', 'accepted', 'dismissed', 'pending', 'decisions',
-  'accept_rate', 'dismiss_rate', 'avg_findings_per_run', 'total_cost_usd', 'runs_without_cost',
+  'accept_rate', 'dismiss_rate', 'findings_without_details', 'avg_findings_per_run', 'total_cost_usd', 'runs_without_cost',
   'avg_cost_usd', 'avg_latency_ms', 'last_run_at', 'findings_by_severity', 'cost_by_model',
 ];
 
@@ -158,6 +158,18 @@ d('Agent performance (Testcontainers)', () => {
     await addRun(busy, ago(HOUR));
     const perf = await get<AgentPerf>('/agents/performance?days=30');
     expect(perf.agents.find((a) => a.agent_id === idle)).toMatchObject({ runs: 0, accept_rate: null, total_cost_usd: null });
+  });
+
+  it('includes a run at `from` and leaves out a run at `to`', async () => {
+    const from = ago(6 * DAY);
+    const to = ago(4 * DAY);
+    await addRun(busy, from);
+    await addRun(accurate, to);
+    const perf = await get<AgentPerf>(`/agents/performance?from=${from.toISOString()}&to=${to.toISOString()}`);
+    expect(perf.summary.runs).toBe(1);
+    const stats = (id: string) => get<AgentStats>(`/agents/${id}/stats?from=${from.toISOString()}&to=${to.toISOString()}`);
+    expect((await stats(busy)).runs).toBe(1);
+    expect((await stats(accurate)).runs).toBe(0);
   });
 
   it('reads saved data only: no model call and no new run', async () => {

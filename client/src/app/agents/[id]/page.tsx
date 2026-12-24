@@ -34,11 +34,13 @@ export default function AgentEditorPage() {
   const tab = VALID_TABS.includes(search.get("tab") ?? "")
     ? search.get("tab")!
     : "config";
-  const setTab = (t: string) => {
+  // Keeps the other params, so the Stats period survives a tab or agent switch.
+  const hrefFor = (agentId: string, t: string) => {
     const sp = new URLSearchParams(search.toString());
     sp.set("tab", t);
-    router.replace(`/agents/${id}?${sp.toString()}`);
+    return `/agents/${agentId}?${sp.toString()}`;
   };
+  const setTab = (t: string) => router.replace(hrefFor(id, t));
 
   const crumb = [
     { label: "Skills Lab" },
@@ -111,7 +113,7 @@ export default function AgentEditorPage() {
                 key={a.id}
                 ag={a}
                 active={a.id === id}
-                onClick={() => router.push(`/agents/${a.id}?tab=${tab}`)}
+                onClick={() => router.push(hrefFor(a.id, tab))}
                 onToggle={(enabled) =>
                   update.mutate({ id: a.id, patch: { enabled } })
                 }

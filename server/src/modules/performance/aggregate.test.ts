@@ -55,6 +55,11 @@ describe('aggregateRuns', () => {
     expect(m.avg_cost_usd).toBeCloseTo(0.03, 10);
   });
 
+  it('reports findings of CI runs, which have a count but no stored rows', () => {
+    const m = aggregateRuns([run({ findingsCount: 5 }), run({ findingsCount: 1, findings: { total: 1 } })]);
+    expect(m).toMatchObject({ findings_total: 1, findings_without_details: 5, avg_findings_per_run: 3 });
+  });
+
   it('keeps a recorded zero cost apart from a missing cost', () => {
     expect(aggregateRuns([run({ costUsd: 0 })])).toMatchObject({ total_cost_usd: 0, runs_without_cost: 0 });
   });

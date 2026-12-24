@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Dropdown } from "@devdigest/ui";
 import { toDateInput, validateRange, type Period } from "@/lib/period";
@@ -10,6 +10,13 @@ import { s } from "./styles";
 export function PeriodPicker({ value, onChange }: { value: Period; onChange: (period: Period) => void }) {
   const t = useTranslations("agentPerformance.period");
   const [editing, setEditing] = useState(false);
+
+  const trigger = useRef<HTMLDivElement>(null);
+
+  const closeForm = () => {
+    setEditing(false);
+    trigger.current?.querySelector("button")?.focus();
+  };
 
   const pickDays = (days: 1 | 30) => {
     setEditing(false);
@@ -24,27 +31,29 @@ export function PeriodPicker({ value, onChange }: { value: Period; onChange: (pe
       {editing && (
         <RangeForm
           initial={value}
-          onCancel={() => setEditing(false)}
+          onCancel={closeForm}
           onApply={(from, to) => {
-            setEditing(false);
+            closeForm();
             onChange({ kind: "custom", from, to });
           }}
         />
       )}
-      <Dropdown
-        align="right"
-        width={180}
-        trigger={
-          <Button icon="Calendar" aria-label={t("trigger", { period: label })}>
-            {label}
-          </Button>
-        }
-        items={[
-          { label: t("days", { count: 1 }), onClick: () => pickDays(1) },
-          { label: t("days", { count: 30 }), onClick: () => pickDays(30) },
-          { label: t("custom"), onClick: () => setEditing(true) },
-        ]}
-      />
+      <div ref={trigger}>
+        <Dropdown
+          align="right"
+          width={180}
+          trigger={
+            <Button icon="Calendar" aria-label={t("trigger", { period: label })}>
+              {label}
+            </Button>
+          }
+          items={[
+            { label: t("days", { count: 1 }), onClick: () => pickDays(1) },
+            { label: t("days", { count: 30 }), onClick: () => pickDays(30) },
+            { label: t("custom"), onClick: () => setEditing(true) },
+          ]}
+        />
+      </div>
     </div>
   );
 }
@@ -72,7 +81,7 @@ function RangeForm({
         if (error === null) onApply(from, to);
       }}
     >
-      <input type="date" aria-label={t("from")} value={from} max={today} onChange={(e) => setFrom(e.target.value)} style={s.date} />
+      <input autoFocus type="date" aria-label={t("from")} value={from} max={today} onChange={(e) => setFrom(e.target.value)} style={s.date} />
       <span style={s.dash}>–</span>
       <input type="date" aria-label={t("to")} value={to} max={today} onChange={(e) => setTo(e.target.value)} style={s.date} />
       <Button kind="primary" type="submit" disabled={error !== null}>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
@@ -8,10 +8,11 @@ import type { AgentPerfRow } from "@devdigest/shared";
 import { AcceptRateNote } from "@/components/accept-rate";
 import { acceptRateColor, formatDuration, formatPercent, formatUsd, NO_VALUE, toPercent } from "@/lib/format-metrics";
 import { withPeriod, type Period } from "@/lib/period";
-import { nextSort, sortRows, type AgentLook, type Sort, type SortKey } from "../helpers";
+import { nextSort, sortRows, type AgentLook, type SortKey } from "../helpers";
 import { agentIcon, s } from "../styles";
 import { RowDetail } from "./RowDetail";
 import { usePeriodShort } from "./usePeriodShort";
+import type { TableView } from "./useTableView";
 
 const COLUMNS: SortKey[] = ["agent", "runs", "avgCost", "avgDuration", "accept", "lastRun"];
 
@@ -26,23 +27,17 @@ export function AgentTable({
   minDecisions,
   period,
   looks,
+  view,
 }: {
   rows: AgentPerfRow[];
   minDecisions: number;
   period: Period;
   looks: Map<string | null, AgentLook>;
+  view: TableView;
 }) {
   const t = useTranslations("agentPerformance.table");
   const short = usePeriodShort(period);
-  const [sort, setSort] = useState<Sort>({ key: "accept", desc: true });
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-
-  const toggle = (key: string) =>
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
+  const { sort, expanded, setSort, toggle } = view;
 
   return (
     <>

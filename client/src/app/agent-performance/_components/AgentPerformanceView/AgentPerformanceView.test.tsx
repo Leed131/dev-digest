@@ -118,6 +118,16 @@ describe("AgentPerformanceView", () => {
     );
   });
 
+  it("marks small samples in the summary cards and drops the coloured ring", async () => {
+    const active = { ...withData.summary.most_active_agent!, accept_rate: 1, decisions: 1 };
+    respond({ ...withData, summary: { ...withData.summary, avg_accept_rate: 1, decisions: 1, most_active_agent: active } });
+    renderView();
+    const rate = await screen.findByRole("region", { name: "Avg accept rate" });
+    expect(within(rate).getByText("small sample")).toBeInTheDocument();
+    expect(within(rate).queryByText("100")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Most-active agent" })).getByText("small sample")).toBeInTheDocument();
+  });
+
   it("changes the period through the URL", async () => {
     respond(withData);
     renderView();

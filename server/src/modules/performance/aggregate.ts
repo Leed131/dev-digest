@@ -93,6 +93,7 @@ export function aggregateRuns(runs: RunFact[]): AgentMetrics {
     decisions: accepted + dismissed,
     accept_rate: rate,
     dismiss_rate: rate === null ? null : 1 - rate,
+    findings_without_details: sum(runs.map((r) => Math.max(0, (r.findingsCount ?? 0) - r.findings.total))),
     avg_findings_per_run: average(present(done.map((r) => r.findingsCount))),
     total_cost_usd: costs.length > 0 ? sum(costs) : null,
     runs_without_cost: runs.length - costs.length,
