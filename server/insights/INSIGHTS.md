@@ -55,6 +55,8 @@ See also: `insights/gotchas.md` for known quirks at project start.
 
 2026-06-17 — `nullish()` (not `nullable()` or `optional()`) is the convention for optional DTO fields in `platform.ts`. Use `z.number().nullish()` for fields that may be absent from older DB rows — accepts both `null` and `undefined` from Drizzle. ref: server/src/vendor/shared/contracts/platform.ts:157
 
+2026-12-24 — All run metrics go through one pure function, `aggregateRuns` in `modules/performance/aggregate.ts`; the agent Stats tab and the Agent Performance dashboard both call it. Three traps it handles: failed/cancelled runs store `cost_usd = null` (even when tokens were spent), so count them in `runs_without_cost` instead of treating them as $0; `agent_runs.agent_id` is set to null when an agent is deleted, so grouping by existing agents alone makes rows not add up to the total; split cost by `agent_runs.model`, not `agents.model`, because the agent's model may have changed since. ref: server/src/modules/performance/aggregate.ts:88
+
 ## Tool & Library Notes
 
 2026-06-30 — When `meta/0010_snapshot.json` is absent, `pnpm db:generate` diffs against snapshot 0009 and re-emits every column added by migration 0010 (e.g. `threat_level`) alongside the genuinely new columns. Fix: manually remove the already-applied column lines from the generated SQL before committing. The `meta/_journal.json` and the new snapshot are still correct — only the `.sql` file needs the spurious lines stripped. ref: server/src/db/migrations/0011_loud_banshee.sql:1

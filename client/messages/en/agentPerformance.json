@@ -1,32 +1,89 @@
 {
   "title": "Agent Performance",
-  "subtitle": "Accept-rate is the headline quality signal · cost shown as a breakdown",
-  "loadError": "Could not load agent performance.",
-  "summary": {
-    "totalRuns": "Total runs",
-    "avgAcceptRate": "Avg accept-rate",
-    "totalCost": "Total cost",
-    "mostActive": "Most active"
+  "subtitle": "Which agents earn their keep — accept rate is the quality signal",
+  "loadErrorTitle": "Couldn’t load agent performance",
+  "loadErrorBody": "Saved runs could not be read, so no numbers are shown.",
+  "loading": "Loading agent performance",
+  "period": {
+    "trigger": "Period: {period}",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "range": "{from} – {to}",
+    "custom": "Custom range…",
+    "from": "From",
+    "to": "To",
+    "apply": "Apply",
+    "cancel": "Cancel",
+    "short": "{days}D",
+    "shortCustom": "range",
+    "errors": {
+      "reversed": "The start date must not be after the end date.",
+      "future": "The range starts in the future.",
+      "tooLong": "Pick at most 366 days."
+    }
   },
-  "costByAgent": "Cost by agent",
-  "costByModel": "Cost by model",
-  "noCost": "No cost recorded yet.",
-  "sort": {
-    "acceptRate": "accept-rate",
-    "runs": "runs",
-    "cost": "cost"
+  "summary": {
+    "totalRuns": "Total runs ({period})",
+    "totalCost": "Total cost ({period})",
+    "avgAcceptRate": "Avg accept rate",
+    "mostActive": "Most-active agent",
+    "costDelta": "Compared with the preceding period of the same length",
+    "decisions": "{count, plural, =0 {No accept or dismiss decisions yet} one {of # decision} other {of # decisions}}",
+    "activeAgent": "{runs, plural, one {# run} other {# runs}} · {accept}",
+    "activeAccept": "{rate} accept ({decisions, plural, one {# decision} other {# decisions}})",
+    "activeNoAccept": "no decisions yet"
+  },
+  "accept": {
+    "ratio": "{accepted} of {decisions}",
+    "none": "no decisions",
+    "smallSample": "small sample",
+    "smallSampleHint": "Fewer than {min} accept or dismiss decisions: not ranked by accept rate."
   },
   "table": {
+    "caption": "Metrics per agent for the selected period",
     "agent": "Agent",
+    "runs": "Runs {period}",
+    "avgCost": "Avg cost",
+    "avgDuration": "Avg dur.",
     "accept": "Accept",
+    "lastRun": "Last run",
+    "actions": "Actions",
+    "view": "View",
+    "viewLabel": "View stats of {name}",
+    "expand": "Show details of {name}",
+    "collapse": "Hide details of {name}",
+    "noRuns": "No runs in this period",
+    "deletedAgents": "Deleted agents",
+    "acceptUp": "Up from {rate} in the preceding period",
+    "acceptDown": "Down from {rate} in the preceding period",
+    "sampleNote": "Agents with fewer than {min} decisions are listed after the ranked ones when sorting by accept rate."
+  },
+  "detail": {
+    "decisions": "Decisions",
+    "decisionsValue": "{accepted} accepted · {dismissed} dismissed · {pending} pending",
+    "withoutDetails": "{count, plural, one {# more finding was} other {# more findings were}} reported by CI runs or deleted reviews; only the count is stored.",
+    "severity": "Findings by severity",
+    "severityValue": "{critical} critical · {warning} warning · {suggestion} suggestion",
     "runs": "Runs",
-    "findings": "Findings",
-    "cost": "Cost",
-    "trend": "Trend"
+    "runsValue": "{done} successful · {unsuccessful} failed or cancelled",
+    "cost": "Total cost",
+    "costByModel": "Cost by model"
+  },
+  "cost": {
+    "title": "Cost breakdown",
+    "byAgent": "By agent",
+    "byModel": "By model",
+    "none": "No cost was recorded in this period.",
+    "total": "Total",
+    "unknownModel": "Unknown model",
+    "estimate": "DevDigest estimate",
+    "missing": "{count, plural, one {# run has} other {# runs have}} no recorded cost and {count, plural, one {is} other {are}} not in the total.",
+    "source": "Costs are what DevDigest recorded when each run finished: the amount OpenRouter reports for a call, or tokens × price table. Failed and cancelled runs record no cost.",
+    "billing": "Provider billing: not connected. None of these amounts are reconciled with an invoice."
   },
   "empty": {
-    "title": "No agent runs yet",
-    "body": "Run a review (manually) to populate per-agent performance."
-  },
-  "perAgent": "Per-agent"
+    "neverTitle": "No agent runs yet",
+    "neverBody": "Run a review on a pull request and its cost, duration and accept rate will show up here.",
+    "periodTitle": "No runs in this period",
+    "periodBody": "Your agents have runs outside the selected dates. Pick a longer or different period."
+  }
 }

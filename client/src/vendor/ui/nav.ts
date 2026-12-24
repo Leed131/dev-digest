@@ -74,6 +74,12 @@ export const NAV: NavGroup[] = [
         href: "/repos/:repoId/multi-agent",
         gKey: "m",
       },
+      {
+        key: "agent-performance",
+        label: "Agent Performance",
+        icon: "Activity",
+        href: "/agent-performance",
+      },
       { key: "ci-runs", label: "CI Runs", icon: "Workflow", href: "/ci-runs" },
     ],
   },

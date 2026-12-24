@@ -69,7 +69,7 @@
     "running": "running",
     "completed": "completed",
     "copyRawOutput": "Copy raw output",
-  "copied": "Copied!",
+    "copied": "Copied!",
     "tracePending": "Trace is written when the run completes — see the Live log tab.",
     "loadingTrace": "Loading trace…",
     "noTrace": "No trace available yet."
@@ -77,8 +77,8 @@
   "stats": {
     "na": "n/a",
     "empty": {
-      "title": "No runs yet",
-      "body": "Run this agent on a PR to populate accept-rate, findings volume, cost and latency aggregates."
+      "title": "No runs in this period",
+      "body": "Run this agent on a PR, or pick another period, to see its accept rate, findings, cost and duration."
     },
     "metric": {
       "acceptRate": "ACCEPT RATE",
@@ -87,7 +87,8 @@
       "avgFindingsPerRun": "AVG FINDINGS/RUN",
       "totalCost": "TOTAL COST",
       "avgCostPerRun": "AVG COST/RUN",
-      "avgLatency": "AVG LATENCY"
+      "avgDuration": "AVG DURATION",
+      "lastRun": "LAST RUN"
     },
     "findingsCount": "{count, plural, one {# finding} other {# findings}}",
     "findingOutcomes": "Finding outcomes",
@@ -99,8 +100,11 @@
     "sharePct": "({pct}%)",
     "findingsBySeverity": "Findings by severity",
     "findingsTrend": "FINDINGS TREND",
-    "costAndLatency": "Cost & latency",
-    "moreRunsNeeded": "more runs needed"
+    "costAndLatency": "Cost & duration",
+    "moreRunsNeeded": "more runs needed",
+    "loadErrorTitle": "Couldn’t load stats",
+    "loadErrorBody": "Saved runs could not be read, so no numbers are shown.",
+    "loading": "Loading stats"
   },
   "severity": {
     "critical": "Critical",
